@@ -1,5 +1,12 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.2 — 📈 TradingView live chart + Firebase Auth / keys code (16 Dec 2026, user)
+- User (live app ka screenshot): "yahan TradingView ka auto chart aana chahiye, setting karke ANALYSIS dabaunga".
+- Analysis page par khaali chart ki jagah TradingView advanced chart (430px, pair + TF chips ke saath badalta, symbol badalna band taaki ANALYSIS wahi pair dekhe).
+  Settings: chart ka data OANDA / FOREXCOM / PEPPERSTONE (default OANDA). ANALYSIS ke baad Entry / SL / TP lines wala chhota chart FINAL card ke andar.
+- Live app me "calendar HTTP 401" + "feed बंद" = Firebase Auth (secret) is browser me nahi mila. ☰ और → Keys: naya "Firebase Auth" field + purane app ka
+  keys code (SAI1:… / #keys=… / JSON) paste; link me #keys= ho to apne aap. Keys list me Firebase Auth ka haal. samu_* JSON na ho to seedha text bhi padhta hai.
+
 ## v1.0.1 — naya app logo: silver + pink mirror (16 Dec 2026, user)
 - User (install screen ka screenshot, generic "S" dikh raha tha): "logo perfect banao" → "silver aur pink finishing… baaki app silver + gold hain, thoda alag dikhe; sirf mirror finishing".
 - Naya logo: kaala background, pink mirror frame + "FX" pink mirror serif, upar "SAMU", neeche silver mirror patti par "PRIME", peeche halki rising candles.

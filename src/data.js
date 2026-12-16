@@ -9,7 +9,7 @@
       na mile to TwelveData (SamuSignal wali key). */
 import {SPECS} from './symbols.js';
 
-const SAMU = k => { try{ const v = localStorage.getItem('samu_' + k); return v === null ? undefined : JSON.parse(v) }catch(e){ return undefined } };
+const SAMU = k => { let v; try{ v = localStorage.getItem('samu_' + k) }catch(e){ return undefined } if(v === null) return undefined; try{ return JSON.parse(v) }catch(e){ return v } };
 export const DEFAULT_FB = 'https://forexdiagnosis-default-rtdb.asia-southeast1.firebasedatabase.app';
 export const LS = {
   get(k, d){ try{ const v = localStorage.getItem('sfp_' + k); return v === null ? d : JSON.parse(v) }catch(e){ return d } },

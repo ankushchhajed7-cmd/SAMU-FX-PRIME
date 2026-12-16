@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#050505">
 <title>SAMU FX PRIME</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="favicon.png?v=1.0.1">
+<link rel="icon" href="favicon.png?v=1.0.2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -34,7 +34,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .src{font-size:13px;color:var(--mu);text-align:right}.src.ok{color:var(--up)}
 .chart{background:var(--card);border:1px solid var(--line);border-radius:14px;height:230px;position:relative;overflow:hidden}
 .chart svg{width:100%;height:100%;display:block}
-.chart .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:14px;text-align:center;padding:20px}
+.chart.mini{height:200px;margin-top:12px}
+.tv{height:430px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.tv .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:14px;text-align:center;padding:20px}
 .big{width:100%;min-height:62px;margin-top:12px;border:0;border-radius:16px;background:var(--goldm);color:#1a1205;font:800 20px Cinzel,serif;letter-spacing:1px;box-shadow:0 6px 22px #e9c46a33,inset 0 1px 0 #fff8}
 .big:disabled{filter:grayscale(.7) brightness(.6);cursor:not-allowed}
 .sec{width:100%;min-height:52px;margin-top:9px;border-radius:14px;border:0;background:var(--silm);color:#111;font-weight:700;font-size:16px}
@@ -122,7 +124,8 @@ nav button.on{color:var(--gold)}
   <div class="chips" id="pairs"></div>
   <div class="chips" id="tfs" style="margin-top:6px"></div>
   <div class="price"><b id="px">—</b><span class="src" id="src">data देख रहे हैं…</span></div>
-  <div class="chart"><svg id="svg"></svg><div class="ph" id="ph">ANALYSIS दबाने पर chart यहाँ</div></div>
+  <div class="tv" id="tvBox"></div>
+  <div class="note" style="margin-top:6px">ऊपर TradingView chart में zoom / indicator जो चाहें लगाएँ। ANALYSIS ऊपर चुने pair और TF पर चलता है (भाव MT5 feed / TwelveData से)।</div>
   <button class="big" id="goBtn">🔍 ANALYSIS</button>
   <button class="sec" id="shotBtn">📸 चार्ट का screenshot डालो</button>
   <input type="file" id="file" accept="image/*" hidden>
@@ -152,12 +155,15 @@ nav button.on{color:var(--gold)}
    <div class="row"><span>📝 हर ANALYSIS अपने आप paper में</span><button class="sw" id="swAuto"></button></div>
    <div class="row"><span>🧠 AI जज (Gemini, एक सवाल)</span><button class="sw" id="swAi"></button></div>
    <div class="row"><span>📰 News lock<br><small class="note">बड़ी news से 30 मिनट पहले और बाद ANALYSIS बंद</small></span><span class="note">हमेशा चालू</span></div>
+   <div class="row"><span>📈 TradingView chart का data</span><span id="tvSrc"></span></div>
    <div class="row"><span>🚀 MT5 बटन</span><span class="note">v1.1 में (पहले paper)</span></div>
   </div>
   <div class="card"><b>🔑 Keys और Firebase</b><div class="note">पुराने SAMUSIGNAL AI / SamuSignal से इसी phone पर अपने आप। बदलना हो तो यहाँ भरें (सिर्फ़ इस phone में रहता है)।</div><div id="keys"></div>
    <div class="fld"><label class="lbl" for="kTd">TwelveData key</label><input id="kTd" autocomplete="off" placeholder="खाली = अपने आप"></div>
    <div class="fld"><label class="lbl" for="kG">Gemini key</label><input id="kG" autocomplete="off" placeholder="खाली = अपने आप"></div>
    <div class="fld"><label class="lbl" for="kFb">Firebase URL</label><input id="kFb" autocomplete="off" placeholder="खाली = पुराने app वाला"></div>
+   <div class="fld"><label class="lbl" for="kFa">Firebase Auth (secret)</label><input id="kFa" autocomplete="off" placeholder="SamuSignal Settings → Firebase Auth → 📋 Copy"></div>
+   <div class="fld"><label class="lbl" for="kCode">या पुराने app का keys code (SAI1:… / #keys=…)</label><input id="kCode" autocomplete="off" placeholder="यहाँ paste करें"></div>
    <div class="two"><button class="ok" id="kSave">Save</button></div></div>
   <div class="card"><b>📡 Data</b><div class="note" id="dataInfo">—</div></div>
  </section>

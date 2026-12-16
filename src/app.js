@@ -9,7 +9,7 @@ import {aiShot, aiJudge} from './ai.js';
 import {loadNews, newsLock} from './news.js';
 import {decideFinal, ctxLine} from './pipeline.js';
 
-export const VERSION = '1.0.1';
+export const VERSION = '1.0.2';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -22,8 +22,9 @@ const closed = (b, tf, now) => (b || []).filter(x => x.t + TFMS[tf] <= now);
 function toast(m){ const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2800) }
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
 
+const TVI = {'5min': '5', '15min': '15', '1h': '60'};
 const S = {sym: LS.get('sym', 'XAU/USD'), tf: LS.get('tf', '15min'), busy: false, res: null, bars: null, live: 0,
-  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true}, LS.get('cfg', {})),
+  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA'}, LS.get('cfg', {})),
   trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null};
 if(!MKTS.includes(S.sym)) S.sym = 'XAU/USD';
 if(!TFMS[S.tf] || S.tf === '1min') S.tf = '15min';
@@ -35,14 +36,29 @@ function chips(){
   $('tfs').innerHTML = TFS.map(([k, l]) => `<button class="chip${k === S.tf ? ' on' : ''}" data-t="${k}">${l}</button>`).join('');
 }
 $('pairs').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if(!b || S.busy) return; setPair(b.dataset.p) });
-$('tfs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if(!b || S.busy) return; S.tf = b.dataset.t; LS.set('tf', S.tf); clearRes(); chips(); peek() });
-function setPair(p){ S.sym = p; LS.set('sym', p); clearRes(); chips(); lockUI(); peek() }
-function clearRes(){ S.res = null; S.bars = null; clearInterval(S.timer); $('pipe').innerHTML = ''; $('res').innerHTML = ''; $('shotBox').innerHTML = ''; draw() }
+$('tfs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if(!b || S.busy) return; S.tf = b.dataset.t; LS.set('tf', S.tf); clearRes(); chips(); mountTV(); peek() });
+function setPair(p){ S.sym = p; LS.set('sym', p); clearRes(); chips(); mountTV(); lockUI(); peek() }
+function clearRes(){ S.res = null; S.bars = null; clearInterval(S.timer); $('pipe').innerHTML = ''; $('res').innerHTML = ''; $('shotBox').innerHTML = '' }
+
+/* ---------- 📈 TradingView live chart (user: "yahan TradingView ka auto chart, setting karke ANALYSIS dabaunga") — sirf dekhne ke liye ---------- */
+const tvSym = sym => (S.cfg.tvSrc || 'OANDA') + ':' + SPECS[sym].n;
+function mountTV(force){
+  const key = S.sym + '|' + S.tf + '|' + S.cfg.tvSrc; if(!force && S.tvKey === key) return; S.tvKey = key;
+  const box = $('tvBox');
+  box.innerHTML = '<div class="msg">TradingView chart खुल रहा है…</div><div class="tradingview-widget-container" style="height:100%;width:100%;position:relative"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>';
+  const sc = document.createElement('script');
+  sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js'; sc.async = true;
+  sc.innerHTML = JSON.stringify({autosize: true, symbol: tvSym(S.sym), interval: TVI[S.tf], timezone: 'Asia/Kolkata', theme: 'dark', style: '1', locale: 'in',
+    backgroundColor: '#0b0b0b', gridColor: 'rgba(255,255,255,0.04)', hide_side_toolbar: false, allow_symbol_change: false, save_image: false, calendar: false,
+    support_host: 'https://www.tradingview.com'});
+  sc.onerror = () => { const m = box.querySelector('.msg'); if(m) m.textContent = 'TradingView नहीं खुला — internet देखें' };
+  box.lastChild.appendChild(sc);
+}
 
 /* ---------- chart (SVG) ---------- */
 function draw(){
   const svg = $('svg'), cs = (S.bars || []).slice(-48), r = S.res && S.res.sym === S.sym ? S.res.fin : null;
-  $('ph').style.display = cs.length ? 'none' : 'grid';
+  if(!svg) return;
   if(!cs.length){ svg.innerHTML = ''; return }
   const W = svg.clientWidth || 400, H = svg.clientHeight || 230;
   let lo = Math.min(...cs.map(x => x.l)), hi = Math.max(...cs.map(x => x.h));
@@ -58,7 +74,7 @@ function draw(){
   g += `<line x1="0" x2="${W}" y1="${y(lp)}" y2="${y(lp)}" stroke="#c0c4c8" stroke-width=".6"/>`;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
 }
-const chartRO = new ResizeObserver(() => draw()); chartRO.observe($('svg'));
+const chartRO = new ResizeObserver(() => draw());
 
 /* pair khulte hi bhaav + chart: sirf MT5 feed se (0 credit). Feed band = TwelveData credit bachane ke liye kuch nahi */
 async function peek(){
@@ -68,7 +84,6 @@ async function peek(){
     $('src').className = 'src' + (st.ok ? ' ok' : ''); $('src').textContent = st.ok ? '● MT5 feed LIVE' : (s.tdKey ? 'TwelveData (feed बंद)' : 'data नहीं: ' + st.why);
     if(!st.ok) return;
     const q = (await quotes(s, [sym]))[sym]; if(q && q.p > 0 && sym === S.sym){ S.live = q.p; $('px').textContent = fx(sym, q.p) }
-    const got = await series(s, sym, tf, 120); if(sym === S.sym && tf === S.tf && !S.res){ S.bars = got.bars; draw() }
   }catch(e){}
 }
 
@@ -170,6 +185,7 @@ function verdict(){
     <div class="fh"><div><div class="lbl">फ़ाइनल फ़ैसला · ${short(sym)} ${TFS.find(x => x[0] === tf)[1]}${R.shot ? ' · 📸 screenshot के साथ' : ''}</div><div class="dir ${d}">${d} ${fin.type}</div><span class="ot">${fin.type === 'LIMIT' ? 'भाव लौटे तो भरेगा' : fin.type === 'STOP' ? 'भाव टूटे तो भरेगा' : 'अभी के भाव पर'}</span></div>
     <span class="badge ${fin.q === 'ok' ? 'b-ok' : 'b-wk'}">${fin.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'}</span></div>
     <div class="lv"><div><span class="lbl">Entry</span><b style="color:var(--gold)">${fx(sym, fin.entry)}</b></div><div><span class="lbl">SL</span><b class="neg">${fx(sym, fin.sl)}</b></div><div><span class="lbl">TP1 (1R)</span><b class="pos">${fx(sym, fin.tp1)}</b></div><div><span class="lbl">TP2 (2R)</span><b class="pos">${fx(sym, fin.tp2)}</b></div></div>
+    <div class="chart mini"><svg id="svg"></svg></div>
     <div class="timer" id="tm"></div>
     ${ai ? `<div class="ai">🧠 AI जज: ${ai.err ? '<span class="err">नहीं मिला</span>' : `<b class="${ai.agree ? 'pos' : 'neg'}">${ai.agree ? 'सहमत' : 'असहमत'} ${ai.conf}%</b> · ${esc(ai.reason)}`}</div>` : ''}
     <ul class="chk">${fin.checks.map(c => `<li class="${c.ok ? '' : 'x'}">${esc(c.t)}</li>`).join('')}</ul>
@@ -177,6 +193,7 @@ function verdict(){
     <details><summary>क्यों? ${fin.agree}/${fin.of} राय साथ</summary>${fin.votes.map(voteRow).join('')}${engRows ? '<div class="lbl" style="margin-top:8px">10 engine</div>' + engRows : ''}</details>
     <div class="acts"><button class="mt5" id="mt5Btn">🔒 MT5 पर भेजना v1.1 में</button><button class="took" id="tookBtn">✋ मैंने ट्रेड लिया</button>
     <button class="ppr" id="pprBtn">${R.paper ? '📝 Paper में जुड़ गया ✓' : '📝 Paper में डालो'}</button></div></div>`;
+  chartRO.disconnect(); chartRO.observe($('svg')); draw();
   const tick = () => { const el = $('tm'); if(!el) return; const left = fin.expiresAt - Date.now(); el.textContent = left > 0 ? `⏱ ये फ़ैसला ${mmss(left)} तक मान्य (${hm(fin.expiresAt)})` : '⏱ समय खत्म — फिर ANALYSIS दबाएँ' };
   tick(); clearInterval(S.timer); S.timer = setInterval(tick, 1000);
   $('mt5Btn').onclick = () => toast('🚀 MT5 बटन v1.1 में खुलेगा — पहले 20–25 paper trade देखें');
@@ -276,11 +293,34 @@ function more(){
   const k = keys(), from = f => f === 'manual' ? 'इस app की Settings' : f === 'sai' ? 'पुराने SAMUSIGNAL AI से' : f === 'samu' ? 'SamuSignal से' : f === 'default' ? 'पुराने app वाला (code में)' : 'नहीं मिली';
   $('keys').innerHTML = `<div class="row"><span>TwelveData</span><span class="note">${k.tdKey ? '✓ ' : '✗ '}${from(k.from.tdKey)}</span></div>
     <div class="row"><span>Gemini</span><span class="note">${k.gKey ? '✓ ' : '✗ '}${from(k.from.gKey)}</span></div>
-    <div class="row"><span>Firebase</span><span class="note">✓ ${from(k.from.fbUrl)}</span></div>`;
-  const ov = LS.get('ov', {}); $('kTd').value = ov.tdKey || ''; $('kG').value = ov.gKey || ''; $('kFb').value = ov.fbUrl || '';
+    <div class="row"><span>Firebase</span><span class="note">✓ ${from(k.from.fbUrl)}</span></div>
+    <div class="row"><span>Firebase Auth</span><span class="note">${k.fbAuth ? '✓ ' + from(k.from.fbAuth) : '✗ नहीं मिली (MT5 feed / news HTTP 401)'}</span></div>`;
+  const ov = LS.get('ov', {}); $('kTd').value = ov.tdKey || ''; $('kG').value = ov.gKey || ''; $('kFb').value = ov.fbUrl || ''; $('kFa').value = ''; $('kCode').value = '';
+  $('tvSrc').innerHTML = ['OANDA', 'FOREXCOM', 'PEPPERSTONE'].map(x => `<button class="chip${S.cfg.tvSrc === x ? ' on' : ''}" data-src="${x}" style="min-height:34px;font-size:12px;padding:0 9px;margin-left:4px">${x}</button>`).join('');
   feedStatus(k).then(st => { $('dataInfo').textContent = (st.ok ? '● MT5 feed (Exness असली भाव) चालू' : '○ MT5 feed बंद: ' + st.why) + ' · न मिले तो TwelveData · News: ' + (S.news.ok ? 'MT5 calendar मिला' : 'calendar नहीं मिला') });
 }
-$('kSave').onclick = () => { LS.set('ov', {tdKey: $('kTd').value.trim(), gKey: $('kG').value.trim(), fbUrl: $('kFb').value.trim()}); toast('✓ Save'); more(); refreshNews(true); peek() };
+/* purane app jaisa keys code: "SAI1:<base64 JSON>" / "...#keys=<code>" / JSON {fbUrl, fbAuth, tdKey, gKey} */
+export function parseKeys(str){
+  let t = String(str || '').trim();
+  const h = t.indexOf('#keys='); if(h >= 0) t = t.slice(h + 6);
+  if(t.startsWith('SAI1:')) t = t.slice(5);
+  t = t.replace(/\s+/g, '');
+  const j = t.startsWith('{') ? JSON.parse(t) : JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/')))));
+  const out = {}; ['fbUrl', 'fbAuth', 'tdKey', 'gKey'].forEach(k => { if(j[k]) out[k] = String(j[k]).trim() });
+  if(!Object.keys(out).length) throw new Error('code में कोई key नहीं');
+  return out;
+}
+$('kSave').onclick = () => {
+  const ov = LS.get('ov', {});
+  [['tdKey', 'kTd'], ['gKey', 'kG'], ['fbUrl', 'kFb']].forEach(([k, id]) => { ov[k] = $(id).value.trim() });
+  const fa = $('kFa').value.trim(); if(fa) ov.fbAuth = fa;
+  const code = $('kCode').value.trim();
+  if(code){ try{ Object.assign(ov, parseKeys(code)) }catch(e){ toast('Keys code पढ़ा नहीं गया: ' + e.message); return } }
+  LS.set('ov', ov); toast('✓ Save'); more(); refreshNews(true); peek();
+};
+$('tvSrc').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if(!b) return; S.cfg.tvSrc = b.dataset.src; LS.set('cfg', S.cfg); more(); mountTV(true) });
+/* link me #keys=... ho to keys apne aap (purane app ka share link) */
+try{ if(location.hash.includes('keys=')){ const k = parseKeys(location.hash); LS.set('ov', Object.assign(LS.get('ov', {}), k)); history.replaceState(null, '', location.pathname); setTimeout(() => toast('✅ Keys आ गईं'), 500) } }catch(e){}
 
 /* ---------- refresh: purana cache hatao, naya version lo ---------- */
 $('refBtn').onclick = async () => {
@@ -292,5 +332,5 @@ $('refBtn').onclick = async () => {
 
 /* ---------- start ---------- */
 $('ver').textContent = 'v' + VERSION;
-chips(); draw(); lockUI(); refreshNews(true); peek(); updateTrades();
+chips(); mountTV(); lockUI(); refreshNews(true); peek(); updateTrades();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
