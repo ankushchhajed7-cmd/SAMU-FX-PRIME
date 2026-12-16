@@ -1,5 +1,16 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.4 — US30 error saaf + VPS ke kadam (16 Dec 2026, user)
+- User ne v1.0.3 ka screenshot bheja: US30 par laal error ke neeche Data kadam ka spinner ghoomta reh gaya. Maanga: ye baat perfect saaf ho.
+- Error par ab spinner rukta hai: chalta kadam ✗ (chhoti wajah), baaki kadam halke "रुका".
+- US30 error ab wajah dhoondhta hai (`feedDiag` in data.js) aur alag help card dikhata hai:
+  feed me US30 nahi → VPS par Data Feed EA ke `Pairs` me `,US30` jodne ke kadam + puri Pairs line + 📋 copy button;
+  Firebase 401/403 → ☰ और → Keys → Firebase Auth kadam; EA band → Algo Trading / EA chalu kadam.
+- Broker par alag naam: EA `Pairs` me jo naam likha wahi feed key banti hai. App US30 ke liye ye naam bhi dhoondhta hai: US30, WS30, DJ30, DJI30, USA30, DOW30, US30CASH, DJI (`ALIAS` in data.js).
+  EA (SamuSignal Data Feed v1.01) `SymbolSuffix` khaali ho to broker ka koi bhi naam jo US30 se shuru ho (US30m, US30.cash, US30Cash) khud dhoond leta hai; na mile to Experts log me `NAHI MILE: US30`.
+- Default Pairs line + US30 (EA v1.01 default ke aakhir me): `EURUSD,…,XAUUSD,BTCUSD,US30`.
+- VPS par change Ankush khud karte hain (Claude ki VPS tak pahunch nahi).
+
 ## v1.0.3 — ⚡ पहला जवाब: 5 मिनट candle BUY या SELL + confidence, और US30 (16 Dec 2026, user)
 - User: "US30 pair bhi analysis ke liye" + "analysis me pehla diagnosis 5 min candle par abhi BUY sahi ya SELL, pressure kis ka zyada, confidence score; wahan se phir baaki analysis".
 - ANALYSIS ab 9 kadam: Data → **⚡ 5 मिनट: BUY या SELL** → haalat → khatra → 10 engine → pattern → entry zone → order type → AI jaj.

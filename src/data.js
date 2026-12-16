@@ -29,7 +29,7 @@ export function fbBase(s){ let u = String(s.fbUrl || '').trim().replace(/\/+$/, 
 export const fbUrl = (s, path) => { const b = fbBase(s); return b ? b + '/' + path + '.json' + (s.fbAuth ? '?auth=' + encodeURIComponent(s.fbAuth) : '') : '' };
 
 /* ---------------- MT5 Data Feed ---------------- */
-const FEED = {meta: null, metaAt: 0, live: null, liveAt: 0, bars: {}};
+const FEED = {meta: null, metaAt: 0, live: null, liveAt: 0, bars: {}, alias: {}};
 export async function feedStatus(s, force){
   if(!fbBase(s)) return {ok: false, why: 'Firebase URL nahi'};
   if(force || Date.now() - FEED.metaAt > 15000){
@@ -49,8 +49,24 @@ async function feedLive(s){
   FEED.live = (await r.json()) || {}; FEED.liveAt = Date.now();
   return FEED.live;
 }
+/* v1.0.4: broker par US30 ka naam alag ho sakta hai (WS30, DJ30, USA30 …). EA ke Pairs me jo naam likha, feed me wahi key banti hai,
+   isliye app in sab naamon me dhoondhta hai. */
+export const ALIAS = {US30: ['US30', 'WS30', 'DJ30', 'DJI30', 'USA30', 'DOW30', 'US30CASH', 'DJI']};
+export function feedKey(sym, L){ const n = SPECS[sym].n, al = ALIAS[n]; if(!al) return n; if(FEED.alias[n]) return FEED.alias[n];
+  if(L){ const k = al.find(x => L[x]); if(k){ FEED.alias[n] = k; return k } } return n }
+/* v1.0.4: feed me ye pair hai ya nahi — saaf wajah ke saath (US30 help card ke liye) */
+export async function feedDiag(s, sym){
+  const st = await feedStatus(s, true), n = SPECS[sym].n;
+  if(!fbBase(s)) return {why: 'nourl'};
+  if(FEED.err && /Auth/.test(FEED.err)) return {why: 'auth'};
+  if(!st.ok) return {why: st.meta && st.meta.at ? 'eaoff' : FEED.err ? 'net' : 'eaoff', txt: st.why};
+  let L = {}; try{ L = await feedLive(s) }catch(e){ return {why: /40[13]/.test(e.message) ? 'auth' : 'net', txt: e.message} }
+  const have = Object.keys(L || {}), k = (ALIAS[n] || [n]).find(x => L[x]);
+  return k ? {why: 'ok', key: k, have} : {why: 'missing', have};
+}
 async function feedBars(s, sym, tf){
-  const k = SPECS[sym].n, ck = tf + '|' + k, c = FEED.bars[ck];
+  let L0 = null; if(ALIAS[SPECS[sym].n]){ try{ L0 = await feedLive(s) }catch(e){} }
+  const k = feedKey(sym, L0), ck = tf + '|' + k, c = FEED.bars[ck];
   let str;
   if(c && Date.now() - c.t < (tf === '1min' || tf === '5min' ? 15000 : 40000)) str = c.s;
   else{
@@ -142,7 +158,7 @@ export async function quotes(s, syms, critical = false){
   const out = {};
   if(useFeed() && (await feedStatus(s)).ok){
     try{ const L = await feedLive(s);
-      syms.forEach(x => { const q = L[SPECS[x].n]; if(!q || !(q.b > 0)) return; const d1 = q.f && q.f['1day'];
+      syms.forEach(x => { const q = L[feedKey(x, L)]; if(!q || !(q.b > 0)) return; const d1 = q.f && q.f['1day'];
         out[x] = {p: +q.b, chg: d1 && d1[1] ? (q.b - d1[1]) / d1[1] * 100 : 0, sp: +q.sp || 0, src: 'mt5'} });
       if(Object.keys(out).length) return out;
     }catch(e){}

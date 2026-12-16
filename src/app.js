@@ -1,6 +1,6 @@
 /* SAMU FX PRIME — app (UI). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
    MT5 bhejna v1.0.0 me band (pehle 20–25 paper trade, phir v1.1 me PERSONAL FX bridge). */
-import {LS, keys, series, quotes, feedStatus} from './data.js';
+import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS} from './data.js';
 import {SPECS, fromName, pipUsd} from './symbols.js';
 import {analyze} from './engine.js';
 import {analyzeMarket, MKTS, spOf, engName} from './agentrules.js';
@@ -10,7 +10,7 @@ import {loadNews, newsLock} from './news.js';
 import {decideFinal, ctxLine} from './pipeline.js';
 import {pressure5} from './pressure.js';
 
-export const VERSION = '1.0.3';
+export const VERSION = '1.0.4';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -120,10 +120,34 @@ function step(i, cls, txt){ const li = $('st' + i); if(!li) return; li.className
 
 let STATS = null, SCALP = null;
 async function scalpTab(){ if(SCALP) return SCALP; try{ const r = await fetch('data/scalp-prob.json', {cache: 'no-cache'}); SCALP = r.ok ? await r.json() : {} }catch(e){ SCALP = {} } return SCALP }
-/* US30: TwelveData free me nahi — sirf MT5 feed */
+/* US30: TwelveData free me nahi — sirf MT5 feed. v1.0.4: error par wajah dhoondh ke saaf kadam (help card) */
 async function ser(s, sym, tf, n, crit){
   try{ return await series(s, sym, tf, n, crit) }
-  catch(e){ if(sym === 'US30') throw new Error('US30 का data सिर्फ़ MT5 feed से आता है — VPS पर Data Feed EA के Pairs input में US30 जोड़ें (और Firebase Auth key डालें)'); throw e }
+  catch(e){ if(sym === 'US30'){ const d = await feedDiag(s, sym).catch(() => ({why: 'net'})); throw Object.assign(new Error(US30_MSG[d.why] || US30_MSG.missing), {help: feedHelp(d), short: US30_SHORT[d.why] || US30_SHORT.missing}) } throw e }
+}
+const US30_MSG = {
+  missing: 'US30 अभी MT5 feed में नहीं है। VPS पर Data Feed EA में US30 जोड़ना है (नीचे कदम)।',
+  auth: 'MT5 feed ने मना किया: इस app में Firebase Auth key नहीं है या ग़लत है (नीचे कदम)।',
+  eaoff: 'VPS का Data Feed EA अभी data नहीं भेज रहा (नीचे कदम)।',
+  nourl: 'Firebase URL ख़ाली है (नीचे कदम)।',
+  net: 'Firebase तक नहीं पहुँचे। Internet देखकर फिर ANALYSIS दबाएँ।',
+  ok: 'US30 feed में है, पर पूरी candles नहीं आईं। 1-2 मिनट बाद फिर दबाएँ।'};
+const US30_SHORT = {missing: 'feed में US30 नहीं', auth: 'Firebase Auth key चाहिए', eaoff: 'Data Feed EA बंद', nourl: 'Firebase URL नहीं', net: 'internet / Firebase नहीं मिला', ok: 'candles कम'};
+const PAIRS_LINE = 'EURUSD,GBPUSD,USDJPY,USDCHF,USDCAD,AUDUSD,NZDUSD,EURJPY,EURGBP,EURCHF,EURCAD,EURAUD,EURNZD,GBPJPY,GBPCHF,GBPCAD,GBPAUD,GBPNZD,AUDJPY,AUDCHF,AUDCAD,AUDNZD,NZDJPY,NZDCHF,NZDCAD,CADCHF,CADJPY,CHFJPY,XAUUSD,BTCUSD,US30';
+function feedHelp(d){
+  const authSteps = `<ol class="help"><li>App में नीचे <b>☰ और</b> → <b>Keys</b> खोलें।</li><li><b>Firebase Auth</b> वाले ख़ाने में वही secret डालें जो VPS पर Data Feed EA के <b>FirebaseAuth</b> input में है (या पुराने app का keys code paste करें)।</li><li><b>Save</b> दबाएँ, ऊपर Keys list में <b>Firebase Auth ✓</b> दिखे, फिर ANALYSIS।</li><li>APK वाले app में ये अलग से एक बार डालना है।</li></ol>`;
+  if(d.why === 'auth' || d.why === 'nourl') return `<b>Firebase Auth key डालें</b>${authSteps}`;
+  if(d.why === 'net' || d.why === 'ok') return '';
+  const eaSteps = `<ol class="help">
+    <li>VPS पर MT5 खोलें। जिस chart पर <b>SamuSignal Data Feed</b> EA लगा है, उस पर <b>F7</b> दबाएँ (या chart के ऊपर EA के नाम पर double-click) → <b>Inputs</b>।</li>
+    <li><b>Pairs</b> वाली line पर double-click करें और आख़िर में <b>,US30</b> जोड़ें (comma के साथ, बीच में space नहीं)। पूरी line नीचे दी है, चाहें तो उसे ही paste कर दें।</li>
+    <li><b>SymbolSuffix</b> ख़ाली रहने दें। EA ख़ुद broker का नाम ढूँढ लेता है: US30m, US30.cash, US30Cash जैसे जो भी <b>US30</b> से शुरू हो।</li>
+    <li><b>OK</b> दबाएँ। फिर नीचे <b>Toolbox → Experts</b> tab में EA की line देखें: वहाँ <b>NAHI MILE: US30</b> लिखा हो तो broker पर इसका नाम अलग है।</li>
+    <li>नाम अलग हो तो: <b>Ctrl+U</b> (Symbols) में Indices खोलकर Dow Jones / Wall Street 30 का असली नाम देखें, जैसे <b>WS30</b>, <b>DJ30</b> या <b>USA30</b>। Pairs में US30 की जगह वही नाम लिखें। App इन नामों को भी पहचान लेता है: ${ALIAS.US30.join(', ')}।</li>
+    <li>1-2 मिनट रुककर यहाँ फिर <b>ANALYSIS</b> दबाएँ।</li></ol>
+    <div class="lbl">Pairs में डालने वाली पूरी line</div><div class="code" id="pairsLine">${PAIRS_LINE}</div><button class="chip" id="copyPairs" style="margin-top:6px">📋 line copy करें</button>`;
+  if(d.why === 'eaoff') return `<b>Data Feed EA चालू करें</b><ol class="help"><li>VPS पर MT5 खुला हो और ऊपर <b>Algo Trading</b> बटन हरा हो।</li><li>Data Feed EA वाले chart के कोने में EA का नाम और चालू निशान दिखे।</li><li>फिर नीचे वाले कदम से US30 भी जोड़ दें।</li></ol><b>US30 जोड़ें</b>${eaSteps}`;
+  return `<b>VPS पर US30 कैसे जोड़ें</b>${eaSteps}${d.have && d.have.length ? `<div class="note">अभी feed में ये ${d.have.length} नाम आ रहे हैं: ${esc(d.have.slice(0, 40).join(', '))}</div>` : ''}`;
 }
 function p5UI(p){
   const box = $('p5Box'); if(!box) return; box.style.display = '';
@@ -193,7 +217,15 @@ async function run(shot){
     }else step(8, 'bad', S.cfg.ai ? 'Gemini key नहीं — छोड़ा' : 'Settings में बंद');
     $('pTitle').textContent = `✓ ${hm(now)} · 9 कदम पूरे`;
   }catch(e){
+    /* v1.0.4: spinner roko — chalta kadam ✗, baaki "रुका" */
+    let hit = false;
+    STEPS.forEach((x, i) => { const li = $('st' + i); if(!li) return;
+      if(li.className === 'run'){ step(i, 'bad', e.short || 'रुका: ' + String(e.message || e).slice(0, 70)); hit = true }
+      else if(!li.className){ li.className = 'stop'; $('sd' + i).textContent = 'रुका' } });
+    if(!hit && $('st0') && $('st0').className === 'stop') step(0, 'bad', e.short || 'रुका');
     $('pTitle').innerHTML = `<span class="err">❌ ${esc(e.message || String(e))}</span>`;
+    if(e.help){ const h = document.createElement('div'); h.className = 'card helpc'; h.innerHTML = e.help; $('pipe').prepend(h);
+      const cb = $('copyPairs'); if(cb) cb.onclick = async () => { try{ await navigator.clipboard.writeText(PAIRS_LINE); toast('✅ Pairs line copy हो गई') }catch(err){ toast('Copy नहीं हुआ — line को दबाकर रखें और copy करें') } } }
   }finally{ S.busy = false; lockUI() }
 }
 $('goBtn').onclick = () => run(null);
