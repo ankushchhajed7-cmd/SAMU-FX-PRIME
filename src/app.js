@@ -9,7 +9,7 @@ import {aiShot, aiJudge} from './ai.js';
 import {loadNews, newsLock} from './news.js';
 import {decideFinal, ctxLine} from './pipeline.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];

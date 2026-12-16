@@ -1,5 +1,13 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.1 — naya app logo: silver + pink mirror (16 Dec 2026, user)
+- User (install screen ka screenshot, generic "S" dikh raha tha): "logo perfect banao" → "silver aur pink finishing… baaki app silver + gold hain, thoda alag dikhe; sirf mirror finishing".
+- Naya logo: kaala background, pink mirror frame + "FX" pink mirror serif, upar "SAMU", neeche silver mirror patti par "PRIME", peeche halki rising candles.
+  Files: icon-192 / icon-512 (any, gol kone), icon-maskable-192 / -512 (poora background, design 82% safe zone me), apple-touch-icon (180), favicon (32).
+- manifest: `id`, har icon ka `purpose` (any / maskable), maskable 192 bhi. Header me ab yahi logo. SW SHELL me naye icon.
+- App ka baaki rang (gold buttons) abhi waisa hi.
+- Phone par naya icon: purana install hata ke dobara install (Android purana icon yaad rakhta hai).
+
 ## v1.0.0 — pehla hissa: EK ANALYSIS + news lock + paper + ✋ लिया + 📸 screenshot (16 Dec 2026, user "हाँ, build शुरू करो")
 - Kyon: SAMUSIGNAL AI (v1.50.0) me 13 page / tool ho gaye the — 4 jagah voting (Council, BUY ya SELL, AGENT, purana 50 agent), 5 alag paper hisaab,
   4 alag MT5 raaste. User: "ek analysis button par sab, ek final trade". Design + preview: claude.ai artifact "SAMU FX PRIME preview".

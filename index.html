@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#050505">
 <title>SAMU FX PRIME</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="favicon.png">
+<link rel="icon" href="favicon.png?v=1.0.1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,7 +20,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .frame{max-width:480px;margin:0 auto;background:var(--bg);min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line);background:linear-gradient(#0c0b09,#050505);position:sticky;top:0;z-index:20}
-.logo{width:40px;height:40px;border-radius:12px;background:var(--goldm);display:grid;place-items:center;color:#1a1205;font:800 15px Cinzel,serif;box-shadow:0 0 14px #e9c46a44;flex:none}
+.logo{width:42px;height:42px;border-radius:12px;display:block;box-shadow:0 0 14px #e86fa844;flex:none}
 .brand{flex:1}
 .brand b{font:800 19px Cinzel,serif;background:var(--goldm);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.5px}
 .brand small{display:block;color:var(--mu);font-size:13px;line-height:1.1}
@@ -113,7 +113,7 @@ nav button.on{color:var(--gold)}
 <body>
 <div class="frame">
  <header class="top">
-  <div class="logo">FX</div>
+  <img class="logo" src="icon-192.png" alt="SAMU FX PRIME">
   <div class="brand"><b>SAMU FX PRIME</b><small id="ver">v—</small></div>
   <button class="ref" id="refBtn">⟳ Refresh</button>
  </header>
