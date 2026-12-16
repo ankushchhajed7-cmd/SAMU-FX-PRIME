@@ -140,8 +140,9 @@ nav button.on{color:var(--gold)}
  </section>
 
  <section class="scr" id="s-tr">
-  <div class="seg" id="trSeg"><button class="on" data-k="paper">📝 Paper</button><button data-k="mine">✋ मेरे</button></div>
+  <div class="seg" id="trSeg"><button data-k="ledger">📜 सच्चा record</button><button class="on" data-k="paper">📝 Paper</button><button data-k="mine">✋ मेरे</button></div>
   <div class="stats" id="trStats"></div>
+  <div id="trExtra"></div>
   <div class="card" id="trList"></div>
   <div class="note" id="trNote"></div>
   <div class="card"><b>📊 Engine Report Card</b><div class="note">आख़िरी ANALYSIS के 10 engine का अपना record (उसी pair की पिछली candles पर)। 50% से कम सही वाले का वोट अपने आप 0।</div><div id="rc"><div class="note">पहले ANALYSIS दबाएँ</div></div></div>
@@ -157,6 +158,8 @@ nav button.on{color:var(--gold)}
   <div class="card"><b>⚙ Settings</b>
    <div class="row"><span>📝 हर ANALYSIS अपने आप paper में</span><button class="sw" id="swAuto"></button></div>
    <div class="row"><span>🧠 AI जज (Gemini, एक सवाल)</span><button class="sw" id="swAi"></button></div>
+   <div class="row"><span>🔔 Alert (भरा / TP / SL / news lock खत्म)<br><small class="note" id="alertNote"></small></span><button class="sw" id="swAlert"></button></div>
+   <div class="row"><span>🔔 Alert जाँचें</span><button class="chip" id="alertTest" style="min-height:34px;font-size:12px">Test alert</button></div>
    <div class="row"><span>📰 News lock<br><small class="note">बड़ी news से 30 मिनट पहले और बाद ANALYSIS बंद</small></span><span class="note">हमेशा चालू</span></div>
    <div class="row"><span>📈 TradingView chart का data</span><span id="tvSrc"></span></div>
    <div class="row"><span>🚀 MT5 बटन</span><span class="note">v1.1 में (पहले paper)</span></div>

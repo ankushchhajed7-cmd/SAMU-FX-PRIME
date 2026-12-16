@@ -9,8 +9,10 @@ import {aiShot, aiJudge} from './ai.js';
 import {loadNews, newsLock} from './news.js';
 import {decideFinal, ctxLine} from './pipeline.js';
 import {pressure5} from './pressure.js';
+import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
+import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
 
-export const VERSION = '1.0.4';
+export const VERSION = '1.0.5';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -27,11 +29,12 @@ const TVI = {'5min': '5', '15min': '15', '1h': '60'};
 const UI_PAIRS = [...MKTS, 'US30'];                 /* v1.0.3: US30 (sirf MT5 feed se) */
 const spread = sym => sym === 'US30' ? 2 : spOf(sym);
 const S = {sym: LS.get('sym', 'XAU/USD'), tf: LS.get('tf', '15min'), busy: false, res: null, bars: null, live: 0,
-  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA'}, LS.get('cfg', {})),
+  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', alert: false}, LS.get('cfg', {})), ledger: LS.get('ledger', []),
   trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null};
 if(!UI_PAIRS.includes(S.sym)) S.sym = 'XAU/USD';
 if(!TFMS[S.tf] || S.tf === '1min') S.tf = '15min';
 const saveTrades = () => { LS.set('paper', S.trades.paper.slice(0, 300)); LS.set('mine', S.trades.mine.slice(0, 300)) };
+const saveLedger = () => LS.set('ledger', S.ledger);
 
 /* ---------- pairs / TF ---------- */
 function chips(){
@@ -95,7 +98,8 @@ async function peek(){
 async function refreshNews(force){ S.news = await loadNews(keys(), force); lockUI() }
 function lockUI(){
   const L = newsLock(S.sym, S.news.ev || [], Date.now()), g = $('goBtn'), sb = $('shotBtn'), n = $('anNote');
-  S.lock = L;
+  if(S.wasLocked && !L.locked && S.cfg.alert) notify(msgOf('unlock', {sym: S.sym, name: short(S.sym)}), toast);
+  S.wasLocked = L.locked; S.lock = L;
   if(L.locked){
     g.disabled = sb.disabled = true; g.textContent = '🔒 ANALYSIS बंद · ' + mmss(L.until - Date.now());
     n.className = 'note lockn';
@@ -206,6 +210,8 @@ async function run(shot){
     step(6, 'done', eng.fibX ? `Fib ${(eng.fibX * 100).toFixed(1)}% ज़ोन: ${fx(sym, eng.entry)}` : `साफ़ Fib ज़ोन नहीं, भाव से 0.6 ATR: ${fx(sym, eng.entry)}`);
     step(7, 'done', `${fin.type} (${fin.src})${fin.type === 'LIMIT' ? ' · भाव लौटे तो भरेगा' : fin.type === 'STOP' ? ' · भाव टूटे तो भरेगा' : ' · अभी के भाव पर'}`);
     S.res = {sym, tf, fin, eng, ag, pt, shot, ai: null, at: now};
+    /* v1.0.5: 📜 सच्चा record — har ANALYSIS yahan apne aap (paper ki setting chahe band ho) */
+    S.res.log = addEntry(S.ledger, {fin, sym, name: sp.n, d: sp.d, tf, now}); saveLedger();
     if(S.cfg.auto) addTrade('paper', fin, sym, tf);
     draw(); verdict();
     /* 8 AI jaj */
@@ -236,7 +242,7 @@ function verdict(){
   const {fin, sym, tf, ag, pt, ai} = R, d = fin.dir;
   const voteRow = v => `<div class="vote"><span>${esc(v.n)}</span><div class="bar"><i style="width:${Math.min(100, v.w / 2 * 100)}%;background:${v.dir === d ? (d === 'SELL' ? '#ff5d5d' : '#3ddc84') : '#777'}"></i></div><span>${v.dir}</span></div>`;
   const engRows = ag && !ag.err ? ag.eng.map(e => `<div class="vote"><span>${esc(engName(e.k))}</span><div class="bar"><i style="width:${e.acc || 4}%;background:${e.v === 0 ? '#555' : (e.v > 0) === (d === 'BUY') ? 'var(--gold)' : '#777'}"></i></div><span>${e.v > 0 ? 'BUY' : e.v < 0 ? 'SELL' : 'चुप'}</span></div><div class="note" style="margin:-2px 0 4px 118px">${e.acc !== null ? e.acc + '% सही' : 'कम data'} · वज़न ${e.w}${e.w === 0 ? ' (वोट बंद)' : ''}</div>`).join('') : '';
-  const own = tradeStats(S.trades.paper.filter(t => t.k === 'PRIME'));
+  const L5 = ledgerStats(S.ledger), lg = R.log || {};
   $('res').innerHTML = `<div class="card final">
     <div class="fh"><div><div class="lbl">फ़ाइनल फ़ैसला · ${short(sym)} ${TFS.find(x => x[0] === tf)[1]}${R.shot ? ' · 📸 screenshot के साथ' : ''}</div><div class="dir ${d}">${d} ${fin.type}</div><span class="ot">${fin.type === 'LIMIT' ? 'भाव लौटे तो भरेगा' : fin.type === 'STOP' ? 'भाव टूटे तो भरेगा' : 'अभी के भाव पर'}</span></div>
     <span class="badge ${fin.q === 'ok' ? 'b-ok' : 'b-wk'}">${fin.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'}</span></div>
@@ -246,14 +252,14 @@ function verdict(){
     ${fin.p5 ? `<div class="ai">⚡ 5 मिनट दबाव: <b class="${fin.p5.dir === 'BUY' ? 'pos' : 'neg'}">${fin.p5.even ? 'बराबर' : fin.p5.dir} ${fin.p5.conf}%</b>${fin.p5.dir === d ? ' · फ़ैसले के साथ' : ' · फ़ैसले से उल्टा, ध्यान दें'}</div>` : ''}
     ${ai ? `<div class="ai">🧠 AI जज: ${ai.err ? '<span class="err">नहीं मिला</span>' : `<b class="${ai.agree ? 'pos' : 'neg'}">${ai.agree ? 'सहमत' : 'असहमत'} ${ai.conf}%</b> · ${esc(ai.reason)}`}</div>` : ''}
     <ul class="chk">${fin.checks.map(c => `<li class="${c.ok ? '' : 'x'}">${esc(c.t)}</li>`).join('')}</ul>
-    <div class="rec">📊 असली record: 10 engine नियम ${ag && !ag.err ? `${ag.rec.n} trade · ${ag.rec.pct}% · ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R` : '—'}${pt && pt.best && pt.best.rec ? ` · Pattern ${pt.best.rec.n} trade · ${pt.best.rec.pct}% · ${pt.best.rec.R >= 0 ? '+' : ''}${pt.best.rec.R}R` : ''}<br>SAMU FX PRIME का अपना paper record: ${own.n} trade${own.n ? ` · ${own.pct}% जीत · ${own.sum >= 0 ? '+' : ''}$${own.sum}` : ''}${own.n < 20 ? ' (20 से कम, अभी भरोसा मत करें)' : ''}</div>
+    <div class="rec">📊 असली record: 10 engine नियम ${ag && !ag.err ? `${ag.rec.n} trade · ${ag.rec.pct}% · ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R` : '—'}${pt && pt.best && pt.best.rec ? ` · Pattern ${pt.best.rec.n} trade · ${pt.best.rec.pct}% · ${pt.best.rec.R >= 0 ? '+' : ''}${pt.best.rec.R}R` : ''}<br>📜 SAMU FX PRIME का सच्चा record: ${L5.n} बंद${L5.n ? ` · ${L5.pct}% जीत · औसत ${L5.avg >= 0 ? '+' : ''}${L5.avg}R (TP1) · सबसे बड़ी गिरावट ${L5.dd}R` : ''}${L5.n < 25 ? ' (25 से कम, अभी भरोसा मत करें)' : ''}<br>${lg.entry ? `✓ ये फ़ैसला record में दर्ज (#${S.ledger.length})${lg.why ? ` · <span class="neg">⚠ ${esc(lg.why)}</span>` : ''}` : `○ record में नहीं जोड़ा: ${esc(lg.why || '—')}`}</div>
     <details><summary>क्यों? ${fin.agree}/${fin.of} राय साथ</summary>${fin.votes.map(voteRow).join('')}${engRows ? '<div class="lbl" style="margin-top:8px">10 engine</div>' + engRows : ''}</details>
     <div class="acts"><button class="mt5" id="mt5Btn">🔒 MT5 पर भेजना v1.1 में</button><button class="took" id="tookBtn">✋ मैंने ट्रेड लिया</button>
     <button class="ppr" id="pprBtn">${R.paper ? '📝 Paper में जुड़ गया ✓' : '📝 Paper में डालो'}</button></div></div>`;
   chartRO.disconnect(); chartRO.observe($('svg')); draw();
   const tick = () => { const el = $('tm'); if(!el) return; const left = fin.expiresAt - Date.now(); el.textContent = left > 0 ? `⏱ ये फ़ैसला ${mmss(left)} तक मान्य (${hm(fin.expiresAt)})` : '⏱ समय खत्म — फिर ANALYSIS दबाएँ' };
   tick(); clearInterval(S.timer); S.timer = setInterval(tick, 1000);
-  $('mt5Btn').onclick = () => toast('🚀 MT5 बटन v1.1 में खुलेगा — पहले 20–25 paper trade देखें');
+  $('mt5Btn').onclick = () => toast('🚀 MT5 बटन v1.1 में खुलेगा — पहले सच्चे record में 25 बंद trade देखें');
   $('tookBtn').onclick = () => tookSheet();
   $('pprBtn').onclick = () => { if(!R.paper){ addTrade('paper', fin, sym, tf); verdict() } };
 }
@@ -286,17 +292,35 @@ function tookSheet(){
 
 /* nateeja: khule trade ke pair ki 1-min candles (feed ho to 0 credit; TwelveData par ek baar me 2 pair tak) */
 async function updateTrades(){
-  const s = keys(), all = [...S.trades.paper, ...S.trades.mine].filter(t => !t.done);
-  if(!all.length) return;
-  const syms = [...new Set(all.map(t => t.sym))].slice(0, (await feedStatus(s)).ok ? 8 : 2);
+  const s = keys(), all = [...S.trades.paper, ...S.trades.mine].filter(t => !t.done), led = S.ledger.filter(e => !e.done);
+  if(!all.length && !led.length) return;
+  const before = new Map(S.trades.mine.filter(t => !t.done).map(t => [t.id, t.status]));
+  const syms = [...new Set([...led.map(e => e.sym), ...all.map(t => t.sym)])].slice(0, (await feedStatus(s)).ok ? 8 : 2);
+  const ev = [];
   for(const sym of syms){
-    try{ const got = await series(s, sym, '1min', 300); all.filter(t => t.sym === sym).forEach(t => feedTrade(t, got.bars, 60e3)) }catch(e){}
+    try{ const got = await series(s, sym, '1min', 300);
+      all.filter(t => t.sym === sym).forEach(t => feedTrade(t, got.bars, 60e3));
+      ev.push(...feedLedger(S.ledger, sym, got.bars, 60e3)) }catch(e){}
   }
-  saveTrades(); if($('s-tr').classList.contains('on')) trades();
+  saveTrades(); saveLedger();
+  /* 🔔 alert: har entry ka sirf aakhri event (purani candles ek saath aayein to bhi ek hi alert); 26 ghante se purani entry par nahi */
+  if(S.cfg.alert){
+    const now = Date.now(), last = new Map();
+    ev.forEach(x => last.set(x.e.id, x));
+    for(const {k, e} of last.values()){
+      if(now - e.at > 26 * 3600e3) continue;
+      const t = k === 'fill' ? e.fillT : e.endT || now;
+      await notify(msgOf(k, e, Math.max(0, Math.round((now - t) / 60e3) - 1)), toast);
+    }
+    for(const t of S.trades.mine) if(before.has(t.id) && t.done && (t.res === 'TP' || t.res === 'SL')) await notify(msgOf(t.res === 'TP' ? 'mtp' : 'msl', t), toast);
+  }
+  if($('s-tr').classList.contains('on')) trades();
 }
 setInterval(updateTrades, 60e3);
 
 function trades(){
+  if(S.seg === 'ledger'){ ledgerUI(); return }
+  $('trExtra').innerHTML = '';
   const L = S.trades[S.seg], st = tradeStats(L);
   $('trStats').innerHTML = `<div><b>${st.n}</b>बंद trade</div><div><b>${st.pct}%</b>जीत</div><div><b class="${st.sum >= 0 ? 'pos' : 'neg'}">${st.sum >= 0 ? '+' : '−'}$${Math.abs(st.sum).toFixed(2)}</b>कुल</div>`;
   const tag = t => t.status === 'PENDING' ? '⌛ इंतज़ार' : t.status === 'OPEN' ? '● चालू' : t.res === 'TP' ? `TP +$${t.pl}` : t.res === 'SL' ? `SL −$${Math.abs(t.pl)}` : t.res === 'EXPIRED' ? 'नहीं भरा' : t.res === 'CANCEL' ? 'Cancel' : `${t.res} ${t.pl >= 0 ? '+' : '−'}$${Math.abs(t.pl)}`;
@@ -305,6 +329,27 @@ function trades(){
   $('trNote').textContent = st.open || st.pend ? `${st.open} चालू · ${st.pend} इंतज़ार में — नतीजा हर मिनट 1-min candles से।` : '';
   const A = S.lastAg;
   $('rc').innerHTML = A ? `<div class="note">${short(A.sym)} ${TFS.find(x => x[0] === A.tf)[1]} · ${hm(A.at)}</div>` + A.eng.map(e => `<div class="vote"><span>${esc(engName(e.k))}</span><div class="bar"><i style="width:${e.acc || 3}%;background:${e.w > 0 ? 'var(--goldm)' : '#555'}"></i></div><span>${e.acc !== null ? e.acc + '%' : '—'}</span></div>`).join('') : '<div class="note">पहले ANALYSIS दबाएँ</div>';
+}
+/* ---------- 📜 सच्चा record (v1.0.5) ---------- */
+const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 'R';
+function ledgerUI(){
+  const L = S.ledger, st = ledgerStats(L), vf = verify(L);
+  $('trStats').innerHTML = `<div><b>${st.n}</b>बंद (TP1)</div><div><b>${st.pct}%</b>जीत</div><div><b class="${st.avg >= 0 ? 'pos' : 'neg'}">${sg(st.avg)}</b>औसत / trade</div>
+    <div><b class="${st.sum >= 0 ? 'pos' : 'neg'}">${sg(st.sum)}</b>कुल</div><div><b class="neg">${st.dd}R</b>सबसे बड़ी गिरावट</div><div><b>${st.streak}</b>लगातार हार (सबसे लंबी)</div>`;
+  const tbl = (t, arr) => arr.length ? `<div class="lbl" style="margin-top:8px">${t}</div>` + arr.map(x => `<div class="vote"><span>${esc(x.k)}</span><div class="bar"><i style="width:${x.pct}%;background:${x.avg >= 0 ? '#3ddc84' : '#ff5d5d'}"></i></div><span>${x.n} · ${x.pct}% · ${sg(x.avg)}</span></div>`).join('') : '';
+  $('trExtra').innerHTML = `<div class="card"><b>📜 सच्चा record क्या है</b><div class="note">हर ANALYSIS का फ़ैसला यहाँ अपने आप दर्ज होता है, भले आपने trade न लिया हो। यहाँ से कुछ मिटाया नहीं जा सकता। नतीजा R में (1R = entry से SL की दूरी), ✖ से बंद करना नहीं, सिर्फ़ candles से।</div>
+    <div class="row"><span>🔗 record जुड़ा है?</span><span class="${vf.ok ? 'pos' : 'neg'}">${vf.ok ? '✓ हाँ, कोई entry बदली या हटी नहीं' : `✗ entry #${vf.bad + 1} पर कड़ी टूटी`}</span></div>
+    <div class="row"><span>TP2 (2R) वाला हिसाब</span><span>${st.r2.n} बंद · ${st.r2.pct}% · औसत ${sg(st.r2.avg)}</span></div>
+    <div class="row"><span>अभी</span><span class="note">${st.open} चालू · ${st.pend} इंतज़ार · ${st.exp} नहीं भरे · ${st.flips} बार राय पलटी</span></div>
+    ${st.n < 25 ? `<div class="note lockn">अभी ${st.n} बंद trade हैं। 25 से पहले इन आँकड़ों पर भरोसा मत करें, MT5 बटन भी तभी खुलेगा।</div>` : ''}
+    ${tbl('Pair के हिसाब से', st.bySym)}${tbl('Session के हिसाब से (IST: Asia सुबह, London दोपहर, NY शाम-रात)', st.bySess)}${tbl('TF के हिसाब से', st.byTf.map(x => ({...x, k: TFS.find(y => y[0] === x.k) ? TFS.find(y => y[0] === x.k)[1] : x.k})))}${tbl('✅ पक्का बनाम ⚠ कमज़ोर', st.byQ)}${tbl('⚡ 5m दबाव फ़ैसले के साथ या उल्टा', st.byP5)}
+    <div class="two" style="margin-top:10px"><button class="ok" id="csvBtn">⬇ CSV (Excel) download</button></div></div>`;
+  const tag = e => e.status === 'PENDING' ? '⌛ इंतज़ार' : e.status === 'OPEN' ? `● चालू${e.r1 !== null ? ' · TP1 ✓' : ''}` : e.status === 'EXPIRED' ? 'नहीं भरा' : `${e.res1} ${sg(e.r1)} · ${e.res2} ${sg(e.r2)}`;
+  $('trList').innerHTML = L.length ? [...L].reverse().slice(0, 80).map(e => `<div class="tr"><span><b>${esc(e.name)}</b> ${e.dir} ${e.type} @ ${(+e.entry).toFixed(e.d)}${e.q === 'ok' ? ' ✅' : ' ⚠'}${e.flip ? ' 🔄' : ''}<br><small class="note" style="margin:0">${new Date(e.at).toLocaleString('en-IN', {...IST, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})} · ${TFS.find(x => x[0] === e.tf) ? TFS.find(x => x[0] === e.tf)[1] : e.tf} · ${e.sess} · SL ${(+e.sl).toFixed(e.d)} · TP1 ${(+e.tp1).toFixed(e.d)}</small></span>
+    <span style="text-align:right" class="${e.r1 > 0 ? 'pos' : e.r1 < 0 ? 'neg' : ''}">${tag(e)}</span></div>`).join('') : '<div class="note">अभी कोई entry नहीं — ANALYSIS दबाते ही यहाँ आएगी</div>';
+  $('trNote').textContent = st.open || st.pend ? `${st.open} चालू · ${st.pend} इंतज़ार में — नतीजा हर मिनट 1-min candles से (app खुला हो तब)।` : '';
+  $('csvBtn').onclick = () => { try{ const b = new Blob([toCSV(L)], {type: 'text/csv;charset=utf-8'}), a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = 'SAMU FX PRIME record ' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); toast('⬇ CSV download हो रही है') }catch(e){ toast('Download नहीं हुआ: ' + e.message) } };
 }
 $('trSeg').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if(!b) return; S.seg = b.dataset.k; [...$('trSeg').children].forEach(x => x.classList.toggle('on', x === b)); trades() });
 $('trList').addEventListener('click', async e => {
@@ -346,6 +391,12 @@ $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]')
   if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an') draw(); if(b.dataset.s === 's-more') more(); scrollTo(0, 0) });
 function sw(id, k){ const b = $(id); b.classList.toggle('off', !S.cfg[k]); b.onclick = () => { S.cfg[k] = !S.cfg[k]; LS.set('cfg', S.cfg); b.classList.toggle('off', !S.cfg[k]) } }
 sw('swAuto', 'auto'); sw('swAi', 'ai');
+/* 🔔 alert switch: chalu karte waqt phone se ijazat */
+function alertUI(){ const b = $('swAlert'); b.classList.toggle('off', !S.cfg.alert);
+  const p = permOf(); $('alertNote').textContent = !canNotify() ? 'इस browser में notification नहीं — app के अंदर awaaz + vibrate + सूचना ही।' : p === 'denied' ? 'Phone में notification बंद हैं: Chrome → Site settings → Notifications → Allow करें।' : p === 'granted' ? 'Notification की इजाज़त ✓ · app खुला हो या अभी-अभी पीछे गया हो तब alert आता है।' : 'चालू करने पर phone इजाज़त माँगेगा।' }
+$('swAlert').onclick = async () => { if(!S.cfg.alert){ const p = await askPerm(); S.cfg.alert = true; if(p === 'denied') toast('Notification की इजाज़त नहीं मिली — सिर्फ़ app के अंदर alert') } else S.cfg.alert = false; LS.set('cfg', S.cfg); alertUI() };
+$('alertTest').onclick = () => notify({title: '🔔 SAMU FX PRIME test alert', body: 'ऐसे ही TP / SL / भरने पर alert आएगा।', tag: 'sfp-test'}, toast);
+alertUI();
 function more(){
   const k = keys(), from = f => f === 'manual' ? 'इस app की Settings' : f === 'sai' ? 'पुराने SAMUSIGNAL AI से' : f === 'samu' ? 'SamuSignal से' : f === 'default' ? 'पुराने app वाला (code में)' : 'नहीं मिली';
   $('keys').innerHTML = `<div class="row"><span>TwelveData</span><span class="note">${k.tdKey ? '✓ ' : '✗ '}${from(k.from.tdKey)}</span></div>

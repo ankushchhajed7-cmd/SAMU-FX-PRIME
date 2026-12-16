@@ -1,5 +1,20 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.5 — 📜 सच्चा record + 🔔 alert (16 Dec 2026, user)
+- Kyon: user ne Top 100 forex signal apps ki research ke baad pack 1 chuna ("सच्चा record + alert"). Research: bazaar ke lagbhag kisi app ke paas jaancha hua lamba record nahi; sabse kaam ki cheez = khula record (haar samet) + TP/SL par alert. Report: Claude Doc "Top 100 forex signal apps research और SAMU FX PRIME के नए ideas".
+- **📜 सच्चा record** (`src/ledger.js`, pure, tests/ledger.test.mjs): har ANALYSIS ka faisla apne aap darj (paper ki auto setting chahe band ho). localStorage `sfp_ledger`, 3000 entry tak.
+  - Mitana nahi: koi ✖ / delete nahi. Har entry par pichhli entry se juda FNV hash (`ph` → `h`); entry badli ya beech se hati to Trades me "✗ कड़ी टूटी".
+  - Dobara nahi: usi pair + TF par 15 min me usi disha ka doosra ANALYSIS darj nahi (card par "record में नहीं जोड़ा: X मिनट पहले यही BUY दर्ज है"). Ulti disha = darj + 🔄 "राय पलटी".
+  - Nateeja R me, do target alag: r1 = TP1 (1R) hisaab, r2 = TP2 (2R) hisaab, SL dono me wahi. Ek 1-min candle me SL + TP = SL. Pending 60 min = नहीं भरा. Bhar ke 24 ghante = band bhaav (TIME). MFE / MAE R me.
+  - Aankde: बंद, जीत %, औसत R (expectancy), कुल R, सबसे बड़ी गिरावट (R), सबसे लंबी लगातार हार, TP2 ka saar; hisse: pair / session (UTC se Asia, London, London+NY, New York, रात) / TF / ✅⚠ / 5m दबाव साथ-उल्टा. ⬇ CSV (Excel) download.
+  - Trades page par pehla tab "📜 सच्चा record". Final card par record line ab isi se + "✓ ये फ़ैसला record में दर्ज (#n)".
+  - MT5 gate ab: सच्चे record me 25 band trade (pehle "20–25 paper").
+- **🔔 Alert** (`src/alerts.js`): ☰ और → Settings → "🔔 Alert" (chalu karte waqt phone se notification ijazat) + "Test alert".
+  - Kab: record entry bhari / TP1 / TP2 / SL / 24 ghante / नहीं भरा; ✋ मेरे trade ka TP / SL; news lock khatm.
+  - Kaise: service worker `showNotification` (tap = app khule, `notificationclick` in sw.js) + vibrate + chhoti beep + toast. Ek update me ek entry ka sirf aakhri event (fill+TP1+TP2 ek saath = sirf TP2). 26 ghante se purani entry par alert nahi.
+  - **Seema (sach)**: candles ka hisaab har minute tabhi hota hai jab app khula ho ya abhi-abhi peeche gaya ho. App poora band = alert nahi. Sachcha background alert ke liye push service chahiye (OneSignal / Firebase Cloud Messaging + VPS se bhejna) — agla kadam, user ka setup chahiye.
+- Tests: 73 pass (naye ledger 8). jsdom + nakli Firebase feed par: ANALYSIS → record #1, 1 min baad dobara ANALYSIS = nahi jodha, nakli candles → TP1 +1R / TP2 +2R, alert "TP2 लगा", Trades tab aankde, Test alert. Asli phone par nahi jaancha.
+
 ## v1.0.4 — US30 error saaf + VPS ke kadam (16 Dec 2026, user)
 - User ne v1.0.3 ka screenshot bheja: US30 par laal error ke neeche Data kadam ka spinner ghoomta reh gaya. Maanga: ye baat perfect saaf ho.
 - Error par ab spinner rukta hai: chalta kadam ✗ (chhoti wajah), baaki kadam halke "रुका".
@@ -59,7 +74,9 @@
 
 ### Baaki (pending)
 - Repo **private** bana (yahan se public nahi ban sakta). GitHub Pages ke liye user: Settings → General → Danger Zone → Change visibility → Public, phir Settings → Pages → main / root.
-- v1.1: 🚀 MT5 (PERSONAL FX bridge, sirf entry, DEMO default) — 20–25 paper trade ke baad user ke haan par.
+- v1.1: 🚀 MT5 (PERSONAL FX bridge, sirf entry, DEMO default) — सच्चे record me 25 band trade ke baad user ke haan par.
+- Background push alert (OneSignal / FCM) — app band ho tab bhi alert. User ka setup chahiye.
+- Research ke baaki pack: Risk box (lot calculator 3 risk star, TP3 + break-even, 'kab galat' line, ulti raay par rok) aur Saare pair (sambhavit range card, currency strength heat map, top 3).
 - "Saare pair dekho" (Scan ka top 3) — agla hissa.
 - SAMU Backtest Lab me poori pipeline ka backtest (abhi 10 engine ka record sirf ~250 candle ka).
 - Spread check (feed ka `sp` kis unit me hai, pakka karke).
