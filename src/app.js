@@ -1,0 +1,296 @@
+/* SAMU FX PRIME — app (UI). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
+   MT5 bhejna v1.0.0 me band (pehle 20–25 paper trade, phir v1.1 me PERSONAL FX bridge). */
+import {LS, keys, series, quotes, feedStatus} from './data.js';
+import {SPECS, fromName, pipUsd} from './symbols.js';
+import {analyze} from './engine.js';
+import {analyzeMarket, MKTS, spOf, engName} from './agentrules.js';
+import {analyzeAll, pickOne, newTrade, feedTrade, manualClose, tradeStats, patName} from './patternrules.js';
+import {aiShot, aiJudge} from './ai.js';
+import {loadNews, newsLock} from './news.js';
+import {decideFinal, ctxLine} from './pipeline.js';
+
+export const VERSION = '1.0.0';
+const $ = id => document.getElementById(id);
+const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
+const TFMS = {'1min': 60e3, '5min': 300e3, '15min': 900e3, '1h': 3600e3};
+const IST = {timeZone: 'Asia/Kolkata'};
+const hm = t => new Date(t).toLocaleTimeString('en-IN', {...IST, hour: 'numeric', minute: '2-digit', hour12: true});
+const fx = (sym, v) => isFinite(v) ? (+v).toFixed(SPECS[sym] ? SPECS[sym].d : 5) : '—';
+const short = sym => SPECS[sym].n;
+const closed = (b, tf, now) => (b || []).filter(x => x.t + TFMS[tf] <= now);
+function toast(m){ const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2800) }
+const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
+
+const S = {sym: LS.get('sym', 'XAU/USD'), tf: LS.get('tf', '15min'), busy: false, res: null, bars: null, live: 0,
+  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true}, LS.get('cfg', {})),
+  trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null};
+if(!MKTS.includes(S.sym)) S.sym = 'XAU/USD';
+if(!TFMS[S.tf] || S.tf === '1min') S.tf = '15min';
+const saveTrades = () => { LS.set('paper', S.trades.paper.slice(0, 300)); LS.set('mine', S.trades.mine.slice(0, 300)) };
+
+/* ---------- pairs / TF ---------- */
+function chips(){
+  $('pairs').innerHTML = MKTS.map(k => `<button class="chip${k === S.sym ? ' on' : ''}" data-p="${k}">${short(k)}</button>`).join('');
+  $('tfs').innerHTML = TFS.map(([k, l]) => `<button class="chip${k === S.tf ? ' on' : ''}" data-t="${k}">${l}</button>`).join('');
+}
+$('pairs').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if(!b || S.busy) return; setPair(b.dataset.p) });
+$('tfs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if(!b || S.busy) return; S.tf = b.dataset.t; LS.set('tf', S.tf); clearRes(); chips(); peek() });
+function setPair(p){ S.sym = p; LS.set('sym', p); clearRes(); chips(); lockUI(); peek() }
+function clearRes(){ S.res = null; S.bars = null; clearInterval(S.timer); $('pipe').innerHTML = ''; $('res').innerHTML = ''; $('shotBox').innerHTML = ''; draw() }
+
+/* ---------- chart (SVG) ---------- */
+function draw(){
+  const svg = $('svg'), cs = (S.bars || []).slice(-48), r = S.res && S.res.sym === S.sym ? S.res.fin : null;
+  $('ph').style.display = cs.length ? 'none' : 'grid';
+  if(!cs.length){ svg.innerHTML = ''; return }
+  const W = svg.clientWidth || 400, H = svg.clientHeight || 230;
+  let lo = Math.min(...cs.map(x => x.l)), hi = Math.max(...cs.map(x => x.h));
+  if(r){ lo = Math.min(lo, r.sl, r.tp2, r.entry); hi = Math.max(hi, r.sl, r.tp2, r.entry) }
+  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  const y = v => H - (v - lo) / (hi - lo) * H, cw = (W - 64) / cs.length;
+  let g = '';
+  cs.forEach((x, i) => { const X = 6 + i * cw + cw / 2, col = x.c >= x.o ? '#3ddc84' : '#ff5d5d';
+    g += `<line x1="${X}" x2="${X}" y1="${y(x.h)}" y2="${y(x.l)}" stroke="${col}"/><rect x="${X - cw * 0.32}" y="${Math.min(y(x.o), y(x.c))}" width="${cw * 0.64}" height="${Math.max(1, Math.abs(y(x.o) - y(x.c)))}" fill="${col}"/>` });
+  const ln = (v, c, t) => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-dasharray="5 4"/><text x="${W - 4}" y="${y(v) - 4}" fill="${c}" font-size="11" text-anchor="end">${t} ${fx(S.sym, v)}</text>`;
+  if(r) g += ln(r.entry, '#e9c46a', 'Entry') + ln(r.sl, '#ff5d5d', 'SL') + ln(r.tp1, '#3ddc84', 'TP1') + ln(r.tp2, '#3ddc84', 'TP2');
+  const lp = S.live || cs[cs.length - 1].c;
+  g += `<line x1="0" x2="${W}" y1="${y(lp)}" y2="${y(lp)}" stroke="#c0c4c8" stroke-width=".6"/>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
+}
+const chartRO = new ResizeObserver(() => draw()); chartRO.observe($('svg'));
+
+/* pair khulte hi bhaav + chart: sirf MT5 feed se (0 credit). Feed band = TwelveData credit bachane ke liye kuch nahi */
+async function peek(){
+  const s = keys(), sym = S.sym, tf = S.tf;
+  try{
+    const st = await feedStatus(s);
+    $('src').className = 'src' + (st.ok ? ' ok' : ''); $('src').textContent = st.ok ? '● MT5 feed LIVE' : (s.tdKey ? 'TwelveData (feed बंद)' : 'data नहीं: ' + st.why);
+    if(!st.ok) return;
+    const q = (await quotes(s, [sym]))[sym]; if(q && q.p > 0 && sym === S.sym){ S.live = q.p; $('px').textContent = fx(sym, q.p) }
+    const got = await series(s, sym, tf, 120); if(sym === S.sym && tf === S.tf && !S.res){ S.bars = got.bars; draw() }
+  }catch(e){}
+}
+
+/* ---------- 📰 news lock ---------- */
+async function refreshNews(force){ S.news = await loadNews(keys(), force); lockUI() }
+function lockUI(){
+  const L = newsLock(S.sym, S.news.ev || [], Date.now()), g = $('goBtn'), sb = $('shotBtn'), n = $('anNote');
+  S.lock = L;
+  if(L.locked){
+    g.disabled = sb.disabled = true; g.textContent = '🔒 ANALYSIS बंद · ' + mmss(L.until - Date.now());
+    n.className = 'note lockn';
+    n.textContent = `📰 ${L.ev.title} (${L.ev.cur}, ${hm(L.ev.t)}) — बड़ी news से 30 मिनट पहले और 30 मिनट बाद ANALYSIS बंद रहता है। ${hm(L.until)} पर अपने आप खुलेगा।`;
+    return;
+  }
+  if(!S.busy){ g.disabled = sb.disabled = false }
+  g.textContent = '🔍 ANALYSIS';
+  n.className = 'note' + (S.news.ok ? '' : ' lockn');
+  n.textContent = !S.news.ok ? `⚠ News calendar नहीं मिला (${S.news.why || '—'}) — news का समय खुद देख लें।`
+    : L.next ? `अगली बड़ी news: ${L.next.title} (${L.next.cur}) ${hm(L.next.t)} पर। उससे 30 मिनट पहले ANALYSIS बंद होगा।` : 'एक बटन, पूरी जाँच, एक फ़ैसला।';
+}
+setInterval(lockUI, 1000);
+setInterval(() => refreshNews(false), 5 * 60e3);
+
+/* ---------- 🔍 ANALYSIS (8 kadam) ---------- */
+const STEPS = [['📡', 'Data'], ['🌦', 'बाज़ार की हालत'], ['⚠', 'ख़तरा जाँच'], ['🗳', '10 engine वोट'], ['🧩', 'Pattern'], ['📐', 'Entry ज़ोन'], ['🎯', 'Order type'], ['🧠', 'AI जज']];
+function stepsUI(){
+  $('pipe').innerHTML = `<div class="card"><b id="pTitle">जाँच चल रही है…</b><ul class="steps">${STEPS.map((x, i) => `<li id="st${i}"><span class="ic">${x[0]}</span><div><b>${x[1]}</b><span id="sd${i}">—</span></div></li>`).join('')}</ul></div>`;
+}
+function step(i, cls, txt){ const li = $('st' + i); if(!li) return; li.className = cls; li.querySelector('.ic').textContent = cls === 'done' ? '✓' : cls === 'bad' ? '✗' : cls === 'run' ? '' : STEPS[i][0]; $('sd' + i).textContent = txt }
+
+let STATS = null;
+async function patStats(){ if(STATS) return STATS; try{ const r = await fetch('data/pattern-stats.json', {cache: 'no-cache'}); STATS = r.ok ? await r.json() : {rec: {}} }catch(e){ STATS = {rec: {}} } return STATS }
+
+async function run(shot){
+  if(S.busy) return;
+  await refreshNews(false);
+  if(S.lock && S.lock.locked){ toast('🔒 News का समय — ANALYSIS बंद'); return }
+  const s = keys(), sym = S.sym, tf = S.tf, sp = SPECS[sym], now = Date.now();
+  S.busy = true; $('goBtn').disabled = $('shotBtn').disabled = true; clearInterval(S.timer); $('res').innerHTML = ''; stepsUI();
+  try{
+    /* 1 data */
+    step(0, 'run', 'candles ला रहे हैं…');
+    await feedStatus(s, true);
+    const g15 = await series(s, sym, '15min', 300, true), g1h = await series(s, sym, '1h', 300, true);
+    const gtf = tf === '15min' ? g15 : await series(s, sym, tf, 300, true);
+    let live = 0; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0) live = q.p }catch(e){}
+    if(!(live > 0)) live = gtf.bars[gtf.bars.length - 1].c;
+    S.live = live; $('px').textContent = fx(sym, live);
+    const b15 = closed(g15.bars, '15min', now), b1h = closed(g1h.bars, '1h', now), btf = closed(gtf.bars, tf, now);
+    S.bars = gtf.bars; draw();
+    step(0, 'done', `${g15.src === 'mt5' ? 'MT5 feed (Exness)' : 'TwelveData'} · ${btf.length} candle (${TFS.find(x => x[0] === tf)[1]}) + 15m + 1H`);
+    /* 2 haalat — Fib engine */
+    step(1, 'run', '…');
+    const eng = analyze({b15, b1h, live, spec: sp, now});
+    const up = eng.dir === 'BUY' ? 'ऊपर' : 'नीचे';
+    step(1, 'done', `${eng.regime === 'Trend' ? 'TREND' : eng.regime === 'Range' ? 'RANGE' : 'कमज़ोर trend'} ${up} · ADX ${eng.adx} · 15m ${eng.t15 > 0 ? '↑' : eng.t15 < 0 ? '↓' : '–'} 1H ${eng.t1h > 0 ? '↑' : eng.t1h < 0 ? '↓' : '–'}`);
+    /* 3 khatra */
+    const nx = S.lock && S.lock.next;
+    step(2, eng.danger === 'high' || !S.news.ok ? 'bad' : 'done', `${S.news.ok ? (nx ? 'अगली बड़ी news ' + hm(nx.t) : 'news lock के बाहर') : 'news calendar नहीं मिला'} · चाल ${eng.danger === 'high' ? 'बहुत तेज़' : eng.danger === 'medium' ? 'थोड़ी तेज़' : 'सामान्य'}`);
+    /* 4 agent */
+    step(3, 'run', '10 engine गिन रहे हैं…'); await new Promise(r => setTimeout(r, 30));
+    let ag = null; try{ ag = analyzeMarket(btf, b1h, {tf, px: live, sp: spOf(sym)}) }catch(e){ ag = {err: e.message} }
+    if(ag && !ag.err){ S.lastAg = {sym, tf, eng: ag.eng, at: now}; step(3, 'done', `${ag.agree} ${ag.dir} · ${ag.against} उल्टा · record ${ag.rec.n} trade, ${ag.rec.pct}% जीत, ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R (spread के बाद)`) }
+    else step(3, 'bad', ag ? ag.err : 'नहीं चला');
+    /* 5 pattern */
+    step(4, 'run', '14 pattern मिला रहे हैं…');
+    let pt = null; try{ pt = analyzeAll(btf, {px: live, now}); const st = await patStats(); Object.assign(pt, pickOne(pt, st.rec[sp.n + '|' + tf])) }catch(e){ pt = null }
+    if(pt && pt.best){ const rc = pt.best.rec; step(4, pt.q === 'ok' ? 'done' : 'bad', `${patName(pt.best.k)} (${pt.best.dir}) · ${pt.q === 'ok' ? 'record ✅' : pt.q === 'weak' ? 'record कमज़ोर' : 'record नहीं'}${rc ? ` · ${rc.n} trade, ${rc.pct}%, ${rc.R >= 0 ? '+' : ''}${rc.R}R` : ''}`) }
+    else step(4, 'bad', 'कोई pattern नहीं मिला');
+    /* 6-7 faisla */
+    const fin = decideFinal({eng, ag, pt, shot, live, d: sp.d, news: {ok: S.news.ok, next: nx}, now});
+    step(5, 'done', eng.fibX ? `Fib ${(eng.fibX * 100).toFixed(1)}% ज़ोन: ${fx(sym, eng.entry)}` : `साफ़ Fib ज़ोन नहीं, भाव से 0.6 ATR: ${fx(sym, eng.entry)}`);
+    step(6, 'done', `${fin.type} (${fin.src})${fin.type === 'LIMIT' ? ' · भाव लौटे तो भरेगा' : fin.type === 'STOP' ? ' · भाव टूटे तो भरेगा' : ' · अभी के भाव पर'}`);
+    S.res = {sym, tf, fin, eng, ag, pt, shot, ai: null, at: now};
+    if(S.cfg.auto) addTrade('paper', fin, sym, tf);
+    draw(); verdict();
+    /* 8 AI jaj */
+    if(S.cfg.ai && s.gKey){
+      step(7, 'run', 'Gemini से पूछ रहे हैं…');
+      try{ const j = await aiJudge(s, sym, fin, b15, ctxLine(fin, eng, ag, pt)); S.res.ai = j; step(7, j.agree ? 'done' : 'bad', `${j.agree ? 'सहमत' : 'असहमत'} · ${j.conf}%`) }
+      catch(e){ S.res.ai = {err: e.message}; step(7, 'bad', 'AI नहीं मिला: ' + String(e.message).slice(0, 80)) }
+      if(S.res && S.res.fin === fin) verdict();
+    }else step(7, 'bad', S.cfg.ai ? 'Gemini key नहीं — छोड़ा' : 'Settings में बंद');
+    $('pTitle').textContent = `✓ ${hm(now)} · 8 कदम पूरे`;
+  }catch(e){
+    $('pTitle').innerHTML = `<span class="err">❌ ${esc(e.message || String(e))}</span>`;
+  }finally{ S.busy = false; lockUI() }
+}
+$('goBtn').onclick = () => run(null);
+
+/* ---------- final card ---------- */
+function verdict(){
+  const R = S.res; if(!R) return;
+  const {fin, sym, tf, ag, pt, ai} = R, d = fin.dir;
+  const voteRow = v => `<div class="vote"><span>${esc(v.n)}</span><div class="bar"><i style="width:${Math.min(100, v.w / 2 * 100)}%;background:${v.dir === d ? (d === 'SELL' ? '#ff5d5d' : '#3ddc84') : '#777'}"></i></div><span>${v.dir}</span></div>`;
+  const engRows = ag && !ag.err ? ag.eng.map(e => `<div class="vote"><span>${esc(engName(e.k))}</span><div class="bar"><i style="width:${e.acc || 4}%;background:${e.v === 0 ? '#555' : (e.v > 0) === (d === 'BUY') ? 'var(--gold)' : '#777'}"></i></div><span>${e.v > 0 ? 'BUY' : e.v < 0 ? 'SELL' : 'चुप'}</span></div><div class="note" style="margin:-2px 0 4px 118px">${e.acc !== null ? e.acc + '% सही' : 'कम data'} · वज़न ${e.w}${e.w === 0 ? ' (वोट बंद)' : ''}</div>`).join('') : '';
+  const own = tradeStats(S.trades.paper.filter(t => t.k === 'PRIME'));
+  $('res').innerHTML = `<div class="card final">
+    <div class="fh"><div><div class="lbl">फ़ाइनल फ़ैसला · ${short(sym)} ${TFS.find(x => x[0] === tf)[1]}${R.shot ? ' · 📸 screenshot के साथ' : ''}</div><div class="dir ${d}">${d} ${fin.type}</div><span class="ot">${fin.type === 'LIMIT' ? 'भाव लौटे तो भरेगा' : fin.type === 'STOP' ? 'भाव टूटे तो भरेगा' : 'अभी के भाव पर'}</span></div>
+    <span class="badge ${fin.q === 'ok' ? 'b-ok' : 'b-wk'}">${fin.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'}</span></div>
+    <div class="lv"><div><span class="lbl">Entry</span><b style="color:var(--gold)">${fx(sym, fin.entry)}</b></div><div><span class="lbl">SL</span><b class="neg">${fx(sym, fin.sl)}</b></div><div><span class="lbl">TP1 (1R)</span><b class="pos">${fx(sym, fin.tp1)}</b></div><div><span class="lbl">TP2 (2R)</span><b class="pos">${fx(sym, fin.tp2)}</b></div></div>
+    <div class="timer" id="tm"></div>
+    ${ai ? `<div class="ai">🧠 AI जज: ${ai.err ? '<span class="err">नहीं मिला</span>' : `<b class="${ai.agree ? 'pos' : 'neg'}">${ai.agree ? 'सहमत' : 'असहमत'} ${ai.conf}%</b> · ${esc(ai.reason)}`}</div>` : ''}
+    <ul class="chk">${fin.checks.map(c => `<li class="${c.ok ? '' : 'x'}">${esc(c.t)}</li>`).join('')}</ul>
+    <div class="rec">📊 असली record: 10 engine नियम ${ag && !ag.err ? `${ag.rec.n} trade · ${ag.rec.pct}% · ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R` : '—'}${pt && pt.best && pt.best.rec ? ` · Pattern ${pt.best.rec.n} trade · ${pt.best.rec.pct}% · ${pt.best.rec.R >= 0 ? '+' : ''}${pt.best.rec.R}R` : ''}<br>SAMU FX PRIME का अपना paper record: ${own.n} trade${own.n ? ` · ${own.pct}% जीत · ${own.sum >= 0 ? '+' : ''}$${own.sum}` : ''}${own.n < 20 ? ' (20 से कम, अभी भरोसा मत करें)' : ''}</div>
+    <details><summary>क्यों? ${fin.agree}/${fin.of} राय साथ</summary>${fin.votes.map(voteRow).join('')}${engRows ? '<div class="lbl" style="margin-top:8px">10 engine</div>' + engRows : ''}</details>
+    <div class="acts"><button class="mt5" id="mt5Btn">🔒 MT5 पर भेजना v1.1 में</button><button class="took" id="tookBtn">✋ मैंने ट्रेड लिया</button>
+    <button class="ppr" id="pprBtn">${R.paper ? '📝 Paper में जुड़ गया ✓' : '📝 Paper में डालो'}</button></div></div>`;
+  const tick = () => { const el = $('tm'); if(!el) return; const left = fin.expiresAt - Date.now(); el.textContent = left > 0 ? `⏱ ये फ़ैसला ${mmss(left)} तक मान्य (${hm(fin.expiresAt)})` : '⏱ समय खत्म — फिर ANALYSIS दबाएँ' };
+  tick(); clearInterval(S.timer); S.timer = setInterval(tick, 1000);
+  $('mt5Btn').onclick = () => toast('🚀 MT5 बटन v1.1 में खुलेगा — पहले 20–25 paper trade देखें');
+  $('tookBtn').onclick = () => tookSheet();
+  $('pprBtn').onclick = () => { if(!R.paper){ addTrade('paper', fin, sym, tf); verdict() } };
+}
+
+/* ---------- paper / ✋ liya ---------- */
+function addTrade(kind, fin, sym, tf, entry, lot){
+  if(Date.now() > fin.expiresAt){ toast('समय खत्म — फिर ANALYSIS दबाएँ'); return null }
+  const sp = SPECS[sym], lots = +lot > 0 ? +lot : 0.01, e = +entry > 0 ? +entry : fin.entry, s = fin.dir === 'BUY' ? 1 : -1, risk = Math.abs(fin.entry - fin.sl);
+  const mineType = kind === 'mine' ? 'MARKET' : fin.type;
+  const T = newTrade({id: Date.now() + Math.floor(Math.random() * 1000), kind, sym, name: sp.n, d: sp.d, dir: fin.dir, type: mineType, k: 'PRIME',
+    entry: e, sl: kind === 'mine' ? e - s * risk : fin.sl, tp: kind === 'mine' ? e + s * risk : fin.tp1,
+    usdU: pipUsd(sym, lots) / sp.pip, at: Date.now(), expMin: 60, tf, q: fin.q});
+  T.lot = lots;
+  S.trades[kind].unshift(T); saveTrades();
+  if(kind === 'paper' && S.res && S.res.fin === fin) S.res.paper = true;
+  return T;
+}
+function tookSheet(){
+  const R = S.res; if(!R) return;
+  const {fin, sym, tf} = R;
+  openSheet(`<h3>✋ मैंने ट्रेड लिया</h3><div class="note">${short(sym)} · ${fin.dir} · आपने जिस भाव पर लिया वो भरें। SL / TP इसी फ़ैसले की दूरी से, नतीजा live candles से अपने आप।</div>
+    <div class="fld"><label class="lbl" for="tkE">किस भाव पर</label><input id="tkE" inputmode="decimal" value="${fx(sym, S.live || fin.entry)}"></div>
+    <div class="fld"><label class="lbl" for="tkL">Lot</label><input id="tkL" inputmode="decimal" value="0.01"></div>
+    <div class="two"><button class="cancel" id="c3">Cancel</button><button class="ok" id="o3">Save</button></div>`);
+  $('c3').onclick = closeSheet;
+  $('o3').onclick = () => { const e = parseFloat($('tkE').value), l = parseFloat($('tkL').value);
+    if(!(e > 0)){ toast('भाव सही भरें'); return }
+    const T = addTrade('mine', fin, sym, tf, e, l); closeSheet(); if(T) toast('✋ आपका trade Trades में जुड़ गया') };
+}
+
+/* nateeja: khule trade ke pair ki 1-min candles (feed ho to 0 credit; TwelveData par ek baar me 2 pair tak) */
+async function updateTrades(){
+  const s = keys(), all = [...S.trades.paper, ...S.trades.mine].filter(t => !t.done);
+  if(!all.length) return;
+  const syms = [...new Set(all.map(t => t.sym))].slice(0, (await feedStatus(s)).ok ? 8 : 2);
+  for(const sym of syms){
+    try{ const got = await series(s, sym, '1min', 300); all.filter(t => t.sym === sym).forEach(t => feedTrade(t, got.bars, 60e3)) }catch(e){}
+  }
+  saveTrades(); if($('s-tr').classList.contains('on')) trades();
+}
+setInterval(updateTrades, 60e3);
+
+function trades(){
+  const L = S.trades[S.seg], st = tradeStats(L);
+  $('trStats').innerHTML = `<div><b>${st.n}</b>बंद trade</div><div><b>${st.pct}%</b>जीत</div><div><b class="${st.sum >= 0 ? 'pos' : 'neg'}">${st.sum >= 0 ? '+' : '−'}$${Math.abs(st.sum).toFixed(2)}</b>कुल</div>`;
+  const tag = t => t.status === 'PENDING' ? '⌛ इंतज़ार' : t.status === 'OPEN' ? '● चालू' : t.res === 'TP' ? `TP +$${t.pl}` : t.res === 'SL' ? `SL −$${Math.abs(t.pl)}` : t.res === 'EXPIRED' ? 'नहीं भरा' : t.res === 'CANCEL' ? 'Cancel' : `${t.res} ${t.pl >= 0 ? '+' : '−'}$${Math.abs(t.pl)}`;
+  $('trList').innerHTML = L.length ? L.slice(0, 60).map(t => `<div class="tr"><span><b>${esc(t.name)}</b> ${t.dir} ${t.type} @ ${(+t.entry).toFixed(t.d)}${t.q === 'ok' ? ' ✅' : ' ⚠'}<br><small class="note" style="margin:0">${new Date(t.at).toLocaleString('en-IN', {...IST, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})} · SL ${(+t.sl).toFixed(t.d)} · TP ${(+t.tp).toFixed(t.d)}</small></span>
+    <span style="text-align:right"><span class="${t.pl > 0 ? 'pos' : t.pl < 0 ? 'neg' : ''}">${tag(t)}</span>${t.done ? '' : `<br><button class="x" data-id="${t.id}" aria-label="बंद करो">✖</button>`}</span></div>`).join('') : '<div class="note">अभी कोई trade नहीं</div>';
+  $('trNote').textContent = st.open || st.pend ? `${st.open} चालू · ${st.pend} इंतज़ार में — नतीजा हर मिनट 1-min candles से।` : '';
+  const A = S.lastAg;
+  $('rc').innerHTML = A ? `<div class="note">${short(A.sym)} ${TFS.find(x => x[0] === A.tf)[1]} · ${hm(A.at)}</div>` + A.eng.map(e => `<div class="vote"><span>${esc(engName(e.k))}</span><div class="bar"><i style="width:${e.acc || 3}%;background:${e.w > 0 ? 'var(--goldm)' : '#555'}"></i></div><span>${e.acc !== null ? e.acc + '%' : '—'}</span></div>`).join('') : '<div class="note">पहले ANALYSIS दबाएँ</div>';
+}
+$('trSeg').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if(!b) return; S.seg = b.dataset.k; [...$('trSeg').children].forEach(x => x.classList.toggle('on', x === b)); trades() });
+$('trList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-id]'); if(!b) return;
+  const t = S.trades[S.seg].find(x => String(x.id) === b.dataset.id); if(!t) return;
+  let px = 0; try{ const q = (await quotes(keys(), [t.sym], true))[t.sym]; px = q && q.p > 0 ? q.p : 0 }catch(e){}
+  if(t.status === 'OPEN' && !(px > 0)){ toast('भाव नहीं मिला — थोड़ी देर में'); return }
+  manualClose(t, px); saveTrades(); trades();
+});
+
+/* ---------- 📸 screenshot ---------- */
+$('shotBtn').onclick = () => { if(S.busy || (S.lock && S.lock.locked)) return; $('file').click() };
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  const s = keys(), box = $('shotBox');
+  if(!s.gKey){ box.innerHTML = '<div class="card err">Gemini key नहीं — ☰ और → Keys में डालें (या SamuSignal में)।</div>'; return }
+  const url = URL.createObjectURL(f);
+  box.innerHTML = `<div class="card"><b>📸 AI चार्ट पढ़ रहा है</b><div class="shot"><img alt="आपका screenshot" src="${url}"><div class="note" id="shotTxt" style="margin:0">पढ़ रहा है…</div></div></div>`;
+  try{
+    const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(f) });
+    const j = await aiShot(s, b64, f.type || 'image/png', MKTS.map(short).join(', '));
+    if(!j || j.dir === 'UNREADABLE' || !(j.dir === 'BUY' || j.dir === 'SELL')) throw new Error('ये चार्ट पढ़ा नहीं जा सका — साफ़ price chart का screenshot डालें');
+    const p = fromName(j.symbol);
+    const used = p && MKTS.includes(p) ? p : S.sym;
+    $('shotTxt').innerHTML = `चार्ट से AI: <b class="${j.dir === 'BUY' ? 'pos' : 'neg'}">${j.dir}</b> · ${esc(j.symbol || '?')} ${esc(j.timeframe || '')} · Grade ${esc(j.grade || '—')}<br>${esc(j.reason || '')}<br><span class="lbl">${p && MKTS.includes(p) ? '' : 'Pair नहीं पहचाना, चुना हुआ pair लिया। '}भाव हमेशा live data से।</span>`;
+    if(used !== S.sym){ S.sym = used; LS.set('sym', used); chips(); lockUI() }
+    S.res = null; $('pipe').innerHTML = '';
+    await run({dir: j.dir, grade: j.grade});
+  }catch(err){ const t = $('shotTxt'); if(t) t.innerHTML = `<span class="err">${esc(err.message || String(err))}</span>` }
+};
+
+/* ---------- sheets / nav / settings ---------- */
+function openSheet(h){ $('sheet').innerHTML = h; $('mask').classList.add('on') }
+function closeSheet(){ $('mask').classList.remove('on') }
+$('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
+$('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
+  [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an') draw(); if(b.dataset.s === 's-more') more(); scrollTo(0, 0) });
+function sw(id, k){ const b = $(id); b.classList.toggle('off', !S.cfg[k]); b.onclick = () => { S.cfg[k] = !S.cfg[k]; LS.set('cfg', S.cfg); b.classList.toggle('off', !S.cfg[k]) } }
+sw('swAuto', 'auto'); sw('swAi', 'ai');
+function more(){
+  const k = keys(), from = f => f === 'manual' ? 'इस app की Settings' : f === 'sai' ? 'पुराने SAMUSIGNAL AI से' : f === 'samu' ? 'SamuSignal से' : f === 'default' ? 'पुराने app वाला (code में)' : 'नहीं मिली';
+  $('keys').innerHTML = `<div class="row"><span>TwelveData</span><span class="note">${k.tdKey ? '✓ ' : '✗ '}${from(k.from.tdKey)}</span></div>
+    <div class="row"><span>Gemini</span><span class="note">${k.gKey ? '✓ ' : '✗ '}${from(k.from.gKey)}</span></div>
+    <div class="row"><span>Firebase</span><span class="note">✓ ${from(k.from.fbUrl)}</span></div>`;
+  const ov = LS.get('ov', {}); $('kTd').value = ov.tdKey || ''; $('kG').value = ov.gKey || ''; $('kFb').value = ov.fbUrl || '';
+  feedStatus(k).then(st => { $('dataInfo').textContent = (st.ok ? '● MT5 feed (Exness असली भाव) चालू' : '○ MT5 feed बंद: ' + st.why) + ' · न मिले तो TwelveData · News: ' + (S.news.ok ? 'MT5 calendar मिला' : 'calendar नहीं मिला') });
+}
+$('kSave').onclick = () => { LS.set('ov', {tdKey: $('kTd').value.trim(), gKey: $('kG').value.trim(), fbUrl: $('kFb').value.trim()}); toast('✓ Save'); more(); refreshNews(true); peek() };
+
+/* ---------- refresh: purana cache hatao, naya version lo ---------- */
+$('refBtn').onclick = async () => {
+  toast('⟳ नया version ला रहे हैं…');
+  try{ const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : []; await Promise.all(regs.map(r => r.update().catch(() => {}))) }catch(e){}
+  try{ const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))) }catch(e){}
+  setTimeout(() => location.reload(), 400);
+};
+
+/* ---------- start ---------- */
+$('ver').textContent = 'v' + VERSION;
+chips(); draw(); lockUI(); refreshNews(true); peek(); updateTrades();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

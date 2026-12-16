@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>SAMU FX PRIME</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050505;--card:#0f0e0c;--line:#2c2820;--ink:#f3efe6;--mu:#a39c8c;--gold:#e9c46a;--up:#3ddc84;--dn:#ff5d5d;--warn:#ffb347;
+--goldm:linear-gradient(135deg,#7a5a17 0%,#f7e29a 22%,#c8962e 45%,#fff3c4 60%,#b07f22 80%,#f1d27a 100%);
+--silm:linear-gradient(135deg,#6f7378 0%,#f4f6f8 25%,#9ca2a8 48%,#ffffff 62%,#878c92 82%,#dfe3e6 100%)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#000;color:var(--ink);font:16px/1.5 Hind,system-ui,sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.frame{max-width:480px;margin:0 auto;background:var(--bg);min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line);background:linear-gradient(#0c0b09,#050505);position:sticky;top:0;z-index:20}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--goldm);display:grid;place-items:center;color:#1a1205;font:800 15px Cinzel,serif;box-shadow:0 0 14px #e9c46a44;flex:none}
+.brand{flex:1}
+.brand b{font:800 19px Cinzel,serif;background:var(--goldm);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.5px}
+.brand small{display:block;color:var(--mu);font-size:13px;line-height:1.1}
+.ref{min-height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--silm);color:#111;font-weight:700}
+.scr{display:none;padding:12px 14px}.scr.on{display:block}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;min-height:38px;padding:0 13px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
+.chip.on{background:var(--goldm);color:#1a1205;border-color:transparent}
+.price{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:10px 2px 6px}
+.price b{font:800 26px Cinzel,serif;color:var(--gold)}
+.src{font-size:13px;color:var(--mu);text-align:right}.src.ok{color:var(--up)}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:14px;height:230px;position:relative;overflow:hidden}
+.chart svg{width:100%;height:100%;display:block}
+.chart .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:14px;text-align:center;padding:20px}
+.big{width:100%;min-height:62px;margin-top:12px;border:0;border-radius:16px;background:var(--goldm);color:#1a1205;font:800 20px Cinzel,serif;letter-spacing:1px;box-shadow:0 6px 22px #e9c46a33,inset 0 1px 0 #fff8}
+.big:disabled{filter:grayscale(.7) brightness(.6);cursor:not-allowed}
+.sec{width:100%;min-height:52px;margin-top:9px;border-radius:14px;border:0;background:var(--silm);color:#111;font-weight:700;font-size:16px}
+.sec:disabled{filter:brightness(.5)}
+.note{color:var(--mu);font-size:13.5px;margin:8px 2px}
+.lockn{color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-top:12px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #1d1a15;opacity:.3}
+.steps li:last-child{border:0}.steps li.done,.steps li.run,.steps li.bad{opacity:1}
+.ic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#1b1914;font-size:15px}
+.steps li.done .ic{background:var(--goldm);color:#1a1205;font-weight:800}
+.steps li.bad .ic{background:#3a1515;color:var(--dn)}
+.steps li.run .ic{border:2px solid var(--gold);border-top-color:transparent;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.steps b{display:block;font-size:15px}.steps span{color:var(--mu);font-size:13.5px}
+.final{border:0;background:linear-gradient(#14110b,#0b0a08);position:relative;padding:15px}
+.final::before{content:"";position:absolute;inset:0;border-radius:16px;padding:1.5px;background:var(--goldm);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.fh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.lbl{font-size:13px;color:var(--mu)}
+.dir{font:800 30px Cinzel,serif;line-height:1.05}
+.dir.SELL{color:var(--dn)}.dir.BUY{color:var(--up)}
+.ot{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:10px;background:var(--silm);color:#111;font-weight:700;font-size:13px}
+.badge{padding:5px 10px;border-radius:10px;font-size:13px;font-weight:700;text-align:center;flex:none}
+.b-ok{background:#123d25;color:var(--up)}.b-wk{background:#3d2e12;color:var(--warn)}
+.lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+.lv div{background:#0a0908;border:1px solid var(--line);border-radius:11px;padding:7px 10px}
+.lv b{display:block;font:700 18px Cinzel,serif}
+.rec{margin-top:10px;padding:9px 11px;border-radius:11px;background:#0a0908;border:1px dashed #4a4130;font-size:14px}
+.chk{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;font-size:14px}
+.chk li::before{content:"✓";color:var(--up);font-weight:800;margin-right:7px}.chk li.x::before{content:"✗";color:var(--dn)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--gold);font-weight:600;min-height:40px;display:flex;align-items:center}
+.vote{display:grid;grid-template-columns:110px minmax(0,1fr) 56px;gap:8px;align-items:center;font-size:13.5px;padding:3px 0}
+.bar{height:8px;border-radius:4px;background:#222;overflow:hidden}.bar i{display:block;height:100%}
+.acts{display:grid;gap:8px;margin-top:13px}
+.acts button{min-height:52px;border-radius:14px;border:0;font-weight:700;font-size:16px}
+.mt5{background:#1d2a22;color:#8fbfa3}
+.took{background:var(--silm);color:#111}
+.ppr{background:#16140f;border:1px solid var(--line)!important;color:var(--mu)}
+.timer{font-size:13px;color:var(--warn);margin-top:8px}
+.ai{margin-top:10px;font-size:14px;padding:9px 11px;border-radius:11px;background:#0d0c0a;border:1px solid var(--line)}
+.err{color:var(--dn)}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,1fr);background:#0a0907;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav button{min-height:62px;border:0;background:none;font-size:12.5px;color:var(--mu);display:grid;place-items:center;padding:6px 0}
+nav button i{font-style:normal;font-size:20px}
+nav button.on{color:var(--gold)}
+.seg{display:flex;background:#0c0b09;border:1px solid var(--line);border-radius:13px;padding:3px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:none;font-weight:600;font-size:14px}
+.seg button.on{background:var(--goldm);color:#1a1205}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px;color:var(--mu)}
+.stats b{display:block;font:800 20px Cinzel,serif;color:var(--gold)}
+.tr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #1d1a15;font-size:14px}
+.tr:last-child{border:0}.pos{color:var(--up)}.neg{color:var(--dn)}
+.x{min-height:36px;min-width:36px;border-radius:10px;border:1px solid var(--line);background:#141210}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #1d1a15}
+.row:last-child{border:0}
+.sw{width:50px;height:28px;border-radius:14px;background:var(--goldm);position:relative;border:0;flex:none}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#111}
+.sw.off{background:#333}.sw.off::after{right:auto;left:3px;background:#777}
+.link{display:block;text-align:center;text-decoration:none;min-height:50px;line-height:50px;border-radius:14px;background:var(--silm);color:#111;font-weight:700;margin-top:10px}
+.mask{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:50}
+.mask.on{display:flex}
+.sheet{width:100%;max-width:480px;background:#100e0b;border-top:2px solid var(--gold);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h3{margin:0 0 6px;font:800 20px Cinzel,serif;color:var(--gold)}
+.fld{display:grid;gap:4px;margin-top:10px}.fld input{min-height:46px;border-radius:11px;border:1px solid var(--line);background:#0a0908;color:var(--ink);font-size:16px;padding:0 12px;width:100%}
+.two{display:flex;gap:8px;margin-top:14px}.two button{flex:1;min-height:50px;border-radius:13px;border:0;font-weight:700}
+.cancel{background:#222}.ok{background:var(--goldm);color:#1a1205}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#222;border:1px solid var(--gold);padding:9px 16px;border-radius:12px;font-size:14px;display:none;z-index:60;max-width:90%;text-align:center}
+.shot{display:flex;gap:10px;align-items:center}
+.shot img{width:110px;height:70px;object-fit:cover;border-radius:10px;border:1px solid var(--line);flex:none}
+.risk{font-size:12.5px;color:#7d7668;text-align:center;margin:16px 0 4px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="frame">
+ <header class="top">
+  <div class="logo">FX</div>
+  <div class="brand"><b>SAMU FX PRIME</b><small id="ver">v—</small></div>
+  <button class="ref" id="refBtn">⟳ Refresh</button>
+ </header>
+
+ <section class="scr on" id="s-an">
+  <div class="chips" id="pairs"></div>
+  <div class="chips" id="tfs" style="margin-top:6px"></div>
+  <div class="price"><b id="px">—</b><span class="src" id="src">data देख रहे हैं…</span></div>
+  <div class="chart"><svg id="svg"></svg><div class="ph" id="ph">ANALYSIS दबाने पर chart यहाँ</div></div>
+  <button class="big" id="goBtn">🔍 ANALYSIS</button>
+  <button class="sec" id="shotBtn">📸 चार्ट का screenshot डालो</button>
+  <input type="file" id="file" accept="image/*" hidden>
+  <div class="note" id="anNote">एक बटन, पूरी जाँच, एक फ़ैसला।</div>
+  <div id="shotBox"></div>
+  <div id="pipe"></div>
+  <div id="res"></div>
+  <div class="risk">Signal analysis है, guarantee नहीं। Trading में जोखिम है।</div>
+ </section>
+
+ <section class="scr" id="s-tr">
+  <div class="seg" id="trSeg"><button class="on" data-k="paper">📝 Paper</button><button data-k="mine">✋ मेरे</button></div>
+  <div class="stats" id="trStats"></div>
+  <div class="card" id="trList"></div>
+  <div class="note" id="trNote"></div>
+  <div class="card"><b>📊 Engine Report Card</b><div class="note">आख़िरी ANALYSIS के 10 engine का अपना record (उसी pair की पिछली candles पर)। 50% से कम सही वाले का वोट अपने आप 0।</div><div id="rc"><div class="note">पहले ANALYSIS दबाएँ</div></div></div>
+ </section>
+
+ <section class="scr" id="s-gold">
+  <div class="card"><b>🥇 SAMU GOLD KILLER</b><div class="note">START / STOP, GREEN सूचना, EA का हिसाब। ये अलग ही रहेगा, जैसा अभी है।</div><a class="link" href="https://ankushchhajed7-cmd.github.io/SAMUSIGNAL-AI/gold-killer/">Gold Killer खोलो</a></div>
+  <div class="card"><b>🏛 AI GOLD निगरानी</b><div class="note">VPS · MT5 · EA GUARD, equity, DD की हद। सिर्फ़ देखना।</div><a class="link" href="https://ankushchhajed7-cmd.github.io/SAMUSIGNAL-AI/aigold.html">AI Gold खोलो</a></div>
+ </section>
+
+ <section class="scr" id="s-more">
+  <div class="card"><b>🔁 Copy trading</b><div class="note">अलग ही रहेगा, जैसा अभी है।</div><a class="link" href="https://ankushchhajed7-cmd.github.io/SAMUSIGNAL-AI/copy.html">Copy खोलो</a></div>
+  <div class="card"><b>⚙ Settings</b>
+   <div class="row"><span>📝 हर ANALYSIS अपने आप paper में</span><button class="sw" id="swAuto"></button></div>
+   <div class="row"><span>🧠 AI जज (Gemini, एक सवाल)</span><button class="sw" id="swAi"></button></div>
+   <div class="row"><span>📰 News lock<br><small class="note">बड़ी news से 30 मिनट पहले और बाद ANALYSIS बंद</small></span><span class="note">हमेशा चालू</span></div>
+   <div class="row"><span>🚀 MT5 बटन</span><span class="note">v1.1 में (पहले paper)</span></div>
+  </div>
+  <div class="card"><b>🔑 Keys और Firebase</b><div class="note">पुराने SAMUSIGNAL AI / SamuSignal से इसी phone पर अपने आप। बदलना हो तो यहाँ भरें (सिर्फ़ इस phone में रहता है)।</div><div id="keys"></div>
+   <div class="fld"><label class="lbl" for="kTd">TwelveData key</label><input id="kTd" autocomplete="off" placeholder="खाली = अपने आप"></div>
+   <div class="fld"><label class="lbl" for="kG">Gemini key</label><input id="kG" autocomplete="off" placeholder="खाली = अपने आप"></div>
+   <div class="fld"><label class="lbl" for="kFb">Firebase URL</label><input id="kFb" autocomplete="off" placeholder="खाली = पुराने app वाला"></div>
+   <div class="two"><button class="ok" id="kSave">Save</button></div></div>
+  <div class="card"><b>📡 Data</b><div class="note" id="dataInfo">—</div></div>
+ </section>
+
+ <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-tr"><i>📒</i>Trades</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-more"><i>☰</i>और</button></nav>
+</div>
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

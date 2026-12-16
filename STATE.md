@@ -1,0 +1,27 @@
+# STATE — SAMU FX PRIME
+
+## v1.0.0 — pehla hissa: EK ANALYSIS + news lock + paper + ✋ लिया + 📸 screenshot (16 Dec 2026, user "हाँ, build शुरू करो")
+- Kyon: SAMUSIGNAL AI (v1.50.0) me 13 page / tool ho gaye the — 4 jagah voting (Council, BUY ya SELL, AGENT, purana 50 agent), 5 alag paper hisaab,
+  4 alag MT5 raaste. User: "ek analysis button par sab, ek final trade". Design + preview: claude.ai artifact "SAMU FX PRIME preview".
+- Naam user ne chuna: SAMU FX PRIME. Repo naya; purana SAMUSIGNAL AI waisa hi chalta rahega (kuch nahi badla).
+- **Pipeline** (`src/pipeline.js`, pure): votes = Fib engine (Grade A 2 / B 1.5 / C 0.75) + 10 engine (record ok 1.5 / kamzor 1 / kam data 0.75)
+  + Pattern (record ok 1.5 / kamzor 0.5 / nahi 0.3) + 📸 screenshot (1, Grade C 0.5). Disha = wazan ka jod. Hamesha EK trade (**WAIT nahi** — user).
+  Plan: disha Fib engine wali = Smart Order (LIMIT / STOP / MARKET); warna 10 engine LIMIT; warna pattern. `fixPlan`: galat taraf LIMIT / STOP = MARKET. TP1 1R, TP2 2R, 60 min.
+  ✅ PAKKA: koi raay ulti nahi + record wala niyam saath + Grade A/B + chaal normal + news calendar mila (ya saari checklist ✓). Baaki ⚠ KAMZOR.
+- **📰 News lock** (`src/news.js`, user): High news se 30 min pehle se 30 min baad tak ANALYSIS + 📸 band, countdown + news ka naam; lagaatar news = lock aage tak.
+  Calendar: `/feed/news/cal` (SamuSignal News Pusher EA, VPS). Calendar na mile = lock nahi, peeli chetavni + checklist ✗.
+  ⚠ News Pusher ka input `Currencies` default sirf "USD" — EUR / GBP / JPY ki news ke liye EA input me `USD,EUR,GBP,JPY,CHF,CAD,AUD,NZD` dena.
+- Engine purane app se copy (badle nahi): `engine.js` (analyze + smartOrder), `agentrules.js` (AGENT v1.2), `patternrules.js` (PATTERN v1.4.1) + `data/pattern-stats.json`, `ai.js` (+ naya `aiJudge`, 7 Gemini sawaal ki jagah 1).
+- `data.js`: localStorage `sfp_*`. Keys kram: is app ki Settings (`sfp_ov`) → purane SAMUSIGNAL AI ki Settings (`sai_ov`) → SamuSignal (`samu_*`). Firebase URL purane jaisa (code me).
+- UI: Analysis (pair 8: XAU + 7 major, TF 5m / 15m / 1H; Fib engine hamesha 15m + 1H) · Trades (Paper / ✋ मेरे, stats, ✖ band, Engine Report Card) · Gold (Gold Killer + AI Gold link) · और (Copy link, Settings, Keys, Data).
+- Paper: patternrules `newTrade / feedTrade` (PENDING → bhara → TP1 / SL; ek candle me dono = SL; 60 min na bhare = nahi bhara; 24 ghante = TIME). ✋ लिया = MARKET, user ka bhaav + lot, wahi doori ka SL / TP.
+- 🚀 MT5: button dikhta hai par **band** (v1.1). Koi order nahi jaata.
+- Version upar + ⟳ Refresh (SW update + cache saaf + reload). Header: gold + silver mirror.
+- Tests: pipeline 5 + news 6 + engine / agent / pattern (purane) = 61 pass. jsdom + nakli Firebase par poora ANALYSIS, paper, Trades, Keys, news lock jaancha (asli phone par nahi).
+
+### Baaki (pending)
+- Repo **private** bana (yahan se public nahi ban sakta). GitHub Pages ke liye user: Settings → General → Danger Zone → Change visibility → Public, phir Settings → Pages → main / root.
+- v1.1: 🚀 MT5 (PERSONAL FX bridge, sirf entry, DEMO default) — 20–25 paper trade ke baad user ke haan par.
+- "Saare pair dekho" (Scan ka top 3) — agla hissa.
+- SAMU Backtest Lab me poori pipeline ka backtest (abhi 10 engine ka record sirf ~250 candle ka).
+- Spread check (feed ka `sp` kis unit me hai, pakka karke).
