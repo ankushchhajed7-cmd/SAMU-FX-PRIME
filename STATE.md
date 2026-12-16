@@ -1,5 +1,16 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.3 — ⚡ पहला जवाब: 5 मिनट candle BUY या SELL + confidence, और US30 (16 Dec 2026, user)
+- User: "US30 pair bhi analysis ke liye" + "analysis me pehla diagnosis 5 min candle par abhi BUY sahi ya SELL, pressure kis ka zyada, confidence score; wahan se phir baaki analysis".
+- ANALYSIS ab 9 kadam: Data → **⚡ 5 मिनट: BUY या SELL** → haalat → khatra → 10 engine → pattern → entry zone → order type → AI jaj.
+  Pehla jawab alag bada card (BUY / SELL / barabar + confidence % bar + "kis aadhar par").
+- `src/pressure.js` (pure, tests/pressure.test.mjs): 4 hisse — chal rahi 5m candle (gold: asli table `data/scalp-prob.json`, Exness gold M1 19,944 candle;
+  baaki: ATR se) 0.35 · pichhli 10 band 1-min candle ka dabaav 0.30 · pichhli 3 band 5m candle 0.15 · 5m EMA20 0.20. Confidence = 50 + 50 × |jod| (50–95). |jod| < 0.1 = "barabar".
+  Sach card par likha: purane gold record me 5m candle ke rang ke baad aage ki chaal ~50% — sirf abhi ka dabaav.
+- Final faisle me ⚡ 5m dabaav ek chhoti raay (confidence 70%+ = wazan 0.75, warna 0.4; barabar = nahi) + checklist line (saath / ulta). Final card par alag line.
+- **US30**: pair chips me (XAU + 7 major + US30). Data sirf MT5 feed se — TwelveData free me index nahi. VPS Data Feed EA ke `Pairs` input me `US30` jodna (EA US30m jaisa naam khud dhoondhta hai).
+  TradingView: OANDA:US30USD / FOREXCOM:DJI / PEPPERSTONE:US30. News lock: US30 = USD news. Spread record ke liye 2 point. Pattern ka Backtest Lab record US30 ka nahi (record nahi dikhega).
+
 ## v1.0.2 — 📈 TradingView live chart + Firebase Auth / keys code (16 Dec 2026, user)
 - User (live app ka screenshot): "yahan TradingView ka auto chart aana chahiye, setting karke ANALYSIS dabaunga".
 - Analysis page par khaali chart ki jagah TradingView advanced chart (430px, pair + TF chips ke saath badalta, symbol badalna band taaki ANALYSIS wahi pair dekhe).

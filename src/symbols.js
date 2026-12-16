@@ -16,8 +16,9 @@ FX.forEach(p => {
 });
 SPECS['XAU/USD'] = {sym: 'XAU/USD', n: 'XAUUSD', d: 2, pip: 0.10, group: 'Metals', title: 'Gold / US Dollar'};
 SPECS['BTC/USD'] = {sym: 'BTC/USD', n: 'BTCUSD', d: 2, pip: 1, group: 'Crypto', title: 'Bitcoin / US Dollar'};
+SPECS['US30'] = {sym: 'US30', n: 'US30', d: 2, pip: 1, group: 'Index', title: 'Dow Jones 30 (US30)'};   /* SAMU FX PRIME v1.0.3: sirf MT5 feed se (TwelveData free me index nahi) */
 export const PAIRS = Object.keys(SPECS);
-export const fromName = n => PAIRS.find(p => SPECS[p].n === String(n || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6)) || null;
+export const fromName = n => { const u = String(n || '').toUpperCase(); if(/US\s*30|DOW|DJI|DJ30|WALL ?ST/.test(u)) return 'US30'; return PAIRS.find(p => SPECS[p].n === u.replace(/[^A-Z]/g, '').slice(0, 6)) || null };
 export const fmt = (sym, v) => (v === null || v === undefined || !isFinite(v)) ? '—' : (+v).toFixed(SPECS[sym] ? SPECS[sym].d : 5);
 /* 4 / 2 digit "short" — 1.12450 -> 1.1245 (design jaisa) */
 export const fmtS = (sym, v) => { const sp = SPECS[sym]; if(!isFinite(v)) return '—'; const d = sp ? (sp.d === 5 ? 4 : sp.d === 3 ? 2 : sp.d) : 4; return (+v).toFixed(d) };

@@ -8,8 +8,9 @@ import {analyzeAll, pickOne, newTrade, feedTrade, manualClose, tradeStats, patNa
 import {aiShot, aiJudge} from './ai.js';
 import {loadNews, newsLock} from './news.js';
 import {decideFinal, ctxLine} from './pipeline.js';
+import {pressure5} from './pressure.js';
 
-export const VERSION = '1.0.2';
+export const VERSION = '1.0.3';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -23,16 +24,18 @@ function toast(m){ const t = $('toast'); t.textContent = m; t.style.display = 'b
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
 
 const TVI = {'5min': '5', '15min': '15', '1h': '60'};
+const UI_PAIRS = [...MKTS, 'US30'];                 /* v1.0.3: US30 (sirf MT5 feed se) */
+const spread = sym => sym === 'US30' ? 2 : spOf(sym);
 const S = {sym: LS.get('sym', 'XAU/USD'), tf: LS.get('tf', '15min'), busy: false, res: null, bars: null, live: 0,
   news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA'}, LS.get('cfg', {})),
   trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null};
-if(!MKTS.includes(S.sym)) S.sym = 'XAU/USD';
+if(!UI_PAIRS.includes(S.sym)) S.sym = 'XAU/USD';
 if(!TFMS[S.tf] || S.tf === '1min') S.tf = '15min';
 const saveTrades = () => { LS.set('paper', S.trades.paper.slice(0, 300)); LS.set('mine', S.trades.mine.slice(0, 300)) };
 
 /* ---------- pairs / TF ---------- */
 function chips(){
-  $('pairs').innerHTML = MKTS.map(k => `<button class="chip${k === S.sym ? ' on' : ''}" data-p="${k}">${short(k)}</button>`).join('');
+  $('pairs').innerHTML = UI_PAIRS.map(k => `<button class="chip${k === S.sym ? ' on' : ''}" data-p="${k}">${short(k)}</button>`).join('');
   $('tfs').innerHTML = TFS.map(([k, l]) => `<button class="chip${k === S.tf ? ' on' : ''}" data-t="${k}">${l}</button>`).join('');
 }
 $('pairs').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if(!b || S.busy) return; setPair(b.dataset.p) });
@@ -41,7 +44,8 @@ function setPair(p){ S.sym = p; LS.set('sym', p); clearRes(); chips(); mountTV()
 function clearRes(){ S.res = null; S.bars = null; clearInterval(S.timer); $('pipe').innerHTML = ''; $('res').innerHTML = ''; $('shotBox').innerHTML = '' }
 
 /* ---------- 📈 TradingView live chart (user: "yahan TradingView ka auto chart, setting karke ANALYSIS dabaunga") — sirf dekhne ke liye ---------- */
-const tvSym = sym => (S.cfg.tvSrc || 'OANDA') + ':' + SPECS[sym].n;
+const TV30 = {OANDA: 'OANDA:US30USD', FOREXCOM: 'FOREXCOM:DJI', PEPPERSTONE: 'PEPPERSTONE:US30'};
+const tvSym = sym => sym === 'US30' ? TV30[S.cfg.tvSrc || 'OANDA'] || 'OANDA:US30USD' : (S.cfg.tvSrc || 'OANDA') + ':' + SPECS[sym].n;
 function mountTV(force){
   const key = S.sym + '|' + S.tf + '|' + S.cfg.tvSrc; if(!force && S.tvKey === key) return; S.tvKey = key;
   const box = $('tvBox');
@@ -108,13 +112,26 @@ setInterval(lockUI, 1000);
 setInterval(() => refreshNews(false), 5 * 60e3);
 
 /* ---------- 🔍 ANALYSIS (8 kadam) ---------- */
-const STEPS = [['📡', 'Data'], ['🌦', 'बाज़ार की हालत'], ['⚠', 'ख़तरा जाँच'], ['🗳', '10 engine वोट'], ['🧩', 'Pattern'], ['📐', 'Entry ज़ोन'], ['🎯', 'Order type'], ['🧠', 'AI जज']];
+const STEPS = [['📡', 'Data'], ['⚡', '5 मिनट: BUY या SELL'], ['🌦', 'बाज़ार की हालत'], ['⚠', 'ख़तरा जाँच'], ['🗳', '10 engine वोट'], ['🧩', 'Pattern'], ['📐', 'Entry ज़ोन'], ['🎯', 'Order type'], ['🧠', 'AI जज']];
 function stepsUI(){
-  $('pipe').innerHTML = `<div class="card"><b id="pTitle">जाँच चल रही है…</b><ul class="steps">${STEPS.map((x, i) => `<li id="st${i}"><span class="ic">${x[0]}</span><div><b>${x[1]}</b><span id="sd${i}">—</span></div></li>`).join('')}</ul></div>`;
+  $('pipe').innerHTML = `<div class="card final" id="p5Box" style="display:none"></div><div class="card"><b id="pTitle">जाँच चल रही है…</b><ul class="steps">${STEPS.map((x, i) => `<li id="st${i}"><span class="ic">${x[0]}</span><div><b>${x[1]}</b><span id="sd${i}">—</span></div></li>`).join('')}</ul></div>`;
 }
 function step(i, cls, txt){ const li = $('st' + i); if(!li) return; li.className = cls; li.querySelector('.ic').textContent = cls === 'done' ? '✓' : cls === 'bad' ? '✗' : cls === 'run' ? '' : STEPS[i][0]; $('sd' + i).textContent = txt }
 
-let STATS = null;
+let STATS = null, SCALP = null;
+async function scalpTab(){ if(SCALP) return SCALP; try{ const r = await fetch('data/scalp-prob.json', {cache: 'no-cache'}); SCALP = r.ok ? await r.json() : {} }catch(e){ SCALP = {} } return SCALP }
+/* US30: TwelveData free me nahi — sirf MT5 feed */
+async function ser(s, sym, tf, n, crit){
+  try{ return await series(s, sym, tf, n, crit) }
+  catch(e){ if(sym === 'US30') throw new Error('US30 का data सिर्फ़ MT5 feed से आता है — VPS पर Data Feed EA के Pairs input में US30 जोड़ें (और Firebase Auth key डालें)'); throw e }
+}
+function p5UI(p){
+  const box = $('p5Box'); if(!box) return; box.style.display = '';
+  box.innerHTML = `<div class="fh"><div><div class="lbl">⚡ पहला जवाब · अभी की 5 मिनट candle</div><div class="dir ${p.dir}">${p.even ? 'बराबर दबाव' : p.dir}</div></div><span class="badge ${p.conf >= 70 ? 'b-ok' : 'b-wk'}">${p.conf}%</span></div>
+    <div class="vote" style="margin-top:8px"><span>Confidence</span><div class="bar"><i style="width:${p.conf}%;background:${p.dir === 'SELL' ? '#ff5d5d' : '#3ddc84'}"></i></div><span>${p.conf}%</span></div>
+    <details><summary>किस आधार पर?</summary>${p.parts.map(x => `<div class="vote"><span>${esc(x.n)}</span><div class="bar"><i style="width:${Math.round(Math.abs(x.v) * 100)}%;background:${x.v > 0 ? '#3ddc84' : x.v < 0 ? '#ff5d5d' : '#555'}"></i></div><span>${x.v > 0 ? 'BUY' : x.v < 0 ? 'SELL' : '–'}</span></div><div class="note" style="margin:-2px 0 4px 118px">${esc(x.t)}</div>`).join('')}
+    <div class="note">ये सिर्फ़ अभी का दबाव है। पुराने gold record में 5m candle के रंग के बाद आगे की चाल लगभग 50% रही, इसलिए नीचे का पूरा analysis भी देखें।</div></details>`;
+}
 async function patStats(){ if(STATS) return STATS; try{ const r = await fetch('data/pattern-stats.json', {cache: 'no-cache'}); STATS = r.ok ? await r.json() : {rec: {}} }catch(e){ STATS = {rec: {}} } return STATS }
 
 async function run(shot){
@@ -127,47 +144,54 @@ async function run(shot){
     /* 1 data */
     step(0, 'run', 'candles ला रहे हैं…');
     await feedStatus(s, true);
-    const g15 = await series(s, sym, '15min', 300, true), g1h = await series(s, sym, '1h', 300, true);
-    const gtf = tf === '15min' ? g15 : await series(s, sym, tf, 300, true);
+    const g15 = await ser(s, sym, '15min', 300, true), g1h = await ser(s, sym, '1h', 300, true);
+    const gtf = tf === '15min' ? g15 : await ser(s, sym, tf, 300, true);
+    const g5 = tf === '5min' ? gtf : await ser(s, sym, '5min', 120, true);
+    let g1 = null; try{ g1 = await ser(s, sym, '1min', 60, false) }catch(e){ g1 = null }
     let live = 0; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0) live = q.p }catch(e){}
     if(!(live > 0)) live = gtf.bars[gtf.bars.length - 1].c;
     S.live = live; $('px').textContent = fx(sym, live);
     const b15 = closed(g15.bars, '15min', now), b1h = closed(g1h.bars, '1h', now), btf = closed(gtf.bars, tf, now);
     S.bars = gtf.bars; draw();
     step(0, 'done', `${g15.src === 'mt5' ? 'MT5 feed (Exness)' : 'TwelveData'} · ${btf.length} candle (${TFS.find(x => x[0] === tf)[1]}) + 15m + 1H`);
-    /* 2 haalat — Fib engine */
-    step(1, 'run', '…');
+    /* 2 ⚡ 5 min dabaav (user: pehla diagnosis) */
+    step(1, 'run', 'अभी की 5m candle देख रहे हैं…');
+    let p5 = null;
+    try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); p5UI(p5); step(1, 'done', `${p5.even ? 'बराबर' : p5.dir} · confidence ${p5.conf}%`) }
+    catch(e){ step(1, 'bad', '5m दबाव नहीं निकला: ' + e.message) }
+    /* 3 haalat — Fib engine */
+    step(2, 'run', '…');
     const eng = analyze({b15, b1h, live, spec: sp, now});
     const up = eng.dir === 'BUY' ? 'ऊपर' : 'नीचे';
-    step(1, 'done', `${eng.regime === 'Trend' ? 'TREND' : eng.regime === 'Range' ? 'RANGE' : 'कमज़ोर trend'} ${up} · ADX ${eng.adx} · 15m ${eng.t15 > 0 ? '↑' : eng.t15 < 0 ? '↓' : '–'} 1H ${eng.t1h > 0 ? '↑' : eng.t1h < 0 ? '↓' : '–'}`);
+    step(2, 'done', `${eng.regime === 'Trend' ? 'TREND' : eng.regime === 'Range' ? 'RANGE' : 'कमज़ोर trend'} ${up} · ADX ${eng.adx} · 15m ${eng.t15 > 0 ? '↑' : eng.t15 < 0 ? '↓' : '–'} 1H ${eng.t1h > 0 ? '↑' : eng.t1h < 0 ? '↓' : '–'}`);
     /* 3 khatra */
     const nx = S.lock && S.lock.next;
-    step(2, eng.danger === 'high' || !S.news.ok ? 'bad' : 'done', `${S.news.ok ? (nx ? 'अगली बड़ी news ' + hm(nx.t) : 'news lock के बाहर') : 'news calendar नहीं मिला'} · चाल ${eng.danger === 'high' ? 'बहुत तेज़' : eng.danger === 'medium' ? 'थोड़ी तेज़' : 'सामान्य'}`);
+    step(3, eng.danger === 'high' || !S.news.ok ? 'bad' : 'done', `${S.news.ok ? (nx ? 'अगली बड़ी news ' + hm(nx.t) : 'news lock के बाहर') : 'news calendar नहीं मिला'} · चाल ${eng.danger === 'high' ? 'बहुत तेज़' : eng.danger === 'medium' ? 'थोड़ी तेज़' : 'सामान्य'}`);
     /* 4 agent */
-    step(3, 'run', '10 engine गिन रहे हैं…'); await new Promise(r => setTimeout(r, 30));
-    let ag = null; try{ ag = analyzeMarket(btf, b1h, {tf, px: live, sp: spOf(sym)}) }catch(e){ ag = {err: e.message} }
-    if(ag && !ag.err){ S.lastAg = {sym, tf, eng: ag.eng, at: now}; step(3, 'done', `${ag.agree} ${ag.dir} · ${ag.against} उल्टा · record ${ag.rec.n} trade, ${ag.rec.pct}% जीत, ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R (spread के बाद)`) }
-    else step(3, 'bad', ag ? ag.err : 'नहीं चला');
+    step(4, 'run', '10 engine गिन रहे हैं…'); await new Promise(r => setTimeout(r, 30));
+    let ag = null; try{ ag = analyzeMarket(btf, b1h, {tf, px: live, sp: spread(sym)}) }catch(e){ ag = {err: e.message} }
+    if(ag && !ag.err){ S.lastAg = {sym, tf, eng: ag.eng, at: now}; step(4, 'done', `${ag.agree} ${ag.dir} · ${ag.against} उल्टा · record ${ag.rec.n} trade, ${ag.rec.pct}% जीत, ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R (spread के बाद)`) }
+    else step(4, 'bad', ag ? ag.err : 'नहीं चला');
     /* 5 pattern */
-    step(4, 'run', '14 pattern मिला रहे हैं…');
+    step(5, 'run', '14 pattern मिला रहे हैं…');
     let pt = null; try{ pt = analyzeAll(btf, {px: live, now}); const st = await patStats(); Object.assign(pt, pickOne(pt, st.rec[sp.n + '|' + tf])) }catch(e){ pt = null }
-    if(pt && pt.best){ const rc = pt.best.rec; step(4, pt.q === 'ok' ? 'done' : 'bad', `${patName(pt.best.k)} (${pt.best.dir}) · ${pt.q === 'ok' ? 'record ✅' : pt.q === 'weak' ? 'record कमज़ोर' : 'record नहीं'}${rc ? ` · ${rc.n} trade, ${rc.pct}%, ${rc.R >= 0 ? '+' : ''}${rc.R}R` : ''}`) }
-    else step(4, 'bad', 'कोई pattern नहीं मिला');
+    if(pt && pt.best){ const rc = pt.best.rec; step(5, pt.q === 'ok' ? 'done' : 'bad', `${patName(pt.best.k)} (${pt.best.dir}) · ${pt.q === 'ok' ? 'record ✅' : pt.q === 'weak' ? 'record कमज़ोर' : 'record नहीं'}${rc ? ` · ${rc.n} trade, ${rc.pct}%, ${rc.R >= 0 ? '+' : ''}${rc.R}R` : ''}`) }
+    else step(5, 'bad', 'कोई pattern नहीं मिला');
     /* 6-7 faisla */
-    const fin = decideFinal({eng, ag, pt, shot, live, d: sp.d, news: {ok: S.news.ok, next: nx}, now});
-    step(5, 'done', eng.fibX ? `Fib ${(eng.fibX * 100).toFixed(1)}% ज़ोन: ${fx(sym, eng.entry)}` : `साफ़ Fib ज़ोन नहीं, भाव से 0.6 ATR: ${fx(sym, eng.entry)}`);
-    step(6, 'done', `${fin.type} (${fin.src})${fin.type === 'LIMIT' ? ' · भाव लौटे तो भरेगा' : fin.type === 'STOP' ? ' · भाव टूटे तो भरेगा' : ' · अभी के भाव पर'}`);
+    const fin = decideFinal({eng, ag, pt, shot, p5, live, d: sp.d, news: {ok: S.news.ok, next: nx}, now});
+    step(6, 'done', eng.fibX ? `Fib ${(eng.fibX * 100).toFixed(1)}% ज़ोन: ${fx(sym, eng.entry)}` : `साफ़ Fib ज़ोन नहीं, भाव से 0.6 ATR: ${fx(sym, eng.entry)}`);
+    step(7, 'done', `${fin.type} (${fin.src})${fin.type === 'LIMIT' ? ' · भाव लौटे तो भरेगा' : fin.type === 'STOP' ? ' · भाव टूटे तो भरेगा' : ' · अभी के भाव पर'}`);
     S.res = {sym, tf, fin, eng, ag, pt, shot, ai: null, at: now};
     if(S.cfg.auto) addTrade('paper', fin, sym, tf);
     draw(); verdict();
     /* 8 AI jaj */
     if(S.cfg.ai && s.gKey){
-      step(7, 'run', 'Gemini से पूछ रहे हैं…');
-      try{ const j = await aiJudge(s, sym, fin, b15, ctxLine(fin, eng, ag, pt)); S.res.ai = j; step(7, j.agree ? 'done' : 'bad', `${j.agree ? 'सहमत' : 'असहमत'} · ${j.conf}%`) }
-      catch(e){ S.res.ai = {err: e.message}; step(7, 'bad', 'AI नहीं मिला: ' + String(e.message).slice(0, 80)) }
+      step(8, 'run', 'Gemini से पूछ रहे हैं…');
+      try{ const j = await aiJudge(s, sym, fin, b15, ctxLine(fin, eng, ag, pt)); S.res.ai = j; step(8, j.agree ? 'done' : 'bad', `${j.agree ? 'सहमत' : 'असहमत'} · ${j.conf}%`) }
+      catch(e){ S.res.ai = {err: e.message}; step(8, 'bad', 'AI नहीं मिला: ' + String(e.message).slice(0, 80)) }
       if(S.res && S.res.fin === fin) verdict();
-    }else step(7, 'bad', S.cfg.ai ? 'Gemini key नहीं — छोड़ा' : 'Settings में बंद');
-    $('pTitle').textContent = `✓ ${hm(now)} · 8 कदम पूरे`;
+    }else step(8, 'bad', S.cfg.ai ? 'Gemini key नहीं — छोड़ा' : 'Settings में बंद');
+    $('pTitle').textContent = `✓ ${hm(now)} · 9 कदम पूरे`;
   }catch(e){
     $('pTitle').innerHTML = `<span class="err">❌ ${esc(e.message || String(e))}</span>`;
   }finally{ S.busy = false; lockUI() }
@@ -187,6 +211,7 @@ function verdict(){
     <div class="lv"><div><span class="lbl">Entry</span><b style="color:var(--gold)">${fx(sym, fin.entry)}</b></div><div><span class="lbl">SL</span><b class="neg">${fx(sym, fin.sl)}</b></div><div><span class="lbl">TP1 (1R)</span><b class="pos">${fx(sym, fin.tp1)}</b></div><div><span class="lbl">TP2 (2R)</span><b class="pos">${fx(sym, fin.tp2)}</b></div></div>
     <div class="chart mini"><svg id="svg"></svg></div>
     <div class="timer" id="tm"></div>
+    ${fin.p5 ? `<div class="ai">⚡ 5 मिनट दबाव: <b class="${fin.p5.dir === 'BUY' ? 'pos' : 'neg'}">${fin.p5.even ? 'बराबर' : fin.p5.dir} ${fin.p5.conf}%</b>${fin.p5.dir === d ? ' · फ़ैसले के साथ' : ' · फ़ैसले से उल्टा, ध्यान दें'}</div>` : ''}
     ${ai ? `<div class="ai">🧠 AI जज: ${ai.err ? '<span class="err">नहीं मिला</span>' : `<b class="${ai.agree ? 'pos' : 'neg'}">${ai.agree ? 'सहमत' : 'असहमत'} ${ai.conf}%</b> · ${esc(ai.reason)}`}</div>` : ''}
     <ul class="chk">${fin.checks.map(c => `<li class="${c.ok ? '' : 'x'}">${esc(c.t)}</li>`).join('')}</ul>
     <div class="rec">📊 असली record: 10 engine नियम ${ag && !ag.err ? `${ag.rec.n} trade · ${ag.rec.pct}% · ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R` : '—'}${pt && pt.best && pt.best.rec ? ` · Pattern ${pt.best.rec.n} trade · ${pt.best.rec.pct}% · ${pt.best.rec.R >= 0 ? '+' : ''}${pt.best.rec.R}R` : ''}<br>SAMU FX PRIME का अपना paper record: ${own.n} trade${own.n ? ` · ${own.pct}% जीत · ${own.sum >= 0 ? '+' : ''}$${own.sum}` : ''}${own.n < 20 ? ' (20 से कम, अभी भरोसा मत करें)' : ''}</div>
@@ -268,11 +293,11 @@ $('file').onchange = async e => {
   box.innerHTML = `<div class="card"><b>📸 AI चार्ट पढ़ रहा है</b><div class="shot"><img alt="आपका screenshot" src="${url}"><div class="note" id="shotTxt" style="margin:0">पढ़ रहा है…</div></div></div>`;
   try{
     const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(f) });
-    const j = await aiShot(s, b64, f.type || 'image/png', MKTS.map(short).join(', '));
+    const j = await aiShot(s, b64, f.type || 'image/png', UI_PAIRS.map(short).join(', '));
     if(!j || j.dir === 'UNREADABLE' || !(j.dir === 'BUY' || j.dir === 'SELL')) throw new Error('ये चार्ट पढ़ा नहीं जा सका — साफ़ price chart का screenshot डालें');
     const p = fromName(j.symbol);
-    const used = p && MKTS.includes(p) ? p : S.sym;
-    $('shotTxt').innerHTML = `चार्ट से AI: <b class="${j.dir === 'BUY' ? 'pos' : 'neg'}">${j.dir}</b> · ${esc(j.symbol || '?')} ${esc(j.timeframe || '')} · Grade ${esc(j.grade || '—')}<br>${esc(j.reason || '')}<br><span class="lbl">${p && MKTS.includes(p) ? '' : 'Pair नहीं पहचाना, चुना हुआ pair लिया। '}भाव हमेशा live data से।</span>`;
+    const used = p && UI_PAIRS.includes(p) ? p : S.sym;
+    $('shotTxt').innerHTML = `चार्ट से AI: <b class="${j.dir === 'BUY' ? 'pos' : 'neg'}">${j.dir}</b> · ${esc(j.symbol || '?')} ${esc(j.timeframe || '')} · Grade ${esc(j.grade || '—')}<br>${esc(j.reason || '')}<br><span class="lbl">${p && UI_PAIRS.includes(p) ? '' : 'Pair नहीं पहचाना, चुना हुआ pair लिया। '}भाव हमेशा live data से।</span>`;
     if(used !== S.sym){ S.sym = used; LS.set('sym', used); chips(); lockUI() }
     S.res = null; $('pipe').innerHTML = '';
     await run({dir: j.dir, grade: j.grade});

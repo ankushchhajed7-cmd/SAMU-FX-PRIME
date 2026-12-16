@@ -12,8 +12,9 @@ const sg = d => d === 'BUY' ? 1 : d === 'SELL' ? -1 : 0;
 const r2 = v => Math.round(v * 100) / 100;
 
 /* har raay ka wazan */
-export function votesOf({eng, ag, pt, shot}){
+export function votesOf({eng, ag, pt, shot, p5}){
   const V = [];
+  if(p5 && !p5.even) V.push({k: 'p5', n: '⚡ 5m दबाव', dir: p5.dir, w: p5.conf >= 70 ? 0.75 : 0.4, note: p5.conf + '%'});
   if(eng) V.push({k: 'fib', n: 'Fib trend engine', dir: eng.dir, w: eng.grade === 'A' ? 2 : eng.grade === 'B' ? 1.5 : 0.75, note: 'Grade ' + eng.grade});
   if(ag && !ag.err) V.push({k: 'agent', n: '10 engine vote', dir: ag.dir, w: ag.q === 'ok' ? 1.5 : ag.q === 'weak' ? 1 : 0.75, note: `${ag.agree}/${ag.act} साथ`});
   if(pt && pt.best) V.push({k: 'pattern', n: 'Pattern', dir: pt.best.dir, w: pt.q === 'ok' ? 1.5 : pt.q === 'weak' ? 0.5 : 0.3, note: pt.best.k});
@@ -38,9 +39,9 @@ export function fixPlan(p, dir, live, a, d = 5){
 /* in: {eng, ag, pt, shot, live, sp (spread bhaav me, 0 = pata nahi), d, news: {ok, next}, now}
    out: EK faisla */
 export function decideFinal(o){
-  const {eng, ag, pt, shot, live, sp = 0, d = 5, news = {ok: false}, now = Date.now()} = o;
+  const {eng, ag, pt, shot, p5, live, sp = 0, d = 5, news = {ok: false}, now = Date.now()} = o;
   if(!eng) throw new Error('Fib engine ka nateeja nahi');
-  const V = votesOf({eng, ag, pt, shot});
+  const V = votesOf({eng, ag, pt, shot, p5});
   const score = r2(V.reduce((p, v) => p + sg(v.dir) * v.w, 0));
   const dir = score > 0 ? 'BUY' : score < 0 ? 'SELL' : eng.dir;
   const s = sg(dir), a = eng.atr || 0;
@@ -64,9 +65,10 @@ export function decideFinal(o){
     {ok: eng.danger !== 'high', t: eng.danger === 'high' ? 'बाज़ार बहुत तेज़ (ATR आम से 1.6 गुना)' : 'बाज़ार की चाल सामान्य'},
     {ok: !!news.ok, t: news.ok ? (nx !== null ? `News lock के बाहर, अगली बड़ी news ${nx >= 120 ? Math.round(nx / 60) + ' घंटे' : nx + ' मिनट'} बाद` : 'News lock के बाहर, आगे बड़ी news नहीं दिखी') : 'News calendar नहीं मिला, खुद देख लें'}
   ];
+  if(p5) checks.push({ok: p5.dir === dir, t: p5.dir === dir ? `⚡ 5m दबाव भी ${dir} (${p5.conf}%)` : `⚡ 5m दबाव उल्टा: ${p5.dir} ${p5.conf}%`});
   if(spOk !== null) checks.push({ok: spOk, t: spOk ? 'Spread ठीक' : 'Spread ज़्यादा है'});
   const q = checks.filter(c => !c.ok).length === 0 || (against.length === 0 && recOk && eng.grade !== 'C' && eng.danger !== 'high' && news.ok && spOk !== false) ? 'ok' : 'weak';
-  return {dir, ...P, live, src, score, votes: V, agree: same.length, of: V.length, q, checks, at: now, exp: 60, expiresAt: now + 60 * 60e3};
+  return {dir, ...P, live, src, score, p5: p5 || null, votes: V, agree: same.length, of: V.length, q, checks, at: now, exp: 60, expiresAt: now + 60 * 60e3};
 }
 
 /* ek line ka saaransh (AI jaj ko dene ke liye) */
@@ -74,5 +76,6 @@ export const ctxLine = (f, eng, ag, pt) => [
   `Fib engine ${eng.dir} grade ${eng.grade}, regime ${eng.regime}, ADX ${eng.adx}`,
   ag && !ag.err ? `10 engines ${ag.dir} ${ag.agree}/${ag.act}` : '',
   pt && pt.best ? `pattern ${pt.best.k} ${pt.best.dir} record ${pt.q}` : '',
-  `final votes ${f.agree}/${f.of} for ${f.dir}`
+  `final votes ${f.agree}/${f.of} for ${f.dir}`,
+  f.p5 ? `5-min pressure ${f.p5.dir} ${f.p5.conf}%` : ''
 ].filter(Boolean).join('; ');

@@ -5,7 +5,7 @@ import {fbUrl} from './data.js';
 
 export const LOCK_MIN = 30;
 /* pair ki currency: XAU/USD -> USD, EUR/USD -> EUR + USD */
-export const cursOf = sym => [...new Set(String(sym).split('/').map(c => c === 'XAU' || c === 'XAG' ? 'USD' : c))];
+export const cursOf = sym => !String(sym).includes('/') ? ['USD'] : [...new Set(String(sym).split('/').map(c => c === 'XAU' || c === 'XAG' ? 'USD' : c))];   /* US30 = USD news */
 
 /* raw calendar -> [{t ms, title, cur, imp}] (sirf sahi rows) */
 export function parseCal(j){
