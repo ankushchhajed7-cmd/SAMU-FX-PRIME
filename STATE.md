@@ -6,6 +6,7 @@
   Files: icon-192 / icon-512 (any, gol kone), icon-maskable-192 / -512 (poora background, design 82% safe zone me), apple-touch-icon (180), favicon (32).
 - manifest: `id`, har icon ka `purpose` (any / maskable), maskable 192 bhi. Header me ab yahi logo. SW SHELL me naye icon.
 - App ka baaki rang (gold buttons) abhi waisa hi.
+- manifest me 'any' icon aakhir me — APK Factory sabse bada aakhri icon uthata hai, isliye APK me frame wala logo aata hai.
 - Phone par naya icon: purana install hata ke dobara install (Android purana icon yaad rakhta hai).
 
 ## v1.0.0 — pehla hissa: EK ANALYSIS + news lock + paper + ✋ लिया + 📸 screenshot (16 Dec 2026, user "हाँ, build शुरू करो")
