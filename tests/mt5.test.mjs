@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {liveType, buildOrder, chosenAccts, orderKey, acctName, hintOf} from '../src/mt5.js';
+import {liveType, buildOrder, chosenAccts, orderKey, acctName, hintOf, placedLot, lotNote} from '../src/mt5.js';
 
 const fin = {dir: 'BUY', type: 'LIMIT', entry: 2640, sl: 2636, tp1: 2644, tp2: 2648, q: 'ok'};
 
@@ -42,4 +42,16 @@ test('haal ki saaf wajah', () => {
   assert.match(hintOf({status: 'NEW', acct: '999', at: Date.now() - 60e3}, [{login: '22222'}]), /999/);
   assert.match(hintOf({status: 'NEW', at: Date.now() - 60e3}, []), /UseAppBridge/);
   assert.match(hintOf({status: 'STALE', msg: '12 min purana - EA band tha? dobara bhejo'}), /10 मिनट/);
+});
+
+test('v1.0.11: bada lot pakda jaata hai', () => {
+  assert.equal(placedLot('#123 BUY 0.05 @ 48372.5 | lot (broker min 0.01 / step 0.01)'), 0.05);
+  assert.equal(placedLot('#777 SELL 0.01 @ 2646.55'), 0.01);
+  assert.match(hintOf({status: 'PLACED', msg: '#1 BUY 0.05 @ 48372.5'}), /0\.05 lot/);
+  assert.equal(hintOf({status: 'PLACED', msg: '#1 BUY 0.01 @ 48372.5'}), '');
+  assert.match(hintOf({status: 'SKIP', msg: 'LOT: EA ka lot 0.01 US30 par nahi chalta (broker min 0.05 / step 0.01) - bada lot nahi lagaya'}), /सबसे छोटा lot/);
+  assert.match(hintOf({status: 'SKIP', msg: 'LOT: EA ka lot 0.05 > AppMaxLot 0.01 (dashboard LOT SIZE / FixedLot dekho) - bada lot nahi lagaya'}), /AppMaxLot/);
+  assert.match(lotNote([{login: '1', lot: 0.05}]), /0\.05[\s\S]*बड़ा/);
+  assert.match(lotNote([{login: '1', lot: 0.01}]), /पुराना/);
+  assert.equal(lotNote([{login: '1', lot: 0.01, amax: 0.01}]), 'Lot (EA का): DEMO 1 = 0.01');
 });

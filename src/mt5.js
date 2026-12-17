@@ -61,12 +61,14 @@ export async function myOrders(s, n = 10){
 /* haal -> saaf Hindi salaah (EA ke msg se) */
 export function hintOf(o, accts = []){
   const st = o.status, m = String(o.msg || '');
+  if(st === 'PLACED'){ const l = placedLot(m); return l > 0.01 + 1e-9 ? `⚠ ये ${l.toFixed(2)} lot पर लगा, 0.01 नहीं — MT5 में ये trade आप ख़ुद देख / बंद कर लें, और EA dashboard का LOT SIZE व FixedLot देखें। PERSONAL FX v11.18 ऐसा बड़ा lot नहीं लगाता।` : '' }
   if(st === 'NEW'){
     const a = accts.find(x => x.login === String(o.acct || ''));
     if(o.acct && !a) return `ये order account ${o.acct} के लिए है, पर वो account अभी online नहीं — VPS पर उसी account में PERSONAL FX चालू करें।`;
     if(Date.now() - o.at > 15e3) return 'EA ने अभी तक पढ़ा नहीं: VPS पर MT5 खुला, Algo Trading हरा, PERSONAL FX का UseAppBridge = true और Firebase Auth सही हो।';
     return 'EA के पढ़ने का इंतज़ार (3 सेकंड में पढ़ता है)।';
   }
+  if(/^LOT:/i.test(m)) return /min|step/i.test(m) && /par nahi chalta/i.test(m) ? 'Broker पर इस pair का सबसे छोटा lot आपके lot से बड़ा है — इसलिए EA ने बड़ा lot नहीं लगाया (Market Watch → pair → Specification में Minimal volume देखें)।' : 'EA का lot (dashboard LOT SIZE) AppMaxLot से बड़ा था — इसलिए नहीं लगाया। LOT SIZE 0.01 करें।';
   if(/grid pehle se|candle trade pehle se/i.test(m)) return 'उस pair पर पहले से trade खुला है, इसलिए EA ने नया नहीं लगाया।';
   if(/MaxOpenTrades/i.test(m)) return 'EA की MaxOpenTrades हद पूरी है।';
   if(/symbol broker pe nahi/i.test(m)) return 'Broker पर pair का नाम नहीं मिला — PERSONAL FX का AppSymbolSuffix देखें (जैसे US30m)।';
@@ -79,6 +81,17 @@ export function hintOf(o, accts = []){
   if(/trend/i.test(m)) return 'EA ने देखा कि 15m trend पलट गया, pending नहीं लगाया।';
   if(st === 'FAILED') return 'MT5 ने order मना किया — नीचे की वजह देखें।';
   return '';
+}
+/* EA ke PLACED msg "#123 BUY 0.05 @ ..." se lot */
+export function placedLot(m){ const x = /\b(?:BUY|SELL)\s+(\d+(?:\.\d+)?)\s*@/.exec(String(m || '')); return x ? +x[1] : 0 }
+/* confirm / account line ke liye: EA ka lot (heartbeat) */
+export function lotNote(chosen){
+  const L = chosen.filter(a => a.lot != null);
+  if(!L.length) return '';
+  const big = L.filter(a => +a.lot > 0.01 + 1e-9), old = L.filter(a => a.amax == null);
+  return 'Lot (EA का): ' + L.map(a => (a.real ? 'REAL ' : 'DEMO ') + a.login + ' = ' + (+a.lot).toFixed(2)).join(', ') +
+    (big.length ? '\n⚠ EA का lot 0.01 से बड़ा है! MT5 dashboard में LOT SIZE घटाएँ।' : '') +
+    (old.length ? '\n⚠ VPS पर पुराना PERSONAL FX (v11.18 से पहले) — उसमें broker का min lot बड़ा हो तो बड़ा lot लग सकता है। v11.18 लगाएँ।' : '');
 }
 export async function getOrder(s, key){
   const r = await fetch(fbUrl(s, 'personalfx/orders/' + key), {cache: 'no-store'});

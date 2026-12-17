@@ -1,5 +1,11 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.11 — 🚀 MT5 lot ki chetavni (17 Dec 2026, user "0.05 lot liya, 0.01 lena tha")
+- ⚡ card se US30 BUY MARKET DEMO par 0.05 lot par laga. App lot nahi bhejta — lot EA ka (PERSONAL FX). EA fix: Samusignal repo `vps-ea/PERSONAL FX v11.18 - GRID.mq5` (AppMaxLot 0.01, broker min lot se bada ho to SKIP).
+- App: confirm me "Lot (EA का): DEMO xxx = 0.0x" (EA heartbeat se); 0.01 se bada -> ⚠; EA v11.18 se purana -> ⚠. MT5 account line me bhi lot.
+- PLACED par lot 0.01 se bada -> 👉 ⚠ hint (trade khud sambhalein). SKIP "LOT:" par Hindi wajah (broker min lot / AppMaxLot).
+- Tests 80 pass; jsdom: lot 0.05 wale account par confirm chetavni + PLACED 0.05 par hint.
+
 ## v1.0.10 — 🚀 MT5 order "nahi laga" ki jaanch: पिछले order list + har status par Hindi hint (17 Dec 2026, user)
 - User: "MT5 se PERSONAL FX pe order send kiya but MT5 pe laga nahi, wo bhi dekh lena".
 - ☰ और → 🚀 MT5 account card me "पिछले order" (🔄): Firebase `/personalfx/orders` se SAMU FX PRIME ke aakhri 10 order — pair, type, samay, account, status, EA ka msg.

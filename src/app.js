@@ -11,9 +11,9 @@ import {decideFinal, ctxLine} from './pipeline.js';
 import {pressure5} from './pressure.js';
 import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
-import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf} from './mt5.js';
+import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 
-export const VERSION = '1.0.10';
+export const VERSION = '1.0.11';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -205,7 +205,7 @@ function p5SendHtml(){
   const c = S.p5c, x = c && c.sent;
   if(!x) return c && !c.p.even ? acctLine() : '';
   return `<div class="note" style="margin:0">🚀 ${esc(x.txt)}<br>${x.keys.map(k => { const o = x.st[k.key] || {}, st = ORDER_ST[o.status] || ['भेज रहे हैं…', 'gold'];
-    const h = o.status && o.status !== 'PLACED' ? hintOf(Object.assign({at: x.at}, o), S.mt5.accts) : '';
+    const h = o.status ? hintOf(Object.assign({at: x.at}, o), S.mt5.accts) : '';
     return `${esc(k.acct || 'कोई account नहीं')}: <b class="${st[1] === 'pos' ? 'pos' : st[1] === 'neg' ? 'neg' : ''}">${st[0]}</b>${o.msg ? ' · ' + esc(String(o.msg).slice(0, 90)) : ''}${h ? `<br><span class="neg">👉 ${esc(h)}</span>` : ''}` }).join('<br>')}${x.slow ? '<br>⌛ EA ने अभी जवाब नहीं दिया — ☰ और → 🚀 MT5 account में "पिछले order" देखें।' : ''}</div>`;
 }
 /* ⚡ card se seedha MT5: disha = 5m dabaav, MARKET, sirf usi 5m candle ke andar. Lot / SL / TP = PERSONAL FX ke niyam */
@@ -222,9 +222,9 @@ async function sendP5(){
   const r = p.ready || {pct: 0, why: ''};
   const msg = `🚀 ⚡ 5m दबाव से PERSONAL FX को trade\n\n${sp.n} ${p.dir} MARKET\nअभी का भाव ${fx(sym, px)}\nconfidence ${p.conf}% · 🎯 trade लेने लायक ${r.pct}% (${r.why})` +
     (r.pct < 70 ? '\n⚠ अभी समय सही नहीं दिख रहा' : '') +
-    '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') +
+    '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') + (lotNote(chosen) ? '\n' + lotNote(chosen) : '') +
     (real ? '\n\n🔴🔴 REAL ACCOUNT — असली पैसा! पक्का?' : '') +
-    '\n\nLot, SL / TP और बाकी नियम PERSONAL FX EA के अपने होंगे। उस pair पर trade पहले से हो तो EA नहीं लगाएगा।\n\nभेजें?';
+    '\n\nLot (ऊपर लिखा), SL / TP और बाकी नियम PERSONAL FX EA के अपने होंगे। उस pair पर trade पहले से हो तो EA नहीं लगाएगा।\n\nभेजें?';
   if(!confirm(msg)) return;
   const sent = [];
   try{
@@ -412,13 +412,13 @@ async function loadAccts(){
 function acctLine(){
   const A = S.mt5.accts;
   if(!A.length) return `<div class="note" style="margin:0">⚠ कोई PERSONAL FX account अभी online नहीं दिखा। भेजा order Firebase में रहेगा, EA 10 मिनट में चालू हुआ तो लगेगा, उसके बाद पुराना मानकर नहीं लगेगा।</div>`;
-  return `<div class="note" style="margin:0">Account: ${chosenAccts(A, S.mt5.pick).map(a => `<b class="${a.real ? 'neg' : ''}">${esc(acctName(a))}</b>`).join(' + ')}${A.length > 1 ? ' · बदलें: ☰ और → MT5 account' : ''}</div>`;
+  return `<div class="note" style="margin:0">Account: ${chosenAccts(A, S.mt5.pick).map(a => `<b class="${a.real ? 'neg' : ''}">${esc(acctName(a))}</b>${a.lot != null ? ` · lot <b class="${+a.lot > 0.01 + 1e-9 ? 'neg' : ''}">${(+a.lot).toFixed(2)}</b>` : ''}`).join(' + ')}${A.length > 1 ? ' · बदलें: ☰ और → MT5 account' : ''}</div>`;
 }
 function mt5Html(){
   const R = S.res, x = R && R.sent;
   if(!x) return acctLine();
   return `<div class="note" style="margin:0">🚀 ${esc(x.txt)}<br>${x.keys.map(k => { const o = x.st[k.key] || {}, st = ORDER_ST[o.status] || ['भेज रहे हैं…', 'gold'];
-    const h = o.status && o.status !== 'PLACED' ? hintOf(Object.assign({at: x.at}, o), S.mt5.accts) : '';
+    const h = o.status ? hintOf(Object.assign({at: x.at}, o), S.mt5.accts) : '';
     return `${esc(k.acct || 'कोई account नहीं')}: <b class="${st[1] === 'pos' ? 'pos' : st[1] === 'neg' ? 'neg' : ''}">${st[0]}</b>${o.msg ? ' · ' + esc(String(o.msg).slice(0, 90)) : ''}${h ? `<br><span class="neg">👉 ${esc(h)}</span>` : ''}` }).join('<br>')}${x.slow ? '<br>⌛ EA ने अभी जवाब नहीं दिया — ☰ और → 🚀 MT5 account में "पिछले order" देखें।' : ''}</div>`;
 }
 async function sendMt5(){
@@ -433,9 +433,9 @@ async function sendMt5(){
   const pre = buildOrder({fin, name: sp.n, d: sp.d, px, now});
   const msg = `🚀 PERSONAL FX को trade\n\n${sp.n} ${fin.dir} ${pre.type}${pre.type === 'MARKET' ? '' : ' @ ' + fx(sym, fin.entry)}\nअभी का भाव ${fx(sym, px)} · ${fin.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'}` +
     (pre.type !== fin.type ? `\n⚠ ${fin.type} का भाव अब ग़लत तरफ़ या बहुत पास है, इसलिए MARKET जाएगा` : '') +
-    '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') +
+    '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') + (lotNote(chosen) ? '\n' + lotNote(chosen) : '') +
     (real ? '\n\n🔴🔴 REAL ACCOUNT — असली पैसा! पक्का?' : '') +
-    `\n\nLot, SL / TP और बाकी नियम PERSONAL FX EA के अपने होंगे, इस app का SL / TP EA पर नहीं लगता। उस pair पर trade पहले से हो तो EA नहीं लगाएगा।${pre.type === 'MARKET' ? '' : '\nLIMIT / STOP 60 मिनट में न भरे तो EA हटा देगा।'}\n\nभेजें?`;
+    `\n\nLot (ऊपर लिखा), SL / TP और बाकी नियम PERSONAL FX EA के अपने होंगे, इस app का SL / TP EA पर नहीं लगता। उस pair पर trade पहले से हो तो EA नहीं लगाएगा।${pre.type === 'MARKET' ? '' : '\nLIMIT / STOP 60 मिनट में न भरे तो EA हटा देगा।'}\n\nभेजें?`;
   if(!confirm(msg)) return;
   const sent = [], logId = R.log && R.log.entry ? R.log.entry.id : (S.ledger.length ? S.ledger[S.ledger.length - 1].id : 0);
   try{
@@ -463,7 +463,7 @@ async function sendMt5(){
 async function mt5Hist(){
   const el = $('mt5Hist'); if(!el) return; el.innerHTML = '<div class="note">पिछले order देख रहे हैं…</div>';
   try{ const L = await myOrders(keys(), 10);
-    el.innerHTML = L.length ? L.map(o => { const st = ORDER_ST[o.status] || [o.status || '?', 'mu'], h = o.status !== 'PLACED' ? hintOf(o, S.mt5.accts) : '';
+    el.innerHTML = L.length ? L.map(o => { const st = ORDER_ST[o.status] || [o.status || '?', 'mu'], h = hintOf(o, S.mt5.accts);
       return `<div class="tr" style="display:block"><b>${esc(o.pair)} ${esc(o.type)}</b> · ${new Date(o.at).toLocaleString('en-IN', {...IST, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})} · ${esc(o.acct ? 'account ' + o.acct : 'account नहीं')}<br><b class="${st[1] === 'pos' ? 'pos' : st[1] === 'neg' ? 'neg' : ''}">${esc(st[0])}</b>${o.msg ? ' · ' + esc(String(o.msg).slice(0, 120)) : ''}${h ? `<br><span class="neg">👉 ${esc(h)}</span>` : ''}</div>` }).join('')
       : '<div class="note">इस app से अभी कोई order नहीं गया।</div>';
   }catch(e){ el.innerHTML = `<div class="note neg">पिछले order नहीं पढ़ पाए: ${esc(e.message)}</div>` }
