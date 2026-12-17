@@ -13,7 +13,7 @@ import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST} from './mt5.js';
 
-export const VERSION = '1.0.6';
+export const VERSION = '1.0.7';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -154,12 +154,27 @@ function feedHelp(d){
   if(d.why === 'eaoff') return `<b>Data Feed EA चालू करें</b><ol class="help"><li>VPS पर MT5 खुला हो और ऊपर <b>Algo Trading</b> बटन हरा हो।</li><li>Data Feed EA वाले chart के कोने में EA का नाम और चालू निशान दिखे।</li><li>फिर नीचे वाले कदम से US30 भी जोड़ दें।</li></ol><b>US30 जोड़ें</b>${eaSteps}`;
   return `<b>VPS पर US30 कैसे जोड़ें</b>${eaSteps}${d.have && d.have.length ? `<div class="note">अभी feed में ये ${d.have.length} नाम आ रहे हैं: ${esc(d.have.slice(0, 40).join(', '))}</div>` : ''}`;
 }
+/* v1.0.7 (user 17 Dec 2026): ⚡ 5m card — har point alag rang, zaroori baatein badi aur halki chamak (75%+, ulta point, minute 1) */
+const P5C = {cur: ['#e9c46a', '🕯'], m1: ['#4cc9f0', '⏱'], l3: ['#b388ff', '📊'], ema: ['#2ec4b6', '〰']};
 function p5UI(p){
   const box = $('p5Box'); if(!box) return; box.style.display = '';
-  box.innerHTML = `<div class="fh"><div><div class="lbl">⚡ पहला जवाब · अभी की 5 मिनट candle</div><div class="dir ${p.dir}">${p.even ? 'बराबर दबाव' : p.dir}</div></div><span class="badge ${p.conf >= 70 ? 'b-ok' : 'b-wk'}">${p.conf}%</span></div>
-    <div class="vote" style="margin-top:8px"><span>Confidence</span><div class="bar"><i style="width:${p.conf}%;background:${p.dir === 'SELL' ? '#ff5d5d' : '#3ddc84'}"></i></div><span>${p.conf}%</span></div>
-    <details><summary>किस आधार पर?</summary>${p.parts.map(x => `<div class="vote"><span>${esc(x.n)}</span><div class="bar"><i style="width:${Math.round(Math.abs(x.v) * 100)}%;background:${x.v > 0 ? '#3ddc84' : x.v < 0 ? '#ff5d5d' : '#555'}"></i></div><span>${x.v > 0 ? 'BUY' : x.v < 0 ? 'SELL' : '–'}</span></div><div class="note" style="margin:-2px 0 4px 118px">${esc(x.t)}</div>`).join('')}
-    <div class="note">ये सिर्फ़ अभी का दबाव है। पुराने gold record में 5m candle के रंग के बाद आगे की चाल लगभग 50% रही, इसलिए नीचे का पूरा analysis भी देखें।</div></details>`;
+  const strong = !p.even && p.conf >= 75, dcol = p.even ? '#9aa0a6' : p.dir === 'SELL' ? 'var(--dn)' : 'var(--up)';
+  const side = v => v > 0.05 ? 'BUY' : v < -0.05 ? 'SELL' : '–';
+  const withN = p.parts.filter(x => side(x.v) === p.dir).length;
+  const flags = [
+    strong ? `<span class="p5f p5-gold blink">🔥 ${p.conf}% · मज़बूत दबाव</span>` : '',
+    p.even ? `<span class="p5f p5-grey">⚖ बराबर · दबाव साफ़ नहीं</span>` : '',
+    p.m < 2 ? `<span class="p5f p5-amber blink">⏳ ${p.m}/5 मिनट बीते · candle अभी नई, पक्का नहीं</span>` : `<span class="p5f p5-sky">⏱ ${p.m}/5 मिनट बीते</span>`,
+    !p.even ? `<span class="p5f" style="--c:${dcol}">${withN}/${p.parts.length} point ${p.dir} की तरफ़</span>` : ''].join('');
+  box.innerHTML = `<div class="lbl">⚡ पहला जवाब · अभी की 5 मिनट candle</div>
+    <div class="p5top"><div class="p5dir ${strong ? 'glow' : ''}" style="--c:${dcol}">${p.even ? 'बराबर' : p.dir}</div>
+      <div class="p5conf ${strong ? 'glow' : ''}" style="--c:${strong ? 'var(--gold)' : dcol}"><b>${p.conf}%</b><span>confidence</span></div></div>
+    <div class="p5bar"><i style="width:${p.conf}%;background:${dcol}"></i><em style="left:75%"></em></div>
+    <div class="p5flags">${flags}</div>
+    ${p.parts.map(x => { const [c, ic] = P5C[x.k] || ['#aaa', '•'], sd = side(x.v), opp = !p.even && sd !== '–' && sd !== p.dir;
+      return `<div class="p5pt${opp ? ' opp blink' : ''}" style="--c:${c}"><div class="p5h"><span>${ic} ${esc(x.n)}</span><b class="${sd === 'BUY' ? 'pos' : sd === 'SELL' ? 'neg' : ''}">${sd}${opp ? ' · उल्टा' : ''}</b></div>
+        <div class="p5b"><i style="width:${Math.round(Math.abs(x.v) * 100)}%"></i></div><div class="p5t">${esc(x.t)} · वज़न ${Math.round(x.w * 100)}%</div></div>` }).join('')}
+    <div class="note">ये सिर्फ़ अभी का दबाव है। पुराने gold record में 5m candle के रंग के बाद आगे की चाल लगभग 50% रही${p.tab ? '' : '; इस pair की असली table नहीं, अंदाज़े का हिसाब'}। नीचे का पूरा analysis भी देखें।</div>`;
 }
 async function patStats(){ if(STATS) return STATS; try{ const r = await fetch('data/pattern-stats.json', {cache: 'no-cache'}); STATS = r.ok ? await r.json() : {rec: {}} }catch(e){ STATS = {rec: {}} } return STATS }
 
@@ -250,7 +265,7 @@ function verdict(){
     <div class="lv"><div><span class="lbl">Entry</span><b style="color:var(--gold)">${fx(sym, fin.entry)}</b></div><div><span class="lbl">SL</span><b class="neg">${fx(sym, fin.sl)}</b></div><div><span class="lbl">TP1 (1R)</span><b class="pos">${fx(sym, fin.tp1)}</b></div><div><span class="lbl">TP2 (2R)</span><b class="pos">${fx(sym, fin.tp2)}</b></div></div>
     <div class="chart mini"><svg id="svg"></svg></div>
     <div class="timer" id="tm"></div>
-    ${fin.p5 ? `<div class="ai">⚡ 5 मिनट दबाव: <b class="${fin.p5.dir === 'BUY' ? 'pos' : 'neg'}">${fin.p5.even ? 'बराबर' : fin.p5.dir} ${fin.p5.conf}%</b>${fin.p5.dir === d ? ' · फ़ैसले के साथ' : ' · फ़ैसले से उल्टा, ध्यान दें'}</div>` : ''}
+    ${fin.p5 ? `<div class="p5line ${fin.p5.even ? '' : fin.p5.dir === d ? 'same' : 'opp blink'}${!fin.p5.even && fin.p5.conf >= 75 && fin.p5.dir === d ? ' glow' : ''}">⚡ 5 मिनट दबाव: <b>${fin.p5.even ? 'बराबर' : fin.p5.dir} ${fin.p5.conf}%</b>${fin.p5.even ? ' · साफ़ नहीं' : fin.p5.dir === d ? ' · फ़ैसले के साथ ✓' : ' · फ़ैसले से उल्टा, ध्यान दें ⚠'}</div>` : ''}
     ${ai ? `<div class="ai">🧠 AI जज: ${ai.err ? '<span class="err">नहीं मिला</span>' : `<b class="${ai.agree ? 'pos' : 'neg'}">${ai.agree ? 'सहमत' : 'असहमत'} ${ai.conf}%</b> · ${esc(ai.reason)}`}</div>` : ''}
     <ul class="chk">${fin.checks.map(c => `<li class="${c.ok ? '' : 'x'}">${esc(c.t)}</li>`).join('')}</ul>
     <div class="rec">📊 असली record: 10 engine नियम ${ag && !ag.err ? `${ag.rec.n} trade · ${ag.rec.pct}% · ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R` : '—'}${pt && pt.best && pt.best.rec ? ` · Pattern ${pt.best.rec.n} trade · ${pt.best.rec.pct}% · ${pt.best.rec.R >= 0 ? '+' : ''}${pt.best.rec.R}R` : ''}<br>📜 SAMU FX PRIME का सच्चा record: ${L5.n} बंद${L5.n ? ` · ${L5.pct}% जीत · औसत ${L5.avg >= 0 ? '+' : ''}${L5.avg}R (TP1) · सबसे बड़ी गिरावट ${L5.dd}R` : ''}${L5.n < 25 ? ' (25 से कम, अभी भरोसा मत करें)' : ''}<br>${lg.entry ? `✓ ये फ़ैसला record में दर्ज (#${S.ledger.length})${lg.why ? ` · <span class="neg">⚠ ${esc(lg.why)}</span>` : ''}` : `○ record में नहीं जोड़ा: ${esc(lg.why || '—')}`}</div>

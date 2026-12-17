@@ -114,6 +114,30 @@ nav button.on{color:var(--gold)}
 .shot img{width:110px;height:70px;object-fit:cover;border-radius:10px;border:1px solid var(--line);flex:none}
 .risk{font-size:12.5px;color:#7d7668;text-align:center;margin:16px 0 4px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* v1.0.7 ⚡ 5m card: har point alag rang + chamak */
+#p5Box{padding:14px}
+.p5top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.p5dir{font:800 42px Cinzel,serif;line-height:1;color:var(--c);text-shadow:0 0 6px color-mix(in srgb,var(--c) 40%,transparent)}
+.p5conf{text-align:center;border:2px solid var(--c);border-radius:16px;padding:6px 12px;min-width:96px}
+.p5conf b{display:block;font:800 30px Cinzel,serif;line-height:1.05;color:var(--c)}.p5conf span{font-size:12px;color:var(--mu)}
+.glow{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 transparent;filter:brightness(1)}50%{box-shadow:0 0 18px 2px color-mix(in srgb,var(--c,#e9c46a) 55%,transparent);filter:brightness(1.25)}}
+.blink{animation:blink 1.3s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.45}}
+.p5bar{position:relative;height:12px;border-radius:6px;background:#222;margin:10px 0 8px;overflow:visible}
+.p5bar i{display:block;height:100%;border-radius:6px}.p5bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gold)}
+.p5flags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.p5f{--c:var(--gold);font-size:13.5px;font-weight:700;padding:4px 10px;border-radius:999px;border:1.5px solid var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.p5-gold{--c:#ffd166}.p5-amber{--c:#ffb347}.p5-sky{--c:#4cc9f0}.p5-grey{--c:#9aa0a6}
+.p5pt{border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 9%,#0d0c0a);border-radius:10px;padding:8px 10px;margin-top:7px}
+.p5pt.opp{outline:1.5px dashed var(--dn)}
+.p5h{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:700;color:var(--c)}
+.p5b{height:7px;border-radius:4px;background:#222;margin:6px 0 4px}.p5b i{display:block;height:100%;border-radius:4px;background:var(--c)}
+.p5t{font-size:13px;color:var(--mu)}
+.p5line{--c:#9aa0a6;margin-top:10px;font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 10%,#0d0c0a)}
+.p5line.same{--c:var(--up)}.p5line.opp{--c:var(--dn)}.p5line b{font-size:18px;color:var(--c)}
+@media (prefers-reduced-motion:reduce){.glow,.blink{animation:none}}
 </style>
 </head>
 <body>

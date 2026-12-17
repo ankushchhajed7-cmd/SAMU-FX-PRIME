@@ -29,7 +29,7 @@ export function pressure5({b1 = [], b5 = [], live = 0, now = Date.now(), sym = '
     if(row && row.n){ const same = row.same / row.n; a = (mv > 0 ? 1 : -1) * cl((same - 0.5) * 2, 0, 1); tab = {m: Math.min(4, m), n: row.n, pct: r1(same * 100)} }
   }
   if(!tab) a = cl(Math.tanh(mv / (0.3 * A)), -1, 1) * (m >= 1 ? 1 : 0.5);
-  parts.push({k: 'cur', n: 'चल रही 5m candle', v: a, w: 0.35, t: tab ? `मिनट ${tab.m}, ${mv > 0 ? 'ऊपर' : 'नीचे'} ${r1(Math.abs(mv) / (A || 1))} ATR · असली table: ${tab.pct}% इसी रंग में बंद (${tab.n} candle)` : `मिनट ${m}, open से ${mv >= 0 ? 'ऊपर' : 'नीचे'} ${r1(Math.abs(mv) / (A || 1))} ATR`});
+  parts.push({k: 'cur', n: 'चल रही 5m candle', v: a, w: 0.35, t: tab ? `${tab.m} मिनट बीते, ${mv > 0 ? 'ऊपर' : 'नीचे'} ${r1(Math.abs(mv) / (A || 1))} ATR · असली table: ${tab.pct}% इसी रंग में बंद (${tab.n} candle)` : `${m} मिनट बीते, open से ${mv >= 0 ? 'ऊपर' : 'नीचे'} ${r1(Math.abs(mv) / (A || 1))} ATR`});
   /* b) 1-min dabaav */
   const L = c1.slice(-10); let body = 0, rng = 0;
   L.forEach(x => { body += x.c - x.o; rng += Math.max(x.h - x.l, 1e-12) });

@@ -1,5 +1,15 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.7 — ⚡ 5m दबाव card: har point alag rang + chamak (17 Dec 2026, user)
+- User: "5 min candle ke point me jo zaroori point hain, sab alag-alag rang me, dhyaan me aane chahiye · zaroori baaton ki light dim-dim (chamak) · thoda bada dikhe". 
+- ⚡ card (p5UI, app.js): bada BUY / SELL (42px) + bada confidence dabba; 75%+ par dono me halki chamak (glow). Confidence bar par 75% ki sunhari lakeer.
+- Chamakte nishan (blink): 🔥 "XX% · मज़बूत दबाव" (75%+), ⏳ "N/5 मिनट बीते · candle अभी नई" (2 minute se kam), ⚖ बराबर; aur "N/4 point BUY की तरफ़".
+- Har point ka apna rang (baayin patti + bar + naam): चल रही 5m candle sunhara #e9c46a, 1-min दबाव neela #4cc9f0, पिछली 3 candle baingani #b388ff, 5m EMA20 teal #2ec4b6. Faisle se ulta point = laal dashed kinara + blink + "उल्टा". Ab ye points details me chhupe nahi, seedhe dikhte hain.
+- Final card ki ⚡ line: saath = hari patti (75%+ par chamak), ulti = laal blink "ध्यान दें ⚠", barabar = grey.
+- Phone ki "kam motion" setting on ho to chamak band (prefers-reduced-motion).
+- pressure.js: sirf likhawat "मिनट N" → "N मिनट बीते" (hisaab nahi badla).
+- Baaki (user ke chunne par): ⚡ ka apna record ($0.50 niyam), har 15 sec live meter, tick volume se BUY / SELL volume (Data Feed EA badalna hoga; asli whale orders ka data retail MT5 me nahi), US30 ki asli table.
+
 ## v1.0.6 — 🚀 MT5 पर भेजो chalu · PERSONAL FX (17 Dec 2026, user)
 - User (final card ka screenshot, "🔒 MT5 पर भेजना v1.1 में"): "MT5 ka button activate kar dena, PERSONAL FX ke account pe iska trade jaana chahiye". 25 band trade ka intezaar hata diya (user ka faisla).
 - `src/mt5.js` (tests/mt5.test.mjs): SAMUSIGNAL AI PATTERN page wala hi raasta — Firebase `/personalfx/orders/<key>` PUT, PERSONAL FX EA (VPS) padhkar MT5 par lagata hai aur `status` (PLACED / FAILED / SKIP / STALE / EXPIRED / REPLACED) + `msg` wapas likhta hai.
