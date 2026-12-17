@@ -11,9 +11,9 @@ import {decideFinal, ctxLine} from './pipeline.js';
 import {pressure5} from './pressure.js';
 import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
-import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST} from './mt5.js';
+import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf} from './mt5.js';
 
-export const VERSION = '1.0.9';
+export const VERSION = '1.0.10';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -205,7 +205,8 @@ function p5SendHtml(){
   const c = S.p5c, x = c && c.sent;
   if(!x) return c && !c.p.even ? acctLine() : '';
   return `<div class="note" style="margin:0">🚀 ${esc(x.txt)}<br>${x.keys.map(k => { const o = x.st[k.key] || {}, st = ORDER_ST[o.status] || ['भेज रहे हैं…', 'gold'];
-    return `${esc(k.acct || 'कोई account नहीं')}: <b class="${st[1] === 'pos' ? 'pos' : st[1] === 'neg' ? 'neg' : ''}">${st[0]}</b>${o.msg ? ' · ' + esc(String(o.msg).slice(0, 90)) : ''}` }).join('<br>')}${x.slow ? '<br>⌛ EA ने अभी जवाब नहीं दिया — VPS पर PERSONAL FX चालू है?' : ''}</div>`;
+    const h = o.status && o.status !== 'PLACED' ? hintOf(Object.assign({at: x.at}, o), S.mt5.accts) : '';
+    return `${esc(k.acct || 'कोई account नहीं')}: <b class="${st[1] === 'pos' ? 'pos' : st[1] === 'neg' ? 'neg' : ''}">${st[0]}</b>${o.msg ? ' · ' + esc(String(o.msg).slice(0, 90)) : ''}${h ? `<br><span class="neg">👉 ${esc(h)}</span>` : ''}` }).join('<br>')}${x.slow ? '<br>⌛ EA ने अभी जवाब नहीं दिया — ☰ और → 🚀 MT5 account में "पिछले order" देखें।' : ''}</div>`;
 }
 /* ⚡ card se seedha MT5: disha = 5m dabaav, MARKET, sirf usi 5m candle ke andar. Lot / SL / TP = PERSONAL FX ke niyam */
 async function sendP5(){
@@ -369,7 +370,7 @@ function autoAlert(p, sym){
 $('autoBtn').onclick = () => autoSet(!AU.on);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') wake() });
 /* user: AUTO kabhi yaad nahi rehta — app khulte hi BAND; app band (pagehide) = BAND + screen-lock chhodo */
-addEventListener('pagehide', () => { if(AU.on) autoSet(false) });
+window.addEventListener('pagehide', () => { if(AU.on) autoSet(false) });
 setInterval(autoTick, 1000);
 
 /* ---------- final card ---------- */
@@ -417,7 +418,8 @@ function mt5Html(){
   const R = S.res, x = R && R.sent;
   if(!x) return acctLine();
   return `<div class="note" style="margin:0">🚀 ${esc(x.txt)}<br>${x.keys.map(k => { const o = x.st[k.key] || {}, st = ORDER_ST[o.status] || ['भेज रहे हैं…', 'gold'];
-    return `${esc(k.acct || 'कोई account नहीं')}: <b class="${st[1] === 'pos' ? 'pos' : st[1] === 'neg' ? 'neg' : ''}">${st[0]}</b>${o.msg ? ' · ' + esc(String(o.msg).slice(0, 90)) : ''}` }).join('<br>')}${x.slow ? '<br>⌛ EA ने अभी जवाब नहीं दिया — VPS पर PERSONAL FX चालू है? Trades में बाद में देखें।' : ''}</div>`;
+    const h = o.status && o.status !== 'PLACED' ? hintOf(Object.assign({at: x.at}, o), S.mt5.accts) : '';
+    return `${esc(k.acct || 'कोई account नहीं')}: <b class="${st[1] === 'pos' ? 'pos' : st[1] === 'neg' ? 'neg' : ''}">${st[0]}</b>${o.msg ? ' · ' + esc(String(o.msg).slice(0, 90)) : ''}${h ? `<br><span class="neg">👉 ${esc(h)}</span>` : ''}` }).join('<br>')}${x.slow ? '<br>⌛ EA ने अभी जवाब नहीं दिया — ☰ और → 🚀 MT5 account में "पिछले order" देखें।' : ''}</div>`;
 }
 async function sendMt5(){
   const R = S.res; if(!R){ toast('पहले ANALYSIS दबाएँ'); return }
@@ -458,12 +460,21 @@ async function sendMt5(){
   R.sent.slow = true; const box = $('mt5Box'); if(box && S.res === R) box.innerHTML = mt5Html();
 }
 /* ☰ और → MT5 account chunna (REAL sirf yahan khud chunne par) */
+async function mt5Hist(){
+  const el = $('mt5Hist'); if(!el) return; el.innerHTML = '<div class="note">पिछले order देख रहे हैं…</div>';
+  try{ const L = await myOrders(keys(), 10);
+    el.innerHTML = L.length ? L.map(o => { const st = ORDER_ST[o.status] || [o.status || '?', 'mu'], h = o.status !== 'PLACED' ? hintOf(o, S.mt5.accts) : '';
+      return `<div class="tr" style="display:block"><b>${esc(o.pair)} ${esc(o.type)}</b> · ${new Date(o.at).toLocaleString('en-IN', {...IST, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})} · ${esc(o.acct ? 'account ' + o.acct : 'account नहीं')}<br><b class="${st[1] === 'pos' ? 'pos' : st[1] === 'neg' ? 'neg' : ''}">${esc(st[0])}</b>${o.msg ? ' · ' + esc(String(o.msg).slice(0, 120)) : ''}${h ? `<br><span class="neg">👉 ${esc(h)}</span>` : ''}</div>` }).join('')
+      : '<div class="note">इस app से अभी कोई order नहीं गया।</div>';
+  }catch(e){ el.innerHTML = `<div class="note neg">पिछले order नहीं पढ़ पाए: ${esc(e.message)}</div>` }
+}
 function mt5Set(){
   const A = S.mt5.accts, el = $('mt5Acc'); if(!el) return;
   el.innerHTML = A.length ? A.map(a => `<div class="row"><span><b class="${a.real ? 'neg' : ''}">${esc(acctName(a))}</b><br><small class="note">${esc(a.server || '')}${a.bal ? ' · $' + (+a.bal).toFixed(2) : ''}${a.lot ? ' · lot ' + a.lot : ''}</small></span><button class="sw${S.mt5.pick.includes(a.login) ? '' : ' off'}" data-acc="${esc(a.login)}" aria-label="${esc(acctName(a))}"></button></div>`).join('') +
     `<div class="note">कुछ न चुना हो तो पहला DEMO अपने आप। अभी: ${chosenAccts(A, S.mt5.pick).map(acctName).join(', ') || '—'}</div>`
     : '<div class="note">कोई PERSONAL FX account अभी online नहीं दिखा। VPS पर PERSONAL FX EA चालू हो और Algo Trading हरा हो।</div>';
 }
+$('mt5HistBtn').onclick = () => mt5Hist();
 $('mt5Acc').addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if(!b) return; const l = b.dataset.acc;
   S.mt5.pick = S.mt5.pick.includes(l) ? S.mt5.pick.filter(x => x !== l) : [...S.mt5.pick, l]; LS.set('mt5pick', S.mt5.pick); mt5Set() });
 
@@ -591,7 +602,7 @@ $('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
-  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an') draw(); if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts() } scrollTo(0, 0) });
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an') draw(); if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } scrollTo(0, 0) });
 function sw(id, k){ const b = $(id); b.classList.toggle('off', !S.cfg[k]); b.onclick = () => { S.cfg[k] = !S.cfg[k]; LS.set('cfg', S.cfg); b.classList.toggle('off', !S.cfg[k]) } }
 sw('swAuto', 'auto'); sw('swAi', 'ai');
 /* 🔔 alert switch: chalu karte waqt phone se ijazat */

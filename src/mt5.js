@@ -51,6 +51,35 @@ export async function putOrder(s, key, body){
   const r = await fetch(fbUrl(s, 'personalfx/orders/' + key), {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   if(!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Firebase ने मना किया (Auth key देखें)' : 'HTTP ' + r.status);
 }
+/* v1.0.10: is app ke pichhle order (EA ka likha haal + wajah) — jaanch ke liye */
+export async function myOrders(s, n = 10){
+  const u = fbUrl(s, 'personalfx/orders'); if(!u) return [];
+  const r = await fetch(u, {cache: 'no-store'}); if(!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Firebase ने मना किया (Auth key)' : 'HTTP ' + r.status);
+  const j = (await r.json()) || {};
+  return Object.entries(j).filter(([k, o]) => o && String(o.src || '').startsWith('SAMU FX PRIME')).map(([k, o]) => Object.assign({key: k}, o)).sort((a, b) => b.at - a.at).slice(0, n);
+}
+/* haal -> saaf Hindi salaah (EA ke msg se) */
+export function hintOf(o, accts = []){
+  const st = o.status, m = String(o.msg || '');
+  if(st === 'NEW'){
+    const a = accts.find(x => x.login === String(o.acct || ''));
+    if(o.acct && !a) return `ये order account ${o.acct} के लिए है, पर वो account अभी online नहीं — VPS पर उसी account में PERSONAL FX चालू करें।`;
+    if(Date.now() - o.at > 15e3) return 'EA ने अभी तक पढ़ा नहीं: VPS पर MT5 खुला, Algo Trading हरा, PERSONAL FX का UseAppBridge = true और Firebase Auth सही हो।';
+    return 'EA के पढ़ने का इंतज़ार (3 सेकंड में पढ़ता है)।';
+  }
+  if(/grid pehle se|candle trade pehle se/i.test(m)) return 'उस pair पर पहले से trade खुला है, इसलिए EA ने नया नहीं लगाया।';
+  if(/MaxOpenTrades/i.test(m)) return 'EA की MaxOpenTrades हद पूरी है।';
+  if(/symbol broker pe nahi/i.test(m)) return 'Broker पर pair का नाम नहीं मिला — PERSONAL FX का AppSymbolSuffix देखें (जैसे US30m)।';
+  if(/AllowedSymbolsCSV/i.test(m)) return 'PERSONAL FX के AllowedSymbolsCSV में ये pair नहीं है।';
+  if(/spread/i.test(m)) return 'Spread ज़्यादा था, EA ने रोका।';
+  if(/daily limit/i.test(m)) return 'EA की आज की limit पूरी हो चुकी है।';
+  if(/min purana|sec purana/i.test(m) || st === 'STALE') return 'Order EA तक 10 मिनट से देर में पहुँचा — EA उस समय बंद था?';
+  if(/margin/i.test(m)) return 'Account में margin कम है।';
+  if(/news/i.test(m)) return 'News के समय EA pending नहीं लगाता।';
+  if(/trend/i.test(m)) return 'EA ने देखा कि 15m trend पलट गया, pending नहीं लगाया।';
+  if(st === 'FAILED') return 'MT5 ने order मना किया — नीचे की वजह देखें।';
+  return '';
+}
 export async function getOrder(s, key){
   const r = await fetch(fbUrl(s, 'personalfx/orders/' + key), {cache: 'no-store'});
   return r.ok ? await r.json() : null;

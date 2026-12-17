@@ -1,5 +1,12 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.10 — 🚀 MT5 order "nahi laga" ki jaanch: पिछले order list + har status par Hindi hint (17 Dec 2026, user)
+- User: "MT5 se PERSONAL FX pe order send kiya but MT5 pe laga nahi, wo bhi dekh lena".
+- ☰ और → 🚀 MT5 account card me "पिछले order" (🔄): Firebase `/personalfx/orders` se SAMU FX PRIME ke aakhri 10 order — pair, type, samay, account, status, EA ka msg.
+- Har status (dono send box + list) ke neeche "👉" hint: NEW + account offline · NEW 15s se zyada (EA padh nahi raha: Algo Trading / UseAppBridge / Firebase Auth) · usi pair par trade pehle se khula · MaxOpenTrades · symbol nahi mila / AppSymbolSuffix · AllowedSymbolsCSV · spread · daily limit · STALE (10 min) · margin · news · trend · FAILED.
+- pagehide listener ab `window.addEventListener` (fix).
+- Kuch order khud nahi bhejta; app ka order flow same. Tests 79 pass; jsdom: list me SKIP (pehle se trade) aur galat-account wale order par sahi hint.
+
 ## v1.0.9 — 🤖 AUTO चालू / बंद: screen jaagti rahe + har candle 2:30 par apne aap ANALYSIS (17 Dec 2026, user)
 - User: "AUTO ON ka button — jab tak on hai screen band nahi hogi, aur auto analysis chale" · "auto analysis tabhi jab screen-on wala option on" · "app band karne ke baad AUTO apne aap off; jab main on karun tabhi chale".
 - ANALYSIS ke neeche ek button "🤖 AUTO बंद / चालू" (chalu = silver mirror + chamak). **Kabhi yaad nahi rehta** (localStorage me nahi): app khulte hi BAND; app band / pagehide = BAND + Screen Wake Lock chhoda.

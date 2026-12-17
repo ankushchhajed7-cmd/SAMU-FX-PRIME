@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {liveType, buildOrder, chosenAccts, orderKey, acctName} from '../src/mt5.js';
+import {liveType, buildOrder, chosenAccts, orderKey, acctName, hintOf} from '../src/mt5.js';
 
 const fin = {dir: 'BUY', type: 'LIMIT', entry: 2640, sl: 2636, tp1: 2644, tp2: 2648, q: 'ok'};
 
@@ -34,4 +34,12 @@ test('account: kuch na chuna = pehla DEMO, REAL kabhi apne aap nahi', () => {
 test('key: -SF se shuru, 20 akshar', () => {
   const k = orderKey(Date.UTC(2026, 11, 17), () => new Uint8Array(9).fill(5));
   assert.ok(k.startsWith('-SF')); assert.equal(k.length, 20);
+});
+
+test('haal ki saaf wajah', () => {
+  assert.match(hintOf({status: 'SKIP', msg: 'US30m pe grid pehle se chal raha hai'}), /पहले से trade/);
+  assert.match(hintOf({status: 'FAILED', msg: 'US30 symbol broker pe nahi mila (AppSymbolSuffix check karo)'}), /AppSymbolSuffix/);
+  assert.match(hintOf({status: 'NEW', acct: '999', at: Date.now() - 60e3}, [{login: '22222'}]), /999/);
+  assert.match(hintOf({status: 'NEW', at: Date.now() - 60e3}, []), /UseAppBridge/);
+  assert.match(hintOf({status: 'STALE', msg: '12 min purana - EA band tha? dobara bhejo'}), /10 मिनट/);
 });
