@@ -1,0 +1,60 @@
+/* SAMU FX PRIME — 🚀 MT5 पर भेजना (v1.0.6, user 17 Dec 2026: "MT5 का बटन activate कर देना, PERSONAL FX के account पे इसका ट्रेड जाना चाहिए").
+   Raasta wahi jo SAMUSIGNAL AI (PATTERN page) ka hai: Firebase /personalfx/orders/<key> -> VPS par PERSONAL FX EA (MT5).
+   - App KHUD kabhi order nahi bhejta — sirf 🚀 button + confirm par.
+   - Sirf entry jaati hai: disha + MARKET / LIMIT / STOP + bhaav. Lot, SL / TP, grid / hedge PERSONAL FX EA ke apne niyam
+     (EA "sl" / "tp" padhta hi nahi; yahan sirf likha jaata hai taaki record me dikhe).
+   - Account: na chuna ho to pehla online DEMO. REAL sirf Settings me khud chunne par.
+   - LIMIT / STOP bhaav ab galat taraf ya bahut paas ho to MARKET (broker galat taraf ka pending fail karta hai).
+   - EA: 10 min (AppMaxOrderAgeMin) se purana order STALE; us pair par trade pehle se ho to SKIP; LIMIT / STOP 60 min me na bhare to hata deta hai.
+   Key "-SF..." = SAMU FX PRIME (EA MT5 comment me "PFXA"+key likhta hai). */
+import {fbUrl} from './data.js';
+
+export const EXP_MIN = 60;
+export function orderKey(now = Date.now(), rnd = () => crypto.getRandomValues(new Uint8Array(9))){
+  const r = Array.from(rnd(), x => (x % 36).toString(36)).join('');
+  return ('-SF' + now.toString(36) + r).slice(0, 20);
+}
+export const acctName = a => (a.real ? 'REAL ' : 'DEMO ') + a.login;
+/* chune hue account (login list) -> account; kuch na chuna = pehla DEMO (REAL kabhi apne aap nahi) */
+export function chosenAccts(accts, pick){
+  const c = accts.filter(a => (pick || []).includes(a.login));
+  if(c.length) return c;
+  const d = accts.find(a => !a.real);
+  return d ? [d] : [];
+}
+/* order type abhi ke bhaav par sahi taraf? warna MARKET */
+export function liveType(dir, type, entry, px, risk){
+  if(type === 'MARKET' || !(px > 0)) return type;
+  const s = dir === 'BUY' ? 1 : -1, ok = type === 'LIMIT' ? s * (px - entry) > 0 : s * (entry - px) > 0;
+  return ok && Math.abs(px - entry) > 0.05 * risk ? type : 'MARKET';
+}
+/* faisla -> order body (har account ka alag) */
+export function buildOrder({fin, name, d, px, now, acct, n = 0, logId}){
+  const type = liveType(fin.dir, fin.type, fin.entry, px, Math.abs(fin.entry - fin.sl));
+  const body = {id: now + n, pair: name, type: fin.dir + type, entry: type === 'MARKET' ? 0 : +(+fin.entry).toFixed(d), live: +(+px).toFixed(d),
+    at: now, exp: EXP_MIN, status: 'NEW', src: 'SAMU FX PRIME', batch: 'F' + now.toString(36), leg: 1, legs: 1,
+    sl: +(+fin.sl).toFixed(d), tp: +(+fin.tp1).toFixed(d), q: fin.q || ''};
+  if(logId) body.rec = logId;
+  if(acct) body.acct = acct.login;
+  return {type, body};
+}
+
+/* [{login, real, bal, cur, server, name, lot, at, online}] — PERSONAL FX EA khud /personalfx/accounts me likhta hai */
+export async function accounts(s){
+  const u = fbUrl(s, 'personalfx/accounts'); if(!u) return [];
+  const r = await fetch(u, {cache: 'no-store'}); if(!r.ok) throw new Error('accounts HTTP ' + r.status);
+  const j = (await r.json()) || {};
+  return Object.keys(j).map(k => Object.assign({}, j[k], {login: String(k), online: Date.now() - (+j[k].at || 0) < 5 * 60000}))
+    .filter(a => a.at).sort((a, b) => (b.online - a.online) || ((b.real ? 1 : 0) - (a.real ? 1 : 0)));
+}
+export async function putOrder(s, key, body){
+  const r = await fetch(fbUrl(s, 'personalfx/orders/' + key), {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  if(!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'Firebase ने मना किया (Auth key देखें)' : 'HTTP ' + r.status);
+}
+export async function getOrder(s, key){
+  const r = await fetch(fbUrl(s, 'personalfx/orders/' + key), {cache: 'no-store'});
+  return r.ok ? await r.json() : null;
+}
+/* EA ka likha haal -> [Hindi, rang] */
+export const ORDER_ST = {NEW: ['EA का इंतज़ार', 'gold'], PLACED: ['MT5 पर लगा', 'pos'], EXPIRED: ['60 मिनट में नहीं भरा, हटा दिया', 'mu'],
+  FAILED: ['नहीं लगा', 'neg'], SKIP: ['EA ने नहीं लगाया', 'neg'], STALE: ['पुराना हो गया, नहीं लगा', 'neg'], REPLACED: ['नए order ने जगह ली', 'mu'], CANCELLED: ['Cancel', 'mu']};

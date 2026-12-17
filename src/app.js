@@ -1,5 +1,5 @@
 /* SAMU FX PRIME — app (UI). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
-   MT5 bhejna v1.0.0 me band (pehle 20–25 paper trade, phir v1.1 me PERSONAL FX bridge). */
+   v1.0.6 (user 17 Dec 2026): 🚀 MT5 पर भेजो chalu — sirf button + confirm par, PERSONAL FX EA (Firebase /personalfx/orders), src/mt5.js. */
 import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS} from './data.js';
 import {SPECS, fromName, pipUsd} from './symbols.js';
 import {analyze} from './engine.js';
@@ -11,8 +11,9 @@ import {decideFinal, ctxLine} from './pipeline.js';
 import {pressure5} from './pressure.js';
 import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
+import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST} from './mt5.js';
 
-export const VERSION = '1.0.5';
+export const VERSION = '1.0.6';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -29,7 +30,7 @@ const TVI = {'5min': '5', '15min': '15', '1h': '60'};
 const UI_PAIRS = [...MKTS, 'US30'];                 /* v1.0.3: US30 (sirf MT5 feed se) */
 const spread = sym => sym === 'US30' ? 2 : spOf(sym);
 const S = {sym: LS.get('sym', 'XAU/USD'), tf: LS.get('tf', '15min'), busy: false, res: null, bars: null, live: 0,
-  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', alert: false}, LS.get('cfg', {})), ledger: LS.get('ledger', []),
+  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', alert: false}, LS.get('cfg', {})), ledger: LS.get('ledger', []), mt5: {accts: [], pick: LS.get('mt5pick', []), at: 0},
   trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null};
 if(!UI_PAIRS.includes(S.sym)) S.sym = 'XAU/USD';
 if(!TFMS[S.tf] || S.tf === '1min') S.tf = '15min';
@@ -254,15 +255,82 @@ function verdict(){
     <ul class="chk">${fin.checks.map(c => `<li class="${c.ok ? '' : 'x'}">${esc(c.t)}</li>`).join('')}</ul>
     <div class="rec">📊 असली record: 10 engine नियम ${ag && !ag.err ? `${ag.rec.n} trade · ${ag.rec.pct}% · ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R` : '—'}${pt && pt.best && pt.best.rec ? ` · Pattern ${pt.best.rec.n} trade · ${pt.best.rec.pct}% · ${pt.best.rec.R >= 0 ? '+' : ''}${pt.best.rec.R}R` : ''}<br>📜 SAMU FX PRIME का सच्चा record: ${L5.n} बंद${L5.n ? ` · ${L5.pct}% जीत · औसत ${L5.avg >= 0 ? '+' : ''}${L5.avg}R (TP1) · सबसे बड़ी गिरावट ${L5.dd}R` : ''}${L5.n < 25 ? ' (25 से कम, अभी भरोसा मत करें)' : ''}<br>${lg.entry ? `✓ ये फ़ैसला record में दर्ज (#${S.ledger.length})${lg.why ? ` · <span class="neg">⚠ ${esc(lg.why)}</span>` : ''}` : `○ record में नहीं जोड़ा: ${esc(lg.why || '—')}`}</div>
     <details><summary>क्यों? ${fin.agree}/${fin.of} राय साथ</summary>${fin.votes.map(voteRow).join('')}${engRows ? '<div class="lbl" style="margin-top:8px">10 engine</div>' + engRows : ''}</details>
-    <div class="acts"><button class="mt5" id="mt5Btn">🔒 MT5 पर भेजना v1.1 में</button><button class="took" id="tookBtn">✋ मैंने ट्रेड लिया</button>
+    <div class="acts"><button class="mt5 on" id="mt5Btn">${R.sent ? '🚀 MT5 पर भेजा ✓' : '🚀 MT5 पर भेजो · PERSONAL FX'}</button><div id="mt5Box">${mt5Html()}</div><button class="took" id="tookBtn">✋ मैंने ट्रेड लिया</button>
     <button class="ppr" id="pprBtn">${R.paper ? '📝 Paper में जुड़ गया ✓' : '📝 Paper में डालो'}</button></div></div>`;
   chartRO.disconnect(); chartRO.observe($('svg')); draw();
   const tick = () => { const el = $('tm'); if(!el) return; const left = fin.expiresAt - Date.now(); el.textContent = left > 0 ? `⏱ ये फ़ैसला ${mmss(left)} तक मान्य (${hm(fin.expiresAt)})` : '⏱ समय खत्म — फिर ANALYSIS दबाएँ' };
   tick(); clearInterval(S.timer); S.timer = setInterval(tick, 1000);
-  $('mt5Btn').onclick = () => toast('🚀 MT5 बटन v1.1 में खुलेगा — पहले सच्चे record में 25 बंद trade देखें');
+  $('mt5Btn').onclick = () => sendMt5();
+  if(!S.mt5.at || Date.now() - S.mt5.at > 60e3) loadAccts();
   $('tookBtn').onclick = () => tookSheet();
   $('pprBtn').onclick = () => { if(!R.paper){ addTrade('paper', fin, sym, tf); verdict() } };
 }
+
+/* ---------- 🚀 MT5 · PERSONAL FX (v1.0.6) ---------- */
+async function loadAccts(){
+  try{ S.mt5.accts = (await accounts(keys())).filter(a => a.online) }catch(e){ S.mt5.accts = [] }
+  S.mt5.at = Date.now();
+  const box = $('mt5Box'); if(box) box.innerHTML = mt5Html();
+  if($('s-more').classList.contains('on')) mt5Set();
+}
+function acctLine(){
+  const A = S.mt5.accts;
+  if(!A.length) return `<div class="note" style="margin:0">⚠ कोई PERSONAL FX account अभी online नहीं दिखा। भेजा order Firebase में रहेगा, EA 10 मिनट में चालू हुआ तो लगेगा, उसके बाद पुराना मानकर नहीं लगेगा।</div>`;
+  return `<div class="note" style="margin:0">Account: ${chosenAccts(A, S.mt5.pick).map(a => `<b class="${a.real ? 'neg' : ''}">${esc(acctName(a))}</b>`).join(' + ')}${A.length > 1 ? ' · बदलें: ☰ और → MT5 account' : ''}</div>`;
+}
+function mt5Html(){
+  const R = S.res, x = R && R.sent;
+  if(!x) return acctLine();
+  return `<div class="note" style="margin:0">🚀 ${esc(x.txt)}<br>${x.keys.map(k => { const o = x.st[k.key] || {}, st = ORDER_ST[o.status] || ['भेज रहे हैं…', 'gold'];
+    return `${esc(k.acct || 'कोई account नहीं')}: <b class="${st[1] === 'pos' ? 'pos' : st[1] === 'neg' ? 'neg' : ''}">${st[0]}</b>${o.msg ? ' · ' + esc(String(o.msg).slice(0, 90)) : ''}` }).join('<br>')}${x.slow ? '<br>⌛ EA ने अभी जवाब नहीं दिया — VPS पर PERSONAL FX चालू है? Trades में बाद में देखें।' : ''}</div>`;
+}
+async function sendMt5(){
+  const R = S.res; if(!R){ toast('पहले ANALYSIS दबाएँ'); return }
+  if(R.sent){ toast('ये फ़ैसला पहले ही MT5 पर भेजा जा चुका है'); return }
+  const {fin, sym} = R, sp = SPECS[sym], s = keys(), now = Date.now();
+  if(now > fin.expiresAt){ toast('फ़ैसले का समय खत्म — फिर ANALYSIS दबाएँ'); return }
+  if(S.lock && S.lock.locked){ toast('🔒 News का समय — अभी MT5 पर नहीं भेजते'); return }
+  await loadAccts();
+  const A = S.mt5.accts, chosen = A.length ? chosenAccts(A, S.mt5.pick) : [], real = chosen.some(a => a.real);
+  let px = S.live || fin.entry; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0) px = q.p }catch(e){}
+  const pre = buildOrder({fin, name: sp.n, d: sp.d, px, now});
+  const msg = `🚀 PERSONAL FX को trade\n\n${sp.n} ${fin.dir} ${pre.type}${pre.type === 'MARKET' ? '' : ' @ ' + fx(sym, fin.entry)}\nअभी का भाव ${fx(sym, px)} · ${fin.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'}` +
+    (pre.type !== fin.type ? `\n⚠ ${fin.type} का भाव अब ग़लत तरफ़ या बहुत पास है, इसलिए MARKET जाएगा` : '') +
+    '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') +
+    (real ? '\n\n🔴🔴 REAL ACCOUNT — असली पैसा! पक्का?' : '') +
+    `\n\nLot, SL / TP और बाकी नियम PERSONAL FX EA के अपने होंगे, इस app का SL / TP EA पर नहीं लगता। उस pair पर trade पहले से हो तो EA नहीं लगाएगा।${pre.type === 'MARKET' ? '' : '\nLIMIT / STOP 60 मिनट में न भरे तो EA हटा देगा।'}\n\nभेजें?`;
+  if(!confirm(msg)) return;
+  const sent = [], logId = R.log && R.log.entry ? R.log.entry.id : (S.ledger.length ? S.ledger[S.ledger.length - 1].id : 0);
+  try{
+    for(const a of (chosen.length ? chosen : [null])){
+      const key = orderKey(now + sent.length), o = buildOrder({fin, name: sp.n, d: sp.d, px, now, acct: a, n: sent.length, logId});
+      await putOrder(s, key, o.body);
+      sent.push({key, acct: a ? acctName(a) : ''});
+    }
+  }catch(e){ if(!sent.length){ alert('Order नहीं गया — ' + e.message); return } toast('कुछ account पर नहीं गया: ' + e.message) }
+  R.sent = {keys: sent, st: {}, at: now, txt: `${sp.n} ${fin.dir} ${pre.type}`};
+  const le = S.ledger.find(e => e.id === logId); if(le){ le.mt5 = sent.map(k => k.key).join(','); saveLedger() }
+  toast(`🚀 गया — ${sp.n} ${fin.dir} ${pre.type}`); if(S.res === R) verdict();
+  for(let i = 0; i < 40; i++){
+    for(const k of sent){ try{ const o = await getOrder(s, k.key); if(o) R.sent.st[k.key] = o }catch(e){} }
+    const box = $('mt5Box'); if(box && S.res === R) box.innerHTML = mt5Html();
+    if(sent.every(k => R.sent.st[k.key] && R.sent.st[k.key].status && R.sent.st[k.key].status !== 'NEW')){
+      if(S.cfg.alert){ const ok = sent.some(k => R.sent.st[k.key].status === 'PLACED'); notify({title: ok ? `🚀 ${R.sent.txt} MT5 पर लगा` : `⚠ ${R.sent.txt} MT5 पर नहीं लगा`, body: sent.map(k => (k.acct || '') + ' ' + ((ORDER_ST[R.sent.st[k.key].status] || [''])[0])).join(' · '), tag: 'sfp-mt5-' + now}, toast) }
+      return;
+    }
+    await new Promise(z => setTimeout(z, 3000));
+  }
+  R.sent.slow = true; const box = $('mt5Box'); if(box && S.res === R) box.innerHTML = mt5Html();
+}
+/* ☰ और → MT5 account chunna (REAL sirf yahan khud chunne par) */
+function mt5Set(){
+  const A = S.mt5.accts, el = $('mt5Acc'); if(!el) return;
+  el.innerHTML = A.length ? A.map(a => `<div class="row"><span><b class="${a.real ? 'neg' : ''}">${esc(acctName(a))}</b><br><small class="note">${esc(a.server || '')}${a.bal ? ' · $' + (+a.bal).toFixed(2) : ''}${a.lot ? ' · lot ' + a.lot : ''}</small></span><button class="sw${S.mt5.pick.includes(a.login) ? '' : ' off'}" data-acc="${esc(a.login)}" aria-label="${esc(acctName(a))}"></button></div>`).join('') +
+    `<div class="note">कुछ न चुना हो तो पहला DEMO अपने आप। अभी: ${chosenAccts(A, S.mt5.pick).map(acctName).join(', ') || '—'}</div>`
+    : '<div class="note">कोई PERSONAL FX account अभी online नहीं दिखा। VPS पर PERSONAL FX EA चालू हो और Algo Trading हरा हो।</div>';
+}
+$('mt5Acc').addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if(!b) return; const l = b.dataset.acc;
+  S.mt5.pick = S.mt5.pick.includes(l) ? S.mt5.pick.filter(x => x !== l) : [...S.mt5.pick, l]; LS.set('mt5pick', S.mt5.pick); mt5Set() });
 
 /* ---------- paper / ✋ liya ---------- */
 function addTrade(kind, fin, sym, tf, entry, lot){
@@ -388,7 +456,7 @@ $('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
-  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an') draw(); if(b.dataset.s === 's-more') more(); scrollTo(0, 0) });
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an') draw(); if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts() } scrollTo(0, 0) });
 function sw(id, k){ const b = $(id); b.classList.toggle('off', !S.cfg[k]); b.onclick = () => { S.cfg[k] = !S.cfg[k]; LS.set('cfg', S.cfg); b.classList.toggle('off', !S.cfg[k]) } }
 sw('swAuto', 'auto'); sw('swAi', 'ai');
 /* 🔔 alert switch: chalu karte waqt phone se ijazat */

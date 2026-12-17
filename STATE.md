@@ -1,5 +1,19 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.6 — 🚀 MT5 पर भेजो chalu · PERSONAL FX (17 Dec 2026, user)
+- User (final card ka screenshot, "🔒 MT5 पर भेजना v1.1 में"): "MT5 ka button activate kar dena, PERSONAL FX ke account pe iska trade jaana chahiye". 25 band trade ka intezaar hata diya (user ka faisla).
+- `src/mt5.js` (tests/mt5.test.mjs): SAMUSIGNAL AI PATTERN page wala hi raasta — Firebase `/personalfx/orders/<key>` PUT, PERSONAL FX EA (VPS) padhkar MT5 par lagata hai aur `status` (PLACED / FAILED / SKIP / STALE / EXPIRED / REPLACED) + `msg` wapas likhta hai.
+  - Body: `{id, pair (SPECS.n: XAUUSD, EURUSD…, US30), type: BUY/SELL + LIMIT/STOP/MARKET, entry (MARKET = 0), live, at, exp: 60, status: NEW, src: 'SAMU FX PRIME', batch 'F…', leg 1, legs 1, sl, tp, q, rec (सच्चा record id), acct}`. Key `-SF…` (20 akshar).
+  - `sl` / `tp` sirf record ke liye — EA padhta nahi. Lot, SL / TP, grid / hedge = PERSONAL FX ki chalu Strategy (abhi 6) ke niyam.
+  - Bhejte waqt live bhaav: LIMIT / STOP galat taraf ya 0.05R se paas = MARKET (confirm me likha aata hai).
+- Sirf button + confirm par jaata hai. Confirm me: pair, disha, type, bhaav, ✅/⚠, account, REAL ho to 🔴🔴 chetavni, "EA ke apne niyam".
+  Rok: faisle ka 60 min khatm, news lock, ek faisla ek hi baar (button "🚀 MT5 पर भेजा ✓").
+- Account: EA `/personalfx/accounts` me likhta hai (5 min me dikha = online). ☰ और → "🚀 MT5 account" me chunna. Kuch na chuna = pehla online DEMO. REAL sirf khud chunne par.
+- Final card par haal: har 3 sec (2 min tak) order padhta hai: "EA का इंतज़ार" → "MT5 पर लगा · #ticket…" / "EA ने नहीं लगाया · wajah". 🔔 alert chalu ho to lagne / na lagne par alert.
+- सच्चा record ki entry par `mt5` = bheje order ki key (hash me shamil nahi, kadi nahi tootti).
+- EA ki apni rok: 10 min (`AppMaxOrderAgeMin`) se purana = STALE; us pair par trade / grid pehle se = SKIP; AllowedSymbolsCSV me pair nahi = SKIP; LIMIT / STOP 60 min me na bhare = hata deta.
+- Tests 77 pass (naye mt5 4). jsdom + nakli Firebase: ANALYSIS → 🚀 → confirm → 1 PUT (DEMO account, BUYLIMIT, rec id) → nakli EA PLACED → card "MT5 पर लगा", dobara dabane par doosra order nahi, Settings me account chunna. Asli VPS / MT5 par nahi jaancha.
+
 ## v1.0.5 — 📜 सच्चा record + 🔔 alert (16 Dec 2026, user)
 - Kyon: user ne Top 100 forex signal apps ki research ke baad pack 1 chuna ("सच्चा record + alert"). Research: bazaar ke lagbhag kisi app ke paas jaancha hua lamba record nahi; sabse kaam ki cheez = khula record (haar samet) + TP/SL par alert. Report: Claude Doc "Top 100 forex signal apps research और SAMU FX PRIME के नए ideas".
 - **📜 सच्चा record** (`src/ledger.js`, pure, tests/ledger.test.mjs): har ANALYSIS ka faisla apne aap darj (paper ki auto setting chahe band ho). localStorage `sfp_ledger`, 3000 entry tak.
@@ -74,7 +88,7 @@
 
 ### Baaki (pending)
 - Repo **private** bana (yahan se public nahi ban sakta). GitHub Pages ke liye user: Settings → General → Danger Zone → Change visibility → Public, phir Settings → Pages → main / root.
-- v1.1: 🚀 MT5 (PERSONAL FX bridge, sirf entry, DEMO default) — सच्चे record me 25 band trade ke baad user ke haan par.
+- ~~v1.1: 🚀 MT5~~ — v1.0.6 me ho gaya (user ne 17 Dec ko pehle hi chalu karwaya).
 - Background push alert (OneSignal / FCM) — app band ho tab bhi alert. User ka setup chahiye.
 - Research ke baaki pack: Risk box (lot calculator 3 risk star, TP3 + break-even, 'kab galat' line, ulti raay par rok) aur Saare pair (sambhavit range card, currency strength heat map, top 3).
 - "Saare pair dekho" (Scan ka top 3) — agla hissa.
