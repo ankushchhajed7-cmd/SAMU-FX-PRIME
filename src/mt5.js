@@ -29,10 +29,10 @@ export function liveType(dir, type, entry, px, risk){
   return ok && Math.abs(px - entry) > 0.05 * risk ? type : 'MARKET';
 }
 /* faisla -> order body (har account ka alag) */
-export function buildOrder({fin, name, d, px, now, acct, n = 0, logId}){
+export function buildOrder({fin, name, d, px, now, acct, n = 0, logId, src = 'SAMU FX PRIME'}){
   const type = liveType(fin.dir, fin.type, fin.entry, px, Math.abs(fin.entry - fin.sl));
   const body = {id: now + n, pair: name, type: fin.dir + type, entry: type === 'MARKET' ? 0 : +(+fin.entry).toFixed(d), live: +(+px).toFixed(d),
-    at: now, exp: EXP_MIN, status: 'NEW', src: 'SAMU FX PRIME', batch: 'F' + now.toString(36), leg: 1, legs: 1,
+    at: now, exp: EXP_MIN, status: 'NEW', src, batch: 'F' + now.toString(36), leg: 1, legs: 1,
     sl: +(+fin.sl).toFixed(d), tp: +(+fin.tp1).toFixed(d), q: fin.q || ''};
   if(logId) body.rec = logId;
   if(acct) body.acct = acct.login;

@@ -13,7 +13,7 @@ import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST} from './mt5.js';
 
-export const VERSION = '1.0.7';
+export const VERSION = '1.0.8';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -169,12 +169,85 @@ function p5UI(p){
   box.innerHTML = `<div class="lbl">⚡ पहला जवाब · अभी की 5 मिनट candle</div>
     <div class="p5top"><div class="p5dir ${strong ? 'glow' : ''}" style="--c:${dcol}">${p.even ? 'बराबर' : p.dir}</div>
       <div class="p5conf ${strong ? 'glow' : ''}" style="--c:${strong ? 'var(--gold)' : dcol}"><b>${p.conf}%</b><span>confidence</span></div></div>
+    ${readyHtml(p)}
     <div class="p5bar"><i style="width:${p.conf}%;background:${dcol}"></i><em style="left:75%"></em></div>
     <div class="p5flags">${flags}</div>
     ${p.parts.map(x => { const [c, ic] = P5C[x.k] || ['#aaa', '•'], sd = side(x.v), opp = !p.even && sd !== '–' && sd !== p.dir;
       return `<div class="p5pt${opp ? ' opp blink' : ''}" style="--c:${c}"><div class="p5h"><span>${ic} ${esc(x.n)}</span><b class="${sd === 'BUY' ? 'pos' : sd === 'SELL' ? 'neg' : ''}">${sd}${opp ? ' · उल्टा' : ''}</b></div>
         <div class="p5b"><i style="width:${Math.round(Math.abs(x.v) * 100)}%"></i></div><div class="p5t">${esc(x.t)} · वज़न ${Math.round(x.w * 100)}%</div></div>` }).join('')}
-    <div class="note">ये सिर्फ़ अभी का दबाव है। पुराने gold record में 5m candle के रंग के बाद आगे की चाल लगभग 50% रही${p.tab ? '' : '; इस pair की असली table नहीं, अंदाज़े का हिसाब'}। नीचे का पूरा analysis भी देखें।</div>`;
+    <div class="note">ये सिर्फ़ अभी का दबाव है। पुराने gold record में 5m candle के रंग के बाद आगे की चाल लगभग 50% रही${p.tab ? '' : '; इस pair की असली table नहीं, अंदाज़े का हिसाब'}। नीचे का पूरा analysis भी देखें।</div>
+    <div class="acts"><button class="mt5 on" id="p5Mt5">${p5BtnTxt()}</button><div id="p5Box2">${p5SendHtml()}</div></div>`;
+  $('p5Mt5').onclick = () => sendP5();
+  clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
+  if(!p.even && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && S.p5c && !S.p5c.sent) b.innerHTML = p5SendHtml() });
+}
+/* 🎯 trade लेने लायक % (pressure.js readiness) — confidence se alag, chhota silver dabba */
+function readyHtml(p){
+  const r = p.ready || {pct: 0, why: ''}, c = r.pct >= 90 ? 'var(--up)' : r.pct >= 70 ? 'var(--gold)' : r.pct >= 50 ? 'var(--warn)' : 'var(--dn)';
+  const lbl = r.pct >= 90 ? 'अभी सही समय' : r.pct >= 70 ? 'ठीक समय' : r.pct >= 50 ? 'रुकें / अगली candle' : 'अभी नहीं';
+  return `<div class="rdy" style="--c:${c}"><div class="rdyh"><span>🎯 trade लेने लायक</span><b>${r.pct}%</b></div>
+    <div class="rdyb"><i style="width:${r.pct}%"></i></div><div class="rdyt"><b>${lbl}</b> · ${esc(r.why)} <span id="p5Left"></span></div></div>`;
+}
+const p5Live = () => { const c = S.p5c; return c && Date.now() < c.p.t0 + 300e3 };
+function p5BtnTxt(){ const c = S.p5c; if(!c) return '';
+  if(c.sent) return '🚀 MT5 पर भेजा ✓';
+  if(c.p.even) return '⚖ दबाव बराबर — MT5 नहीं';
+  return p5Live() ? `🚀 MT5 पर ${c.p.dir} (MARKET) · PERSONAL FX` : '⏱ candle बदल गई — फिर ANALYSIS';
+}
+function p5Tick(){
+  const c = S.p5c, el = $('p5Left'), b = $('p5Mt5'); if(!c || !el){ clearInterval(S.p5timer); return }
+  const left = c.p.t0 + 300e3 - Date.now();
+  el.textContent = left > 0 ? `· इस candle के ${mmss(left)} बाकी` : '· candle बंद हो गई';
+  if(b){ b.textContent = p5BtnTxt(); b.disabled = !!(c.sent || c.p.even || !p5Live()) }
+  if(left <= 0) clearInterval(S.p5timer);
+}
+function p5SendHtml(){
+  const c = S.p5c, x = c && c.sent;
+  if(!x) return c && !c.p.even ? acctLine() : '';
+  return `<div class="note" style="margin:0">🚀 ${esc(x.txt)}<br>${x.keys.map(k => { const o = x.st[k.key] || {}, st = ORDER_ST[o.status] || ['भेज रहे हैं…', 'gold'];
+    return `${esc(k.acct || 'कोई account नहीं')}: <b class="${st[1] === 'pos' ? 'pos' : st[1] === 'neg' ? 'neg' : ''}">${st[0]}</b>${o.msg ? ' · ' + esc(String(o.msg).slice(0, 90)) : ''}` }).join('<br>')}${x.slow ? '<br>⌛ EA ने अभी जवाब नहीं दिया — VPS पर PERSONAL FX चालू है?' : ''}</div>`;
+}
+/* ⚡ card se seedha MT5: disha = 5m dabaav, MARKET, sirf usi 5m candle ke andar. Lot / SL / TP = PERSONAL FX ke niyam */
+async function sendP5(){
+  const c = S.p5c; if(!c || c.sent || c.p.even) return;
+  if(!p5Live()){ toast('Candle बदल गई — फिर ANALYSIS दबाएँ'); return }
+  if(S.lock && S.lock.locked){ toast('🔒 News का समय — अभी MT5 पर नहीं भेजते'); return }
+  const sym = c.sym, sp = SPECS[sym], s = keys(), now = Date.now(), p = c.p;
+  await loadAccts();
+  const A = S.mt5.accts, chosen = A.length ? chosenAccts(A, S.mt5.pick) : [], real = chosen.some(a => a.real);
+  let px = p.px; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0) px = q.p }catch(e){}
+  const sg = p.dir === 'BUY' ? 1 : -1, a = p.atr || Math.abs(px) * 0.0005;
+  const fin = {dir: p.dir, type: 'MARKET', entry: px, sl: px - sg * a, tp1: px + sg * a, q: p.conf >= 75 ? 'ok' : 'weak'};
+  const r = p.ready || {pct: 0, why: ''};
+  const msg = `🚀 ⚡ 5m दबाव से PERSONAL FX को trade\n\n${sp.n} ${p.dir} MARKET\nअभी का भाव ${fx(sym, px)}\nconfidence ${p.conf}% · 🎯 trade लेने लायक ${r.pct}% (${r.why})` +
+    (r.pct < 70 ? '\n⚠ अभी समय सही नहीं दिख रहा' : '') +
+    '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') +
+    (real ? '\n\n🔴🔴 REAL ACCOUNT — असली पैसा! पक्का?' : '') +
+    '\n\nLot, SL / TP और बाकी नियम PERSONAL FX EA के अपने होंगे। उस pair पर trade पहले से हो तो EA नहीं लगाएगा।\n\nभेजें?';
+  if(!confirm(msg)) return;
+  const sent = [];
+  try{
+    for(const ac of (chosen.length ? chosen : [null])){
+      const key = orderKey(now + sent.length), o = buildOrder({fin, name: sp.n, d: sp.d, px, now, acct: ac, n: sent.length, src: 'SAMU FX PRIME ⚡5m'});
+      o.body.conf = p.conf; o.body.ready = r.pct;
+      await putOrder(s, key, o.body);
+      sent.push({key, acct: ac ? acctName(ac) : ''});
+    }
+  }catch(e){ if(!sent.length){ alert('Order नहीं गया — ' + e.message); return } toast('कुछ account पर नहीं गया: ' + e.message) }
+  c.sent = {keys: sent, st: {}, at: now, txt: `${sp.n} ${p.dir} MARKET (⚡ 5m)`};
+  toast(`🚀 गया — ${sp.n} ${p.dir} MARKET`); p5Tick();
+  const draw2 = () => { const box = $('p5Box2'); if(box && S.p5c === c) box.innerHTML = p5SendHtml() };
+  draw2();
+  for(let i = 0; i < 40; i++){
+    for(const k of sent){ try{ const o = await getOrder(s, k.key); if(o) c.sent.st[k.key] = o }catch(e){} }
+    draw2();
+    if(sent.every(k => c.sent.st[k.key] && c.sent.st[k.key].status && c.sent.st[k.key].status !== 'NEW')){
+      if(S.cfg.alert){ const ok = sent.some(k => c.sent.st[k.key].status === 'PLACED'); notify({title: ok ? `🚀 ${c.sent.txt} MT5 पर लगा` : `⚠ ${c.sent.txt} MT5 पर नहीं लगा`, body: sent.map(k => (k.acct || '') + ' ' + ((ORDER_ST[c.sent.st[k.key].status] || [''])[0])).join(' · '), tag: 'sfp-p5-' + now}, toast) }
+      return;
+    }
+    await new Promise(z => setTimeout(z, 3000));
+  }
+  c.sent.slow = true; draw2();
 }
 async function patStats(){ if(STATS) return STATS; try{ const r = await fetch('data/pattern-stats.json', {cache: 'no-cache'}); STATS = r.ok ? await r.json() : {rec: {}} }catch(e){ STATS = {rec: {}} } return STATS }
 
@@ -201,7 +274,7 @@ async function run(shot){
     /* 2 ⚡ 5 min dabaav (user: pehla diagnosis) */
     step(1, 'run', 'अभी की 5m candle देख रहे हैं…');
     let p5 = null;
-    try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); p5UI(p5); step(1, 'done', `${p5.even ? 'बराबर' : p5.dir} · confidence ${p5.conf}%`) }
+    try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); S.p5c = {p: p5, sym, at: now, sent: null}; p5UI(p5); step(1, 'done', `${p5.even ? 'बराबर' : p5.dir} · confidence ${p5.conf}%`) }
     catch(e){ step(1, 'bad', '5m दबाव नहीं निकला: ' + e.message) }
     /* 3 haalat — Fib engine */
     step(2, 'run', '…');

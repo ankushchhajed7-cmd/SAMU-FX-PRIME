@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {pressure5} from '../src/pressure.js';
+import {pressure5, readiness} from '../src/pressure.js';
 import {fromName, SPECS} from '../src/symbols.js';
 import {cursOf} from '../src/news.js';
 
@@ -28,4 +28,17 @@ test('kam candles par error', () => { assert.throws(() => pressure5({b5: mk(10, 
 test('US30: naam, news = USD', () => {
   assert.equal(fromName('US30'), 'US30'); assert.equal(fromName('Dow Jones'), 'US30'); assert.equal(fromName('XAUUSD'), 'XAU/USD');
   assert.ok(SPECS.US30); assert.deepEqual(cursOf('US30'), ['USD']);
+});
+
+test('🎯 trade लेने लायक %: samay + kitni chaal ho chuki', () => {
+  const base = {dir: 'BUY', even: false};
+  assert.equal(readiness({...base, el: 150e3, mvA: 0.5}).pct, 100, '2.5 min, chhoti chaal = 100');
+  assert.ok(readiness({...base, el: 20e3, mvA: 0.2}).pct < 70, 'candle nayi');
+  const late = readiness({...base, el: 245e3, mvA: 3.9});
+  assert.ok(late.pct < 50, 'screenshot: 4 min + 3.9 ATR = kam'); assert.match(late.why, /3.9 ATR/);
+  assert.equal(readiness({...base, el: 150e3, mvA: -0.5}).pct, 80, 'candle ulti = ×0.8');
+  assert.equal(readiness({dir: 'SELL', even: false, el: 150e3, mvA: -0.5}).pct, 100, 'SELL me neeche ki chaal = disha me');
+  assert.equal(readiness({dir: 'BUY', even: true}).pct, 0);
+  const r = pressure5({...pair(0.4), now, sym: 'EUR/USD'});
+  assert.ok(r.ready && r.ready.pct >= 0 && r.ready.pct <= 100); assert.equal(r.el, 150e3);
 });

@@ -1,5 +1,18 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.8 — ⚡ card ke neeche 🚀 MT5 + 🎯 "trade लेने लायक %" (17 Dec 2026, user)
+- User (⚡ card ka screenshot, BUY 78%, 4/5 min, open se 3.9 ATR): "is chart ke neeche hi MT5 ka button, turant trade le sakun" + "MT5 trade ka ek alag % — abhi 100% le sakte ho / 90% / 80%, samay ke hisaab se match".
+- **🎯 trade लेने लायक %** (`readiness` in pressure.js, tests): confidence se alag, chhota silver dabba (confidence ke neeche).
+  - Samay (candle ke andar, sec tak): 0–1 min 55→80, 1–2 min 80→100, 2–3.5 min 100, 3.5–5 min 100→60.
+  - Chaal pehle hi kitni (open se disha me, ATR me): ≤1 ATR ×1; 1–2 ×1→0.85; 2+ = 0.85 − 0.2 har ATR (kam se kam 0.3); candle ulti disha me ×0.8. Barabar dabaav = 0.
+  - % = samay × chaal. Label: 90+ "अभी सही समय" (hara), 70–89 "ठीक समय" (sunhara), 50–69 "रुकें / अगली candle" (narangi), <50 "अभी नहीं" (laal) + wajah + "इस candle के m:ss बाकी" (har second).
+  - User ka screenshot (≈4 min, 3.9 ATR): ≈40% "अभी नहीं".
+  - Ye niyam ka andaaza hai, record se nahi — ⚡ ka apna record banega tab jaanchna.
+- **🚀 ⚡ card ke neeche MT5** (`sendP5`): disha = 5m dabaav, **MARKET**, PERSONAL FX (same Firebase raasta, same account niyam: pehla DEMO, REAL sirf chunne par, confirm me 🔴🔴). Confirm me confidence + 🎯 % + "⚠ अभी समय सही नहीं" (<70).
+  - Sirf usi 5m candle ke andar (candle badli = button band "फिर ANALYSIS"), news lock me nahi, dabaav barabar = band, ek baar.
+  - Body: `src: 'SAMU FX PRIME ⚡5m'`, `conf`, `ready`; sl / tp = 1 ATR (sirf record; EA apne niyam lagata hai). Final card wala 🚀 alag rehta hai (wo Fib/engine ka faisla, LIMIT/STOP bhi). Dono dabaye to EA usi pair par doosra SKIP karega.
+- Tests 78 pass. jsdom + nakli Firebase: ⚡ 🚀 → confirm → BUYMARKET DEMO → nakli EA PLACED. Asli VPS par nahi jaancha.
+
 ## v1.0.7 — ⚡ 5m दबाव card: har point alag rang + chamak (17 Dec 2026, user)
 - User: "5 min candle ke point me jo zaroori point hain, sab alag-alag rang me, dhyaan me aane chahiye · zaroori baaton ki light dim-dim (chamak) · thoda bada dikhe". 
 - ⚡ card (p5UI, app.js): bada BUY / SELL (42px) + bada confidence dabba; 75%+ par dono me halki chamak (glow). Confidence bar par 75% ki sunhari lakeer.

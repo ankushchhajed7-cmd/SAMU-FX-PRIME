@@ -47,5 +47,29 @@ export function pressure5({b1 = [], b5 = [], live = 0, now = Date.now(), sym = '
   const dir = S > 0 ? 'BUY' : S < 0 ? 'SELL' : (d >= 0 ? 'BUY' : 'SELL');
   const conf = Math.round(cl(50 + 50 * Math.abs(S), 50, 95));
   parts.forEach(x => { x.v = Math.round(x.v * 100) / 100 });
-  return {dir, conf, score: Math.round(S * 100) / 100, m, parts, even: Math.abs(S) < 0.1, tab: !!tab};
+  const out = {dir, conf, score: Math.round(S * 100) / 100, m, parts, even: Math.abs(S) < 0.1, tab: !!tab,
+    t0: cur ? cur.t : Math.floor(now / TF5) * TF5, el: cur ? now - cur.t : 0, mvA: Math.round(mv / (A || 1) * 100) / 100, atr: A, px};
+  out.ready = readiness(out);
+  return out;
+}
+
+/* v1.0.8 (user 17 Dec 2026): 🎯 "trade लेने लायक %" — confidence se alag. Abhi entry ka samay kitna sahi hai:
+   (a) candle ke andar samay: 2–3.5 minute = 100; shuru (0–1 min, candle nayi) aur aakhir (4+ min, $0.50 ke liye samay kam) = kam
+   (b) chaal pehle hi kitni ho chuki: open se disha me 1 ATR tak = poora; usse zyada = utna kam (peeche bhaagna); ulti disha me = ×0.8
+   barabar dabaav = 0. -> {pct, t, s, why} */
+export function readiness(p){
+  if(!p || p.even) return {pct: 0, t: 0, s: 0, why: 'दबाव बराबर — trade नहीं'};
+  const e = Math.max(0, (p.el || 0) / 60e3);
+  const t = e < 1 ? 0.55 + 0.25 * e : e < 2 ? 0.8 + 0.2 * (e - 1) : e <= 3.5 ? 1 : Math.max(0.6, 1 - 0.4 * (e - 3.5) / 1.5);
+  const sg = p.dir === 'BUY' ? 1 : -1, x = sg * (p.mvA || 0);
+  const s = x < 0 ? 0.8 : x <= 1 ? 1 : x <= 2 ? 1 - 0.15 * (x - 1) : Math.max(0.3, 0.85 - 0.2 * (x - 2));
+  const pct = Math.round(100 * t * s);
+  const why = [];
+  if(e < 1) why.push('candle अभी नई');
+  else if(e > 3.5) why.push(`${Math.floor(e)} मिनट बीते, समय कम`);
+  else why.push('समय सही');
+  if(x > 2) why.push(`चाल पहले ही ${Math.round(x * 10) / 10} ATR हो चुकी`);
+  else if(x > 1) why.push(`चाल ${Math.round(x * 10) / 10} ATR, थोड़ी आगे`);
+  else if(x < 0) why.push('candle अभी उल्टी तरफ़');
+  return {pct, t: Math.round(t * 100) / 100, s: Math.round(s * 100) / 100, why: why.join(' · ')};
 }
