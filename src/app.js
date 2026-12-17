@@ -13,7 +13,7 @@ import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 
-export const VERSION = '1.0.11';
+export const VERSION = '1.0.12';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -216,6 +216,8 @@ async function sendP5(){
   const sym = c.sym, sp = SPECS[sym], s = keys(), now = Date.now(), p = c.p;
   await loadAccts();
   const A = S.mt5.accts, chosen = A.length ? chosenAccts(A, S.mt5.pick) : [], real = chosen.some(a => a.real);
+  const bigLot = chosen.filter(a => a.lot != null && +a.lot > 0.01 + 1e-9);
+  if(bigLot.length){ alert(`⛔ नहीं भेजा: PERSONAL FX का lot ${bigLot.map(a => acctName(a) + ' = ' + (+a.lot).toFixed(2)).join(', ')} है, 0.01 नहीं।\n\nMT5 में EA के dashboard पर LOT SIZE 0.01 करें (हर chart पर जहाँ PERSONAL FX लगा है) और inputs में FixedLot = 0.01 रखें। 1 मिनट बाद app में फिर देखें।`); return }
   let px = p.px; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0) px = q.p }catch(e){}
   const sg = p.dir === 'BUY' ? 1 : -1, a = p.atr || Math.abs(px) * 0.0005;
   const fin = {dir: p.dir, type: 'MARKET', entry: px, sl: px - sg * a, tp1: px + sg * a, q: p.conf >= 75 ? 'ok' : 'weak'};
@@ -429,6 +431,8 @@ async function sendMt5(){
   if(S.lock && S.lock.locked){ toast('🔒 News का समय — अभी MT5 पर नहीं भेजते'); return }
   await loadAccts();
   const A = S.mt5.accts, chosen = A.length ? chosenAccts(A, S.mt5.pick) : [], real = chosen.some(a => a.real);
+  const bigLot = chosen.filter(a => a.lot != null && +a.lot > 0.01 + 1e-9);
+  if(bigLot.length){ alert(`⛔ नहीं भेजा: PERSONAL FX का lot ${bigLot.map(a => acctName(a) + ' = ' + (+a.lot).toFixed(2)).join(', ')} है, 0.01 नहीं।\n\nMT5 में EA के dashboard पर LOT SIZE 0.01 करें (हर chart पर जहाँ PERSONAL FX लगा है) और inputs में FixedLot = 0.01 रखें। 1 मिनट बाद app में फिर देखें।`); return }
   let px = S.live || fin.entry; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0) px = q.p }catch(e){}
   const pre = buildOrder({fin, name: sp.n, d: sp.d, px, now});
   const msg = `🚀 PERSONAL FX को trade\n\n${sp.n} ${fin.dir} ${pre.type}${pre.type === 'MARKET' ? '' : ' @ ' + fx(sym, fin.entry)}\nअभी का भाव ${fx(sym, px)} · ${fin.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'}` +
@@ -470,7 +474,7 @@ async function mt5Hist(){
 }
 function mt5Set(){
   const A = S.mt5.accts, el = $('mt5Acc'); if(!el) return;
-  el.innerHTML = A.length ? A.map(a => `<div class="row"><span><b class="${a.real ? 'neg' : ''}">${esc(acctName(a))}</b><br><small class="note">${esc(a.server || '')}${a.bal ? ' · $' + (+a.bal).toFixed(2) : ''}${a.lot ? ' · lot ' + a.lot : ''}</small></span><button class="sw${S.mt5.pick.includes(a.login) ? '' : ' off'}" data-acc="${esc(a.login)}" aria-label="${esc(acctName(a))}"></button></div>`).join('') +
+  el.innerHTML = A.length ? A.map(a => `<div class="row"><span><b class="${a.real ? 'neg' : ''}">${esc(acctName(a))}</b><br><small class="note">${esc(a.server || '')}${a.bal ? ' · $' + (+a.bal).toFixed(2) : ''}${a.lot ? ` · lot <b class="${+a.lot > 0.01 + 1e-9 ? 'neg' : ''}">${(+a.lot).toFixed(2)}${+a.lot > 0.01 + 1e-9 ? ' ⚠ 0.01 करें' : ''}</b>` : ''}</small></span><button class="sw${S.mt5.pick.includes(a.login) ? '' : ' off'}" data-acc="${esc(a.login)}" aria-label="${esc(acctName(a))}"></button></div>`).join('') +
     `<div class="note">कुछ न चुना हो तो पहला DEMO अपने आप। अभी: ${chosenAccts(A, S.mt5.pick).map(acctName).join(', ') || '—'}</div>`
     : '<div class="note">कोई PERSONAL FX account अभी online नहीं दिखा। VPS पर PERSONAL FX EA चालू हो और Algo Trading हरा हो।</div>';
 }

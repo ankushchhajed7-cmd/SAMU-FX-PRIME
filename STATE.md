@@ -1,5 +1,10 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.12 — EA ka lot 0.01 se bada ho to app MT5 par bhejta hi nahi (17 Dec 2026, user)
+- User: "MT5 ka button dabaya tabhi app me 0.05 lot dikha". Jaanch: app order me lot kabhi nahi bhejta (buildOrder me lot field nahi). App jo lot dikhata hai wo EA ka heartbeat `lot` = EA ka `g_LotInput` (FixedLot ya chart dashboard LOT SIZE +/-, har chart ka apna). Yaani VPS par kisi chart ke PERSONAL FX ka lot 0.05 tha — broker min lot nahi.
+- Ab: chuna account ka EA lot 0.01 se bada -> ⛔ alert "नहीं भेजा", order Firebase me jaata hi nahi (⚡ card aur final card dono). Settings MT5 account list me lot laal + "0.01 करें".
+- Tests 80 pass; jsdom: lot 0.05 -> alert, 0 PUT; lot 0.01 -> pehle jaisa bhejta, PLACED 0.01.
+
 ## v1.0.11 — 🚀 MT5 lot ki chetavni (17 Dec 2026, user "0.05 lot liya, 0.01 lena tha")
 - ⚡ card se US30 BUY MARKET DEMO par 0.05 lot par laga. App lot nahi bhejta — lot EA ka (PERSONAL FX). EA fix: Samusignal repo `vps-ea/PERSONAL FX v11.18 - GRID.mq5` (AppMaxLot 0.01, broker min lot se bada ho to SKIP).
 - App: confirm me "Lot (EA का): DEMO xxx = 0.0x" (EA heartbeat se); 0.01 se bada -> ⚠; EA v11.18 se purana -> ⚠. MT5 account line me bhi lot.

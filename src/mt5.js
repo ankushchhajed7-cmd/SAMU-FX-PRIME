@@ -90,7 +90,7 @@ export function lotNote(chosen){
   if(!L.length) return '';
   const big = L.filter(a => +a.lot > 0.01 + 1e-9), old = L.filter(a => a.amax == null);
   return 'Lot (EA का): ' + L.map(a => (a.real ? 'REAL ' : 'DEMO ') + a.login + ' = ' + (+a.lot).toFixed(2)).join(', ') +
-    (big.length ? '\n⚠ EA का lot 0.01 से बड़ा है! MT5 dashboard में LOT SIZE घटाएँ।' : '') +
+    (big.length ? '\n⛔ EA का lot 0.01 से बड़ा है — app नहीं भेजेगा। MT5 dashboard में LOT SIZE 0.01 करें।' : '') +
     (old.length ? '\n⚠ VPS पर पुराना PERSONAL FX (v11.18 से पहले) — उसमें broker का min lot बड़ा हो तो बड़ा lot लग सकता है। v11.18 लगाएँ।' : '');
 }
 export async function getOrder(s, key){
