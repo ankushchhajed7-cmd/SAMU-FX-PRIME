@@ -1,5 +1,12 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.14 — ek screen me sab: AUTO timer ⚡ card ke andar (17 Dec 2026, user)
+- User: timer confidence ke upar card ke andar, upar se hatao; "ये सिर्फ़ अभी का दबाव है…" wala note hatao; TradingView ko dark peela border.
+- AUTO chalu + ⚡ card dikhe -> timer (screen-on · agla auto ANALYSIS m:ss · pichhla) card ke andar 📍 pair aur "⚡ पहला जवाब" ke neeche, BUY/% ke upar, patli line (11.5px). Upar wala #autoNote tab chhupa. AUTO band / card nahi -> upar wala hi (pehle jaisa).
+- ⚡ card ka neeche wala note para hata diya.
+- TradingView box: 2px dark yellow border (#b8860b).
+- Tests 81 pass; jsdom: AUTO chalu -> timer card me, upar chhupa; band -> card line chhupi, upar wapas; note gaya.
+
 ## v1.0.13 — US30 hataya, 🛢 USOIL joda + 📍 pair ka naam bada (17 Dec 2026, user)
 - User: US30 ka analysis kar raha tha par trade US OIL par le raha tha (galti). US30 broker par kam se kam 0.05 lot — "mujhe 0.05 se trade lena hi nahi" -> US30 pair list se hatao, US OIL jodo. Lot seema 0.01 waisi hi (EA v11.18 AppMaxLot + app v1.0.12 rok).
 - Pair list: 8 MKTS + **USOIL** (US30 nahi). US30 ka spec rakha taaki purana US30 record / ledger dikhe. Saved pair US30 ho to XAU/USD par.

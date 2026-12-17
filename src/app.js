@@ -13,7 +13,7 @@ import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 
-export const VERSION = '1.0.13';
+export const VERSION = '1.0.14';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -173,7 +173,7 @@ function p5UI(p){
     p.even ? `<span class="p5f p5-grey">⚖ बराबर · दबाव साफ़ नहीं</span>` : '',
     p.m < 2 ? `<span class="p5f p5-amber blink">⏳ ${p.m}/5 मिनट बीते · candle अभी नई, पक्का नहीं</span>` : `<span class="p5f p5-sky">⏱ ${p.m}/5 मिनट बीते</span>`,
     !p.even ? `<span class="p5f" style="--c:${dcol}">${withN}/${p.parts.length} point ${p.dir} की तरफ़</span>` : ''].join('');
-  box.innerHTML = `${pairTag(S.p5c ? S.p5c.sym : S.sym)}<div class="lbl">⚡ पहला जवाब · अभी की 5 मिनट candle</div>
+  box.innerHTML = `${pairTag(S.p5c ? S.p5c.sym : S.sym)}<div class="lbl">⚡ पहला जवाब · अभी की 5 मिनट candle</div><div class="p5auto" id="p5Auto"></div>
     <div class="p5top"><div class="p5dir ${strong ? 'glow' : ''}" style="--c:${dcol}">${p.even ? 'बराबर' : p.dir}</div>
       <div class="p5conf ${strong ? 'glow' : ''}" style="--c:${strong ? 'var(--gold)' : dcol}"><b>${p.conf}%</b><span>confidence</span></div></div>
     ${readyHtml(p)}
@@ -182,9 +182,9 @@ function p5UI(p){
     ${p.parts.map(x => { const [c, ic] = P5C[x.k] || ['#aaa', '•'], sd = side(x.v), opp = !p.even && sd !== '–' && sd !== p.dir;
       return `<div class="p5pt${opp ? ' opp blink' : ''}" style="--c:${c}"><div class="p5h"><span>${ic} ${esc(x.n)}</span><b class="${sd === 'BUY' ? 'pos' : sd === 'SELL' ? 'neg' : ''}">${sd}${opp ? ' · उल्टा' : ''}</b></div>
         <div class="p5b"><i style="width:${Math.round(Math.abs(x.v) * 100)}%"></i></div><div class="p5t">${esc(x.t)} · वज़न ${Math.round(x.w * 100)}%</div></div>` }).join('')}
-    <div class="note">ये सिर्फ़ अभी का दबाव है। पुराने gold record में 5m candle के रंग के बाद आगे की चाल लगभग 50% रही${p.tab ? '' : '; इस pair की असली table नहीं, अंदाज़े का हिसाब'}। नीचे का पूरा analysis भी देखें।</div>
     <div class="acts"><button class="mt5 on" id="p5Mt5">${p5BtnTxt()}</button><div id="p5Box2">${p5SendHtml()}</div></div>`;
   $('p5Mt5').onclick = () => sendP5();
+  autoUI();
   clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
   if(!p.even && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && S.p5c && !S.p5c.sent) b.innerHTML = p5SendHtml() });
 }
@@ -356,9 +356,14 @@ function autoUI(){
   const b = $('autoBtn'), n = $('autoNote'); if(!b) return;
   b.classList.toggle('on', AU.on);
   b.textContent = AU.on ? '🤖 AUTO चालू' : '🤖 AUTO बंद';
-  if(!AU.on){ n.textContent = 'चालू करें तो screen जागती रहेगी और हर 5 मिनट candle के 2:30 पर ANALYSIS अपने आप चलेगा।'; return }
+  const inC = $('p5Auto'), cardOn = !!(inC && $('p5Box') && $('p5Box').style.display !== 'none');   /* v1.0.14 user: timer ⚡ card ke andar, upar se hata */
+  if(inC) inC.style.display = AU.on && cardOn ? '' : 'none';
+  if(!AU.on){ n.style.display = ''; n.textContent = 'चालू करें तो screen जागती रहेगी और हर 5 मिनट candle के 2:30 पर ANALYSIS अपने आप चलेगा।'; return }
   const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3, nx = now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT;
-  n.innerHTML = `${AU.lock ? '☀ Screen जागती रहेगी' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं'} · अगला auto ANALYSIS <b>${mmss(nx - now)}</b> में${S.lock && S.lock.locked ? ' · 🔒 news lock, रुका' : ''}${AU.res ? '<br>पिछला: ' + AU.res : ''}`;
+  const t = `${AU.lock ? '☀ Screen जागती रहेगी' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं'} · अगला auto ANALYSIS <b>${mmss(nx - now)}</b> में${S.lock && S.lock.locked ? ' · 🔒 news lock, रुका' : ''}`;
+  n.innerHTML = t + (AU.res ? '<br>पिछला: ' + AU.res : '');
+  n.style.display = cardOn ? 'none' : '';
+  if(inC && cardOn) inC.innerHTML = '🤖 ' + t + (AU.res ? ' · पिछला: ' + AU.res : '');
 }
 function autoTick(){
   if(!AU.on) return;
