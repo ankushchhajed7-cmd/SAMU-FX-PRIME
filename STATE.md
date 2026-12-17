@@ -1,5 +1,14 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.13 — US30 hataya, 🛢 USOIL joda + 📍 pair ka naam bada (17 Dec 2026, user)
+- User: US30 ka analysis kar raha tha par trade US OIL par le raha tha (galti). US30 broker par kam se kam 0.05 lot — "mujhe 0.05 se trade lena hi nahi" -> US30 pair list se hatao, US OIL jodo. Lot seema 0.01 waisi hi (EA v11.18 AppMaxLot + app v1.0.12 rok).
+- Pair list: 8 MKTS + **USOIL** (US30 nahi). US30 ka spec rakha taaki purana US30 record / ledger dikhe. Saved pair US30 ho to XAU/USD par.
+- USOIL sirf MT5 Data Feed se (US30 jaisa): VPS Data Feed EA ke Pairs me ",USOIL". Broker naam: USOIL / XTIUSD / WTI / USOUSD / WTIUSD / USCRUDE / CRUDE / CL / OIL (feed me jo mile). d 3, pip 0.01, spread andaza 0.04, TradingView TVC:USOIL, news USD, paper pip-value 1 lot = 1000 barrel.
+- MT5 order me pair = feed me mila broker naam (`brokerName`) — XTIUSD wale broker par bhi EA sahi symbol pakde (pehle hamesha SPECS.n jaata tha).
+- 📍 bada pair tag (gold border) ⚡ card aur final card ke upar; button "🚀 USOIL BUY → MT5"; confirm ki pehli line "📍 PAIR: USOIL — ... (MT5 par yahi pair lagega: XTIUSD)".
+- Feed help card ab US30 / USOIL dono ke liye (pair ke naam ke saath).
+- Tests 81 pass; jsdom: USOIL (feed key XTIUSD) -> analysis, dono tag, button, confirm, order pair XTIUSD; chips me US30 nahi.
+
 ## v1.0.12 — EA ka lot 0.01 se bada ho to app MT5 par bhejta hi nahi (17 Dec 2026, user)
 - User: "MT5 ka button dabaya tabhi app me 0.05 lot dikha". Jaanch: app order me lot kabhi nahi bhejta (buildOrder me lot field nahi). App jo lot dikhata hai wo EA ka heartbeat `lot` = EA ka `g_LotInput` (FixedLot ya chart dashboard LOT SIZE +/-, har chart ka apna). Yaani VPS par kisi chart ke PERSONAL FX ka lot 0.05 tha — broker min lot nahi.
 - Ab: chuna account ka EA lot 0.01 se bada -> ⛔ alert "नहीं भेजा", order Firebase me jaata hi nahi (⚡ card aur final card dono). Settings MT5 account list me lot laal + "0.01 करें".

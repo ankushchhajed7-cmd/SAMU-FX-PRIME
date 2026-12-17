@@ -51,7 +51,10 @@ async function feedLive(s){
 }
 /* v1.0.4: broker par US30 ka naam alag ho sakta hai (WS30, DJ30, USA30 …). EA ke Pairs me jo naam likha, feed me wahi key banti hai,
    isliye app in sab naamon me dhoondhta hai. */
-export const ALIAS = {US30: ['US30', 'WS30', 'DJ30', 'DJI30', 'USA30', 'DOW30', 'US30CASH', 'DJI']};
+export const ALIAS = {US30: ['US30', 'WS30', 'DJ30', 'DJI30', 'USA30', 'DOW30', 'US30CASH', 'DJI'],
+  USOIL: ['USOIL', 'XTIUSD', 'WTI', 'USOUSD', 'WTIUSD', 'USCRUDE', 'CRUDE', 'CL', 'OIL']};   /* v1.0.13 */
+/* v1.0.13: MT5 order me pair ka wahi naam bhejo jo feed (broker) me mila — XTIUSD wale broker par bhi EA sahi pair le */
+export const brokerName = sym => ALIAS[SPECS[sym].n] ? feedKey(sym) : SPECS[sym].n;
 export function feedKey(sym, L){ const n = SPECS[sym].n, al = ALIAS[n]; if(!al) return n; if(FEED.alias[n]) return FEED.alias[n];
   if(L){ const k = al.find(x => L[x]); if(k){ FEED.alias[n] = k; return k } } return n }
 /* v1.0.4: feed me ye pair hai ya nahi — saaf wajah ke saath (US30 help card ke liye) */

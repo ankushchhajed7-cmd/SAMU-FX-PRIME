@@ -42,3 +42,9 @@ test('🎯 trade लेने लायक %: samay + kitni chaal ho chuki', () 
   const r = pressure5({...pair(0.4), now, sym: 'EUR/USD'});
   assert.ok(r.ready && r.ready.pct >= 0 && r.ready.pct <= 100); assert.equal(r.el, 150e3);
 });
+
+test('v1.0.13: USOIL naam, news = USD', () => {
+  for(const n of ['USOIL', 'USOILm', 'XTIUSD', 'WTI', 'US Oil', 'crude oil']) assert.equal(fromName(n), 'USOIL', n);
+  assert.equal(fromName('XAUUSD'), 'XAU/USD'); assert.equal(fromName('US30'), 'US30');
+  assert.ok(SPECS.USOIL); assert.deepEqual(cursOf('USOIL'), ['USD']);
+});

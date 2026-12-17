@@ -1,7 +1,7 @@
 /* SAMU FX PRIME — app (UI). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
    v1.0.6 (user 17 Dec 2026): 🚀 MT5 पर भेजो chalu — sirf button + confirm par, PERSONAL FX EA (Firebase /personalfx/orders), src/mt5.js. */
-import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS} from './data.js';
-import {SPECS, fromName, pipUsd} from './symbols.js';
+import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS, brokerName} from './data.js';
+import {SPECS, fromName, pipUsd, FEED_ONLY} from './symbols.js';
 import {analyze} from './engine.js';
 import {analyzeMarket, MKTS, spOf, engName} from './agentrules.js';
 import {analyzeAll, pickOne, newTrade, feedTrade, manualClose, tradeStats, patName} from './patternrules.js';
@@ -13,7 +13,7 @@ import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 
-export const VERSION = '1.0.12';
+export const VERSION = '1.0.13';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -22,13 +22,16 @@ const IST = {timeZone: 'Asia/Kolkata'};
 const hm = t => new Date(t).toLocaleTimeString('en-IN', {...IST, hour: 'numeric', minute: '2-digit', hour12: true});
 const fx = (sym, v) => isFinite(v) ? (+v).toFixed(SPECS[sym] ? SPECS[sym].d : 5) : '—';
 const short = sym => SPECS[sym].n;
+/* v1.0.13 (user 17 Dec: US30 ka analysis, trade USOIL par - galti): kaun sa pair, bada aur saaf */
+const pairTag = sym => `<div class="ptag">📍 <b>${esc(SPECS[sym].n)}</b><span>${esc(SPECS[sym].title)}</span></div>`;
 const closed = (b, tf, now) => (b || []).filter(x => x.t + TFMS[tf] <= now);
 function toast(m){ const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2800) }
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
 
 const TVI = {'5min': '5', '15min': '15', '1h': '60'};
-const UI_PAIRS = [...MKTS, 'US30'];                 /* v1.0.3: US30 (sirf MT5 feed se) */
-const spread = sym => sym === 'US30' ? 2 : spOf(sym);
+const UI_PAIRS = [...MKTS, 'USOIL'];   /* v1.0.13 (user 17 Dec): US30 hataya (broker min lot 0.05, user ko 0.05 nahi chahiye), USOIL joda. US30 ka purana record waisa hi */
+const SPR = {US30: 2, USOIL: 0.04};                 /* v1.0.3: US30 (sirf MT5 feed se) */
+const spread = sym => SPR[sym] != null ? SPR[sym] : spOf(sym);
 const S = {sym: LS.get('sym', 'XAU/USD'), tf: LS.get('tf', '15min'), busy: false, res: null, bars: null, live: 0,
   news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', alert: false}, LS.get('cfg', {})), ledger: LS.get('ledger', []), mt5: {accts: [], pick: LS.get('mt5pick', []), at: 0},
   trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null};
@@ -49,7 +52,7 @@ function clearRes(){ S.res = null; S.bars = null; clearInterval(S.timer); $('pip
 
 /* ---------- 📈 TradingView live chart (user: "yahan TradingView ka auto chart, setting karke ANALYSIS dabaunga") — sirf dekhne ke liye ---------- */
 const TV30 = {OANDA: 'OANDA:US30USD', FOREXCOM: 'FOREXCOM:DJI', PEPPERSTONE: 'PEPPERSTONE:US30'};
-const tvSym = sym => sym === 'US30' ? TV30[S.cfg.tvSrc || 'OANDA'] || 'OANDA:US30USD' : (S.cfg.tvSrc || 'OANDA') + ':' + SPECS[sym].n;
+const tvSym = sym => sym === 'US30' ? TV30[S.cfg.tvSrc || 'OANDA'] || 'OANDA:US30USD' : sym === 'USOIL' ? 'TVC:USOIL' : (S.cfg.tvSrc || 'OANDA') + ':' + SPECS[sym].n;
 function mountTV(force){
   const key = S.sym + '|' + S.tf + '|' + S.cfg.tvSrc; if(!force && S.tvKey === key) return; S.tvKey = key;
   const box = $('tvBox');
@@ -128,7 +131,7 @@ async function scalpTab(){ if(SCALP) return SCALP; try{ const r = await fetch('d
 /* US30: TwelveData free me nahi — sirf MT5 feed. v1.0.4: error par wajah dhoondh ke saaf kadam (help card) */
 async function ser(s, sym, tf, n, crit){
   try{ return await series(s, sym, tf, n, crit) }
-  catch(e){ if(sym === 'US30'){ const d = await feedDiag(s, sym).catch(() => ({why: 'net'})); throw Object.assign(new Error(US30_MSG[d.why] || US30_MSG.missing), {help: feedHelp(d), short: US30_SHORT[d.why] || US30_SHORT.missing}) } throw e }
+  catch(e){ if(FEED_ONLY.includes(sym)){ const d = await feedDiag(s, sym).catch(() => ({why: 'net'})), n = SPECS[sym].n; d.sym = sym; throw Object.assign(new Error((US30_MSG[d.why] || US30_MSG.missing).replace(/US30/g, n)), {help: feedHelp(d), short: (US30_SHORT[d.why] || US30_SHORT.missing).replace(/US30/g, n)}) } throw e }
 }
 const US30_MSG = {
   missing: 'US30 अभी MT5 feed में नहीं है। VPS पर Data Feed EA में US30 जोड़ना है (नीचे कदम)।',
@@ -138,21 +141,25 @@ const US30_MSG = {
   net: 'Firebase तक नहीं पहुँचे। Internet देखकर फिर ANALYSIS दबाएँ।',
   ok: 'US30 feed में है, पर पूरी candles नहीं आईं। 1-2 मिनट बाद फिर दबाएँ।'};
 const US30_SHORT = {missing: 'feed में US30 नहीं', auth: 'Firebase Auth key चाहिए', eaoff: 'Data Feed EA बंद', nourl: 'Firebase URL नहीं', net: 'internet / Firebase नहीं मिला', ok: 'candles कम'};
-const PAIRS_LINE = 'EURUSD,GBPUSD,USDJPY,USDCHF,USDCAD,AUDUSD,NZDUSD,EURJPY,EURGBP,EURCHF,EURCAD,EURAUD,EURNZD,GBPJPY,GBPCHF,GBPCAD,GBPAUD,GBPNZD,AUDJPY,AUDCHF,AUDCAD,AUDNZD,NZDJPY,NZDCHF,NZDCAD,CADCHF,CADJPY,CHFJPY,XAUUSD,BTCUSD,US30';
+const PAIRS_LINE = 'EURUSD,GBPUSD,USDJPY,USDCHF,USDCAD,AUDUSD,NZDUSD,EURJPY,EURGBP,EURCHF,EURCAD,EURAUD,EURNZD,GBPJPY,GBPCHF,GBPCAD,GBPAUD,GBPNZD,AUDJPY,AUDCHF,AUDCAD,AUDNZD,NZDJPY,NZDCHF,NZDCAD,CADCHF,CADJPY,CHFJPY,XAUUSD,BTCUSD,US30,USOIL';
+/* v1.0.13: US30 aur USOIL dono ke liye (sirf MT5 feed wale pair) */
+const FEED_TXT = {US30: {kind: 'Indices', what: 'Dow Jones / Wall Street 30', eg: '<b>WS30</b>, <b>DJ30</b> या <b>USA30</b>', pre: 'US30m, US30.cash, US30Cash'},
+  USOIL: {kind: 'Energies / Commodities', what: 'US Oil / WTI Crude', eg: '<b>XTIUSD</b>, <b>WTI</b> या <b>USOUSD</b>', pre: 'USOILm, USOIL.cash'}};
 function feedHelp(d){
+  const sym = d.sym || 'US30', n = SPECS[sym].n, T = FEED_TXT[sym] || FEED_TXT.US30;
   const authSteps = `<ol class="help"><li>App में नीचे <b>☰ और</b> → <b>Keys</b> खोलें।</li><li><b>Firebase Auth</b> वाले ख़ाने में वही secret डालें जो VPS पर Data Feed EA के <b>FirebaseAuth</b> input में है (या पुराने app का keys code paste करें)।</li><li><b>Save</b> दबाएँ, ऊपर Keys list में <b>Firebase Auth ✓</b> दिखे, फिर ANALYSIS।</li><li>APK वाले app में ये अलग से एक बार डालना है।</li></ol>`;
   if(d.why === 'auth' || d.why === 'nourl') return `<b>Firebase Auth key डालें</b>${authSteps}`;
   if(d.why === 'net' || d.why === 'ok') return '';
   const eaSteps = `<ol class="help">
     <li>VPS पर MT5 खोलें। जिस chart पर <b>SamuSignal Data Feed</b> EA लगा है, उस पर <b>F7</b> दबाएँ (या chart के ऊपर EA के नाम पर double-click) → <b>Inputs</b>।</li>
-    <li><b>Pairs</b> वाली line पर double-click करें और आख़िर में <b>,US30</b> जोड़ें (comma के साथ, बीच में space नहीं)। पूरी line नीचे दी है, चाहें तो उसे ही paste कर दें।</li>
-    <li><b>SymbolSuffix</b> ख़ाली रहने दें। EA ख़ुद broker का नाम ढूँढ लेता है: US30m, US30.cash, US30Cash जैसे जो भी <b>US30</b> से शुरू हो।</li>
-    <li><b>OK</b> दबाएँ। फिर नीचे <b>Toolbox → Experts</b> tab में EA की line देखें: वहाँ <b>NAHI MILE: US30</b> लिखा हो तो broker पर इसका नाम अलग है।</li>
-    <li>नाम अलग हो तो: <b>Ctrl+U</b> (Symbols) में Indices खोलकर Dow Jones / Wall Street 30 का असली नाम देखें, जैसे <b>WS30</b>, <b>DJ30</b> या <b>USA30</b>। Pairs में US30 की जगह वही नाम लिखें। App इन नामों को भी पहचान लेता है: ${ALIAS.US30.join(', ')}।</li>
+    <li><b>Pairs</b> वाली line पर double-click करें और आख़िर में <b>,${n}</b> जोड़ें (comma के साथ, बीच में space नहीं)। पूरी line नीचे दी है, चाहें तो उसे ही paste कर दें।</li>
+    <li><b>SymbolSuffix</b> ख़ाली रहने दें। EA ख़ुद broker का नाम ढूँढ लेता है: ${T.pre} जैसे जो भी <b>${n}</b> से शुरू हो।</li>
+    <li><b>OK</b> दबाएँ। फिर नीचे <b>Toolbox → Experts</b> tab में EA की line देखें: वहाँ <b>NAHI MILE: ${n}</b> लिखा हो तो broker पर इसका नाम अलग है।</li>
+    <li>नाम अलग हो तो: <b>Ctrl+U</b> (Symbols) में ${T.kind} खोलकर ${T.what} का असली नाम देखें, जैसे ${T.eg}। Pairs में ${n} की जगह वही नाम लिखें। App इन नामों को भी पहचान लेता है: ${(ALIAS[n] || [n]).join(', ')}।</li>
     <li>1-2 मिनट रुककर यहाँ फिर <b>ANALYSIS</b> दबाएँ।</li></ol>
     <div class="lbl">Pairs में डालने वाली पूरी line</div><div class="code" id="pairsLine">${PAIRS_LINE}</div><button class="chip" id="copyPairs" style="margin-top:6px">📋 line copy करें</button>`;
-  if(d.why === 'eaoff') return `<b>Data Feed EA चालू करें</b><ol class="help"><li>VPS पर MT5 खुला हो और ऊपर <b>Algo Trading</b> बटन हरा हो।</li><li>Data Feed EA वाले chart के कोने में EA का नाम और चालू निशान दिखे।</li><li>फिर नीचे वाले कदम से US30 भी जोड़ दें।</li></ol><b>US30 जोड़ें</b>${eaSteps}`;
-  return `<b>VPS पर US30 कैसे जोड़ें</b>${eaSteps}${d.have && d.have.length ? `<div class="note">अभी feed में ये ${d.have.length} नाम आ रहे हैं: ${esc(d.have.slice(0, 40).join(', '))}</div>` : ''}`;
+  if(d.why === 'eaoff') return `<b>Data Feed EA चालू करें</b><ol class="help"><li>VPS पर MT5 खुला हो और ऊपर <b>Algo Trading</b> बटन हरा हो।</li><li>Data Feed EA वाले chart के कोने में EA का नाम और चालू निशान दिखे।</li><li>फिर नीचे वाले कदम से ${n} भी जोड़ दें।</li></ol><b>${n} जोड़ें</b>${eaSteps}`;
+  return `<b>VPS पर ${n} कैसे जोड़ें</b>${eaSteps}${d.have && d.have.length ? `<div class="note">अभी feed में ये ${d.have.length} नाम आ रहे हैं: ${esc(d.have.slice(0, 40).join(', '))}</div>` : ''}`;
 }
 /* v1.0.7 (user 17 Dec 2026): ⚡ 5m card — har point alag rang, zaroori baatein badi aur halki chamak (75%+, ulta point, minute 1) */
 const P5C = {cur: ['#e9c46a', '🕯'], m1: ['#4cc9f0', '⏱'], l3: ['#b388ff', '📊'], ema: ['#2ec4b6', '〰']};
@@ -166,7 +173,7 @@ function p5UI(p){
     p.even ? `<span class="p5f p5-grey">⚖ बराबर · दबाव साफ़ नहीं</span>` : '',
     p.m < 2 ? `<span class="p5f p5-amber blink">⏳ ${p.m}/5 मिनट बीते · candle अभी नई, पक्का नहीं</span>` : `<span class="p5f p5-sky">⏱ ${p.m}/5 मिनट बीते</span>`,
     !p.even ? `<span class="p5f" style="--c:${dcol}">${withN}/${p.parts.length} point ${p.dir} की तरफ़</span>` : ''].join('');
-  box.innerHTML = `<div class="lbl">⚡ पहला जवाब · अभी की 5 मिनट candle</div>
+  box.innerHTML = `${pairTag(S.p5c ? S.p5c.sym : S.sym)}<div class="lbl">⚡ पहला जवाब · अभी की 5 मिनट candle</div>
     <div class="p5top"><div class="p5dir ${strong ? 'glow' : ''}" style="--c:${dcol}">${p.even ? 'बराबर' : p.dir}</div>
       <div class="p5conf ${strong ? 'glow' : ''}" style="--c:${strong ? 'var(--gold)' : dcol}"><b>${p.conf}%</b><span>confidence</span></div></div>
     ${readyHtml(p)}
@@ -190,9 +197,9 @@ function readyHtml(p){
 }
 const p5Live = () => { const c = S.p5c; return c && Date.now() < c.p.t0 + 300e3 };
 function p5BtnTxt(){ const c = S.p5c; if(!c) return '';
-  if(c.sent) return '🚀 MT5 पर भेजा ✓';
+  if(c.sent) return `🚀 ${SPECS[c.sym].n} MT5 पर भेजा ✓`;
   if(c.p.even) return '⚖ दबाव बराबर — MT5 नहीं';
-  return p5Live() ? `🚀 MT5 पर ${c.p.dir} (MARKET) · PERSONAL FX` : '⏱ candle बदल गई — फिर ANALYSIS';
+  return p5Live() ? `🚀 ${SPECS[c.sym].n} ${c.p.dir} (MARKET) → MT5 · PERSONAL FX` : '⏱ candle बदल गई — फिर ANALYSIS';
 }
 function p5Tick(){
   const c = S.p5c, el = $('p5Left'), b = $('p5Mt5'); if(!c || !el){ clearInterval(S.p5timer); return }
@@ -222,7 +229,7 @@ async function sendP5(){
   const sg = p.dir === 'BUY' ? 1 : -1, a = p.atr || Math.abs(px) * 0.0005;
   const fin = {dir: p.dir, type: 'MARKET', entry: px, sl: px - sg * a, tp1: px + sg * a, q: p.conf >= 75 ? 'ok' : 'weak'};
   const r = p.ready || {pct: 0, why: ''};
-  const msg = `🚀 ⚡ 5m दबाव से PERSONAL FX को trade\n\n${sp.n} ${p.dir} MARKET\nअभी का भाव ${fx(sym, px)}\nconfidence ${p.conf}% · 🎯 trade लेने लायक ${r.pct}% (${r.why})` +
+  const msg = `🚀 ⚡ 5m दबाव से PERSONAL FX को trade\n\n📍 PAIR: ${sp.n} — ${sp.title}\n(MT5 पर यही pair लगेगा: ${brokerName(sym)})\n\n${sp.n} ${p.dir} MARKET\nअभी का भाव ${fx(sym, px)}\nconfidence ${p.conf}% · 🎯 trade लेने लायक ${r.pct}% (${r.why})` +
     (r.pct < 70 ? '\n⚠ अभी समय सही नहीं दिख रहा' : '') +
     '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') + (lotNote(chosen) ? '\n' + lotNote(chosen) : '') +
     (real ? '\n\n🔴🔴 REAL ACCOUNT — असली पैसा! पक्का?' : '') +
@@ -231,7 +238,7 @@ async function sendP5(){
   const sent = [];
   try{
     for(const ac of (chosen.length ? chosen : [null])){
-      const key = orderKey(now + sent.length), o = buildOrder({fin, name: sp.n, d: sp.d, px, now, acct: ac, n: sent.length, src: 'SAMU FX PRIME ⚡5m'});
+      const key = orderKey(now + sent.length), o = buildOrder({fin, name: brokerName(sym), d: sp.d, px, now, acct: ac, n: sent.length, src: 'SAMU FX PRIME ⚡5m'});
       o.body.conf = p.conf; o.body.ready = r.pct;
       await putOrder(s, key, o.body);
       sent.push({key, acct: ac ? acctName(ac) : ''});
@@ -382,7 +389,7 @@ function verdict(){
   const voteRow = v => `<div class="vote"><span>${esc(v.n)}</span><div class="bar"><i style="width:${Math.min(100, v.w / 2 * 100)}%;background:${v.dir === d ? (d === 'SELL' ? '#ff5d5d' : '#3ddc84') : '#777'}"></i></div><span>${v.dir}</span></div>`;
   const engRows = ag && !ag.err ? ag.eng.map(e => `<div class="vote"><span>${esc(engName(e.k))}</span><div class="bar"><i style="width:${e.acc || 4}%;background:${e.v === 0 ? '#555' : (e.v > 0) === (d === 'BUY') ? 'var(--gold)' : '#777'}"></i></div><span>${e.v > 0 ? 'BUY' : e.v < 0 ? 'SELL' : 'चुप'}</span></div><div class="note" style="margin:-2px 0 4px 118px">${e.acc !== null ? e.acc + '% सही' : 'कम data'} · वज़न ${e.w}${e.w === 0 ? ' (वोट बंद)' : ''}</div>`).join('') : '';
   const L5 = ledgerStats(S.ledger), lg = R.log || {};
-  $('res').innerHTML = `<div class="card final">
+  $('res').innerHTML = `<div class="card final">${pairTag(sym)}
     <div class="fh"><div><div class="lbl">फ़ाइनल फ़ैसला · ${short(sym)} ${TFS.find(x => x[0] === tf)[1]}${R.shot ? ' · 📸 screenshot के साथ' : ''}</div><div class="dir ${d}">${d} ${fin.type}</div><span class="ot">${fin.type === 'LIMIT' ? 'भाव लौटे तो भरेगा' : fin.type === 'STOP' ? 'भाव टूटे तो भरेगा' : 'अभी के भाव पर'}</span></div>
     <span class="badge ${fin.q === 'ok' ? 'b-ok' : 'b-wk'}">${fin.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'}</span></div>
     <div class="lv"><div><span class="lbl">Entry</span><b style="color:var(--gold)">${fx(sym, fin.entry)}</b></div><div><span class="lbl">SL</span><b class="neg">${fx(sym, fin.sl)}</b></div><div><span class="lbl">TP1 (1R)</span><b class="pos">${fx(sym, fin.tp1)}</b></div><div><span class="lbl">TP2 (2R)</span><b class="pos">${fx(sym, fin.tp2)}</b></div></div>
@@ -393,7 +400,7 @@ function verdict(){
     <ul class="chk">${fin.checks.map(c => `<li class="${c.ok ? '' : 'x'}">${esc(c.t)}</li>`).join('')}</ul>
     <div class="rec">📊 असली record: 10 engine नियम ${ag && !ag.err ? `${ag.rec.n} trade · ${ag.rec.pct}% · ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R` : '—'}${pt && pt.best && pt.best.rec ? ` · Pattern ${pt.best.rec.n} trade · ${pt.best.rec.pct}% · ${pt.best.rec.R >= 0 ? '+' : ''}${pt.best.rec.R}R` : ''}<br>📜 SAMU FX PRIME का सच्चा record: ${L5.n} बंद${L5.n ? ` · ${L5.pct}% जीत · औसत ${L5.avg >= 0 ? '+' : ''}${L5.avg}R (TP1) · सबसे बड़ी गिरावट ${L5.dd}R` : ''}${L5.n < 25 ? ' (25 से कम, अभी भरोसा मत करें)' : ''}<br>${lg.entry ? `✓ ये फ़ैसला record में दर्ज (#${S.ledger.length})${lg.why ? ` · <span class="neg">⚠ ${esc(lg.why)}</span>` : ''}` : `○ record में नहीं जोड़ा: ${esc(lg.why || '—')}`}</div>
     <details><summary>क्यों? ${fin.agree}/${fin.of} राय साथ</summary>${fin.votes.map(voteRow).join('')}${engRows ? '<div class="lbl" style="margin-top:8px">10 engine</div>' + engRows : ''}</details>
-    <div class="acts"><button class="mt5 on" id="mt5Btn">${R.sent ? '🚀 MT5 पर भेजा ✓' : '🚀 MT5 पर भेजो · PERSONAL FX'}</button><div id="mt5Box">${mt5Html()}</div><button class="took" id="tookBtn">✋ मैंने ट्रेड लिया</button>
+    <div class="acts"><button class="mt5 on" id="mt5Btn">${R.sent ? `🚀 ${short(sym)} MT5 पर भेजा ✓` : `🚀 ${short(sym)} ${d} → MT5 · PERSONAL FX`}</button><div id="mt5Box">${mt5Html()}</div><button class="took" id="tookBtn">✋ मैंने ट्रेड लिया</button>
     <button class="ppr" id="pprBtn">${R.paper ? '📝 Paper में जुड़ गया ✓' : '📝 Paper में डालो'}</button></div></div>`;
   chartRO.disconnect(); chartRO.observe($('svg')); draw();
   const tick = () => { const el = $('tm'); if(!el) return; const left = fin.expiresAt - Date.now(); el.textContent = left > 0 ? `⏱ ये फ़ैसला ${mmss(left)} तक मान्य (${hm(fin.expiresAt)})` : '⏱ समय खत्म — फिर ANALYSIS दबाएँ' };
@@ -434,8 +441,8 @@ async function sendMt5(){
   const bigLot = chosen.filter(a => a.lot != null && +a.lot > 0.01 + 1e-9);
   if(bigLot.length){ alert(`⛔ नहीं भेजा: PERSONAL FX का lot ${bigLot.map(a => acctName(a) + ' = ' + (+a.lot).toFixed(2)).join(', ')} है, 0.01 नहीं।\n\nMT5 में EA के dashboard पर LOT SIZE 0.01 करें (हर chart पर जहाँ PERSONAL FX लगा है) और inputs में FixedLot = 0.01 रखें। 1 मिनट बाद app में फिर देखें।`); return }
   let px = S.live || fin.entry; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0) px = q.p }catch(e){}
-  const pre = buildOrder({fin, name: sp.n, d: sp.d, px, now});
-  const msg = `🚀 PERSONAL FX को trade\n\n${sp.n} ${fin.dir} ${pre.type}${pre.type === 'MARKET' ? '' : ' @ ' + fx(sym, fin.entry)}\nअभी का भाव ${fx(sym, px)} · ${fin.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'}` +
+  const pre = buildOrder({fin, name: brokerName(sym), d: sp.d, px, now});
+  const msg = `🚀 PERSONAL FX को trade\n\n📍 PAIR: ${sp.n} — ${sp.title}\n(MT5 पर यही pair लगेगा: ${brokerName(sym)})\n\n${sp.n} ${fin.dir} ${pre.type}${pre.type === 'MARKET' ? '' : ' @ ' + fx(sym, fin.entry)}\nअभी का भाव ${fx(sym, px)} · ${fin.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'}` +
     (pre.type !== fin.type ? `\n⚠ ${fin.type} का भाव अब ग़लत तरफ़ या बहुत पास है, इसलिए MARKET जाएगा` : '') +
     '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') + (lotNote(chosen) ? '\n' + lotNote(chosen) : '') +
     (real ? '\n\n🔴🔴 REAL ACCOUNT — असली पैसा! पक्का?' : '') +
@@ -444,7 +451,7 @@ async function sendMt5(){
   const sent = [], logId = R.log && R.log.entry ? R.log.entry.id : (S.ledger.length ? S.ledger[S.ledger.length - 1].id : 0);
   try{
     for(const a of (chosen.length ? chosen : [null])){
-      const key = orderKey(now + sent.length), o = buildOrder({fin, name: sp.n, d: sp.d, px, now, acct: a, n: sent.length, logId});
+      const key = orderKey(now + sent.length), o = buildOrder({fin, name: brokerName(sym), d: sp.d, px, now, acct: a, n: sent.length, logId});
       await putOrder(s, key, o.body);
       sent.push({key, acct: a ? acctName(a) : ''});
     }
