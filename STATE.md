@@ -1,5 +1,16 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.9 — 🤖 AUTO चालू / बंद: screen jaagti rahe + har candle 2:30 par apne aap ANALYSIS (17 Dec 2026, user)
+- User: "AUTO ON ka button — jab tak on hai screen band nahi hogi, aur auto analysis chale" · "auto analysis tabhi jab screen-on wala option on" · "app band karne ke baad AUTO apne aap off; jab main on karun tabhi chale".
+- ANALYSIS ke neeche ek button "🤖 AUTO बंद / चालू" (chalu = silver mirror + chamak). **Kabhi yaad nahi rehta** (localStorage me nahi): app khulte hi BAND; app band / pagehide = BAND + Screen Wake Lock chhoda.
+- Chalu par: Screen Wake Lock (`navigator.wakeLock`); app peeche jaake wapas saamne aaye to dobara. Browser me na ho to note me "⚠ screen-on नहीं".
+- Har 5m candle ke **2:30** par (UTC 5-min seema se) ek baar apne aap `run(null, true)`; 4:45 ke baad us candle me nahi. Chalu karte waqt candle 2:30 se aage ho to agli candle se. Busy ho to us candle ko chhodta.
+- AUTO run me AI jaj (Gemini) nahi chalta (quota bachat). Baaki sab same (record, paper setting, 9 kadam).
+- ⚡ 75%+ (barabar nahi) = notify (awaaz + vibrate + notification agar ijazat) + ⚡ card tak scroll + card chamak; kam = note me chupchaap "छोड़ें". News lock = "🔒 नहीं चला".
+- Note: "अगला auto ANALYSIS m:ss में" + "पिछला: समय · disha % · 🎯 % · मज़बूत / छोड़ें".
+- **MT5 par AUTO kabhi nahi bhejta** — 🚀 button + confirm user khud.
+- Seema: sirf jab app khula aur saamne ho. Tests 78 pass; jsdom: chalu → wakeLock → 2:30 par run → alert, usi candle me dobara nahi, 0 order, band → lock release.
+
 ## v1.0.8 — ⚡ card ke neeche 🚀 MT5 + 🎯 "trade लेने लायक %" (17 Dec 2026, user)
 - User (⚡ card ka screenshot, BUY 78%, 4/5 min, open se 3.9 ATR): "is chart ke neeche hi MT5 ka button, turant trade le sakun" + "MT5 trade ka ek alag % — abhi 100% le sakte ho / 90% / 80%, samay ke hisaab se match".
 - **🎯 trade लेने लायक %** (`readiness` in pressure.js, tests): confidence se alag, chhota silver dabba (confidence ke neeche).

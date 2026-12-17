@@ -13,7 +13,7 @@ import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST} from './mt5.js';
 
-export const VERSION = '1.0.8';
+export const VERSION = '1.0.9';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -251,7 +251,7 @@ async function sendP5(){
 }
 async function patStats(){ if(STATS) return STATS; try{ const r = await fetch('data/pattern-stats.json', {cache: 'no-cache'}); STATS = r.ok ? await r.json() : {rec: {}} }catch(e){ STATS = {rec: {}} } return STATS }
 
-async function run(shot){
+async function run(shot, auto){
   if(S.busy) return;
   await refreshNews(false);
   if(S.lock && S.lock.locked){ toast('🔒 News का समय — ANALYSIS बंद'); return }
@@ -274,7 +274,7 @@ async function run(shot){
     /* 2 ⚡ 5 min dabaav (user: pehla diagnosis) */
     step(1, 'run', 'अभी की 5m candle देख रहे हैं…');
     let p5 = null;
-    try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); S.p5c = {p: p5, sym, at: now, sent: null}; p5UI(p5); step(1, 'done', `${p5.even ? 'बराबर' : p5.dir} · confidence ${p5.conf}%`) }
+    try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); S.p5c = {p: p5, sym, at: now, sent: null}; p5UI(p5); step(1, 'done', `${p5.even ? 'बराबर' : p5.dir} · confidence ${p5.conf}%`); if(auto) autoAlert(p5, sym) }
     catch(e){ step(1, 'bad', '5m दबाव नहीं निकला: ' + e.message) }
     /* 3 haalat — Fib engine */
     step(2, 'run', '…');
@@ -304,7 +304,8 @@ async function run(shot){
     if(S.cfg.auto) addTrade('paper', fin, sym, tf);
     draw(); verdict();
     /* 8 AI jaj */
-    if(S.cfg.ai && s.gKey){
+    if(auto) step(8, 'bad', '🤖 AUTO में AI जज छोड़ा (Gemini की बचत)');
+    else if(S.cfg.ai && s.gKey){
       step(8, 'run', 'Gemini से पूछ रहे हैं…');
       try{ const j = await aiJudge(s, sym, fin, b15, ctxLine(fin, eng, ag, pt)); S.res.ai = j; step(8, j.agree ? 'done' : 'bad', `${j.agree ? 'सहमत' : 'असहमत'} · ${j.conf}%`) }
       catch(e){ S.res.ai = {err: e.message}; step(8, 'bad', 'AI नहीं मिला: ' + String(e.message).slice(0, 80)) }
@@ -324,6 +325,52 @@ async function run(shot){
   }finally{ S.busy = false; lockUI() }
 }
 $('goBtn').onclick = () => run(null);
+
+/* ---------- 🤖 AUTO ON (v1.0.9, user 17 Dec 2026) ----------
+   Ek hi button: chalu = screen jaagti rahe (Screen Wake Lock) + har 5m candle ke 2:30 par apne aap ANALYSIS.
+   75%+ = awaaz + vibrate + notification + card chamak; kam = chupchaap "छोड़ें". News lock me ruka. MT5 par KHUD kabhi nahi bhejta.
+   Sirf tab tak jab app khula aur saamne ho. AUTO me AI jaj (Gemini) nahi chalta. */
+const AUTO_AT = 150e3;
+const AU = {on: false, lock: null, last: 0, res: ''};
+async function wake(){
+  try{ if(AU.on && navigator.wakeLock && document.visibilityState === 'visible' && !AU.lock){ AU.lock = await navigator.wakeLock.request('screen'); AU.lock.addEventListener('release', () => { AU.lock = null; autoUI() }) } }catch(e){ AU.lock = null }
+  autoUI();
+}
+function autoSet(on){
+  AU.on = on;
+  if(on){ AU.last = Math.floor(Date.now() / 300e3) * 300e3 - (Date.now() % 300e3 >= AUTO_AT ? 0 : 300e3); wake(); toast('🤖 AUTO चालू — हर candle के 2:30 पर ANALYSIS') }
+  else{ try{ if(AU.lock) AU.lock.release() }catch(e){} AU.lock = null; toast('🤖 AUTO बंद') }
+  autoUI();
+}
+function autoUI(){
+  const b = $('autoBtn'), n = $('autoNote'); if(!b) return;
+  b.classList.toggle('on', AU.on);
+  b.textContent = AU.on ? '🤖 AUTO चालू' : '🤖 AUTO बंद';
+  if(!AU.on){ n.textContent = 'चालू करें तो screen जागती रहेगी और हर 5 मिनट candle के 2:30 पर ANALYSIS अपने आप चलेगा।'; return }
+  const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3, nx = now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT;
+  n.innerHTML = `${AU.lock ? '☀ Screen जागती रहेगी' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं'} · अगला auto ANALYSIS <b>${mmss(nx - now)}</b> में${S.lock && S.lock.locked ? ' · 🔒 news lock, रुका' : ''}${AU.res ? '<br>पिछला: ' + AU.res : ''}`;
+}
+function autoTick(){
+  if(!AU.on) return;
+  const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3;
+  if(now - t0 >= AUTO_AT && now - t0 < 285e3 && AU.last < t0 && !S.busy){
+    AU.last = t0;
+    if(S.lock && S.lock.locked) AU.res = `${hm(now)} · 🔒 news lock, नहीं चला`;
+    else{ AU.res = `${hm(now)} · चल रहा है…`; run(null, true) }
+  }
+  autoUI();
+}
+function autoAlert(p, sym){
+  const strong = !p.even && p.conf >= 75, r = p.ready || {pct: 0};
+  AU.res = `${hm(Date.now())} · ${p.even ? 'बराबर' : p.dir} ${p.conf}% · 🎯 ${r.pct}% · ${strong ? '🔔 मज़बूत, trade देखें' : 'छोड़ें'}`;
+  if(strong){ notify({title: `🤖 ${short(sym)} ${p.dir} ${p.conf}% · 🎯 ${r.pct}%`, body: '⚡ 5m दबाव मज़बूत। App खोलकर देखें, MT5 पर भेजना आपके बटन से।', tag: 'sfp-auto'}, toast); const bx = $('p5Box'); if(bx) bx.scrollIntoView({behavior: 'smooth', block: 'start'}) }
+  autoUI();
+}
+$('autoBtn').onclick = () => autoSet(!AU.on);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') wake() });
+/* user: AUTO kabhi yaad nahi rehta — app khulte hi BAND; app band (pagehide) = BAND + screen-lock chhodo */
+addEventListener('pagehide', () => { if(AU.on) autoSet(false) });
+setInterval(autoTick, 1000);
 
 /* ---------- final card ---------- */
 function verdict(){
@@ -596,5 +643,5 @@ $('refBtn').onclick = async () => {
 
 /* ---------- start ---------- */
 $('ver').textContent = 'v' + VERSION;
-chips(); mountTV(); lockUI(); refreshNews(true); peek(); updateTrades();
+chips(); mountTV(); lockUI(); refreshNews(true); peek(); updateTrades(); autoUI();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
