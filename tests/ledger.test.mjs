@@ -89,3 +89,18 @@ test('v1.0.19: order flow record me + CSV + साथ/उल्टा', () => {
   L[0].r1 = 1; const st = ledgerStats(L); assert.equal(st.byOF[0].k, 'साथ');
   assert.equal(verify(L).ok, true);
 });
+
+test('v1.0.20: record me andaaza + asli (Binance) alag', () => {
+  const L = [], of = {side: 'BUY', buy: 68, src: 'binance', est: 'SELL', estBuy: 35, real: 'BUY', realBuy: 68};
+  const f = {dir: 'BUY', type: 'MARKET', entry: 100, sl: 99, tp1: 101, tp2: 102, q: 'ok', p5: {dir: 'BUY', conf: 80, even: false, of}};
+  const e = addEntry(L, {fin: f, sym: 'XAU/USD', name: 'XAUUSD', d: 2, tf: '15min', now: 2e12, id: 2e12}).entry;
+  assert.equal(e.ofs, 'binance'); assert.equal(e.ofe, 'SELL'); assert.equal(e.ofeb, 35); assert.equal(e.ofr, 'BUY'); assert.equal(e.ofrb, 68);
+  e.r1 = 1; const st = ledgerStats(L);
+  assert.equal(st.byOF[0].k, 'उल्टा'); assert.equal(st.byOFR[0].k, 'साथ');
+  const csv = toCSV(L); assert.ok(csv.includes('OF असली (Binance)')); assert.ok(csv.includes('BUY (खरीदार 68%)')); assert.ok(csv.includes('SELL (खरीदार 35%)'));
+  // Binance na mila: ofr khaali, andaaza wahi
+  const L2 = [], f2 = {...f, p5: {dir: 'BUY', conf: 80, even: false, of: {side: 'BUY', buy: 66, src: 'est', est: 'BUY', estBuy: 66, real: '', realBuy: null}}};
+  const e2 = addEntry(L2, {fin: f2, sym: 'XAU/USD', name: 'XAUUSD', d: 2, tf: '15min', now: 2e12, id: 2e12}).entry;
+  assert.equal(e2.ofs, 'est'); assert.equal(e2.ofr, ''); assert.equal(e2.ofe, 'BUY');
+  assert.equal(verify(L).ok, true);
+});

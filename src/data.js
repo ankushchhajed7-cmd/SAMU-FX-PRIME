@@ -103,6 +103,23 @@ export async function feedAllBars(s, tf){
   return out;
 }
 
+/* ---------------- v1.0.20: Binance asli taker data (public, bina key / account) ---------------- */
+/* pichhli 8 one-min kline; 4 sec me na aaye ya rok lage (desh / browser) to error -> app chupchaap andaaze par */
+const BN = {c: {}};
+export async function binanceKlines(bsym, timeout = 4000){
+  const c = BN.c[bsym]; if(c && Date.now() - c.t < 5000) return c.rows;
+  const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), timeout) : null;
+  try{
+    const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(bsym)}&interval=1m&limit=8`, {cache: 'no-store', ...(ac ? {signal: ac.signal} : {})});
+    if(!r.ok) throw new Error('Binance HTTP ' + r.status);
+    const rows = await r.json();
+    if(!Array.isArray(rows) || !rows.length) throw new Error('Binance data खाली');
+    BN.c[bsym] = {t: Date.now(), rows};
+    return rows;
+  }catch(e){ throw new Error(e && e.name === 'AbortError' ? 'Binance 4 sec में नहीं आया' : (e && e.message) || 'Binance नहीं मिला') }
+  finally{ if(tm) clearTimeout(tm) }
+}
+
 /* ---------------- TwelveData ---------------- */
 const TD = {cache: {}, q: {}};   /* v1.8.2: q = har pair ka alag cache {sym: {t, d}} */
 /* v1.8.3: TwelveData free = 8 credit / minute. Ab ek minute me 7 se zyada nahi (apna hisaab).

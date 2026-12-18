@@ -1,6 +1,6 @@
 /* SAMU FX PRIME — app (UI). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
    v1.0.6 (user 17 Dec 2026): 🚀 MT5 पर भेजो chalu — sirf button + confirm par, PERSONAL FX EA (Firebase /personalfx/orders), src/mt5.js. */
-import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS, brokerName} from './data.js';
+import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS, brokerName, binanceKlines} from './data.js';
 import {SPECS, fromName, pipUsd, FEED_ONLY} from './symbols.js';
 import {analyze} from './engine.js';
 import {analyzeMarket, MKTS, spOf, engName} from './agentrules.js';
@@ -8,12 +8,12 @@ import {analyzeAll, pickOne, newTrade, feedTrade, manualClose, tradeStats, patNa
 import {aiShot, aiJudge} from './ai.js';
 import {loadNews, newsLock} from './news.js';
 import {decideFinal, ctxLine} from './pipeline.js';
-import {pressure5, ofLine} from './pressure.js';
+import {pressure5, ofLine, BN_SYM, realFlow, ofCombine} from './pressure.js';
 import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify, ring, TONES, unlockAudio} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 
-export const VERSION = '1.0.19';
+export const VERSION = '1.0.20';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -189,11 +189,18 @@ function p5UI(p){
   clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
   if(!p.even && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && S.p5c && !S.p5c.sent) b.innerHTML = p5SendHtml() });
 }
+/* v1.0.20: XAU/USD aur USOIL par Binance ka asli taker data line me; na mile to andaaza (chupchaap, record me wajah) */
+async function addRealFlow(p, sym, now){
+  if(!p || !p.of) return;
+  const bs = BN_SYM[sym]; if(!bs){ p.of = ofCombine(p.of, null, 'इस pair का Binance data नहीं'); return }
+  try{ const real = realFlow(await binanceKlines(bs), {t0: p.t0, now}); p.of = ofCombine(p.of, real, real ? '' : 'Binance volume 0') }
+  catch(e){ p.of = ofCombine(p.of, null, e.message) }
+}
 /* v1.0.19 (user 18 Dec): order flow ki sirf EK line — baaki jaanch (kharidaar %, absorption) andar, record me darj */
 function ofHtml(o){
   if(!o) return '';
   const c = o.side === 'BUY' ? 'var(--up)' : o.side === 'SELL' ? 'var(--dn)' : '#9aa0a6';
-  return `<div class="ofl" style="--c:${c}">${ofLine(o)}</div>`;
+  return `<div class="ofl" style="--c:${c}">${ofLine(o)}<small>${o.src === 'binance' ? '✓ असली (Binance)' : 'अंदाज़ा'}</small></div>`;
 }
 /* 🎯 trade लेने लायक % (pressure.js readiness) — confidence se alag, chhota silver dabba */
 function readyHtml(p){
@@ -246,7 +253,7 @@ async function sendP5(){
   try{
     for(const ac of (chosen.length ? chosen : [null])){
       const key = orderKey(now + sent.length), o = buildOrder({fin, name: brokerName(sym), d: sp.d, px, now, acct: ac, n: sent.length, src: 'SAMU FX PRIME ⚡5m'});
-      o.body.conf = p.conf; o.body.ready = r.pct; if(p.of) o.body.ofl = p.of.side;
+      o.body.conf = p.conf; o.body.ready = r.pct; if(p.of){ o.body.ofl = p.of.side; o.body.ofs = p.of.src || 'est'; if(p.of.realBuy != null) o.body.ofrb = p.of.realBuy }
       await putOrder(s, key, o.body);
       sent.push({key, acct: ac ? acctName(ac) : ''});
     }
@@ -291,7 +298,7 @@ async function run(shot, auto){
     /* 2 ⚡ 5 min dabaav (user: pehla diagnosis) */
     step(1, 'run', 'अभी की 5m candle देख रहे हैं…');
     let p5 = null;
-    try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); S.p5c = {p: p5, sym, at: now, sent: null}; p5UI(p5); step(1, 'done', `${p5.even ? 'बराबर' : p5.dir} · confidence ${p5.conf}%`); if(auto) autoAlert(p5, sym) }
+    try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); await addRealFlow(p5, sym, now); S.p5c = {p: p5, sym, at: now, sent: null}; p5UI(p5); step(1, 'done', `${p5.even ? 'बराबर' : p5.dir} · confidence ${p5.conf}%`); if(auto) autoAlert(p5, sym) }
     catch(e){ step(1, 'bad', '5m दबाव नहीं निकला: ' + e.message) }
     /* 3 haalat — Fib engine */
     step(2, 'run', '…');
@@ -545,7 +552,7 @@ function addTrade(kind, fin, sym, tf, entry, lot){
     entry: e, sl: kind === 'mine' ? e - s * risk : fin.sl, tp: kind === 'mine' ? e + s * risk : fin.tp1,
     usdU: pipUsd(sym, lots) / sp.pip, at: Date.now(), expMin: 60, tf, q: fin.q});
   T.lot = lots;
-  if(fin.p5 && fin.p5.of) T.ofl = fin.p5.of.side;   /* v1.0.19: order flow line bhi trade ke saath */
+  if(fin.p5 && fin.p5.of){ T.ofl = fin.p5.of.side; T.ofs = fin.p5.of.src || 'est'; T.ofe = fin.p5.of.est || fin.p5.of.side; T.ofr = fin.p5.of.real || '' }   /* v1.0.19: order flow line bhi trade ke saath */
   S.trades[kind].unshift(T); saveTrades();
   if(kind === 'paper' && S.res && S.res.fin === fin) S.res.paper = true;
   return T;
@@ -615,7 +622,7 @@ function ledgerUI(){
     <div class="row"><span>TP2 (2R) वाला हिसाब</span><span>${st.r2.n} बंद · ${st.r2.pct}% · औसत ${sg(st.r2.avg)}</span></div>
     <div class="row"><span>अभी</span><span class="note">${st.open} चालू · ${st.pend} इंतज़ार · ${st.exp} नहीं भरे · ${st.flips} बार राय पलटी</span></div>
     ${st.n < 25 ? `<div class="note lockn">अभी ${st.n} बंद trade हैं। 25 से पहले इन आँकड़ों पर भरोसा मत करें, MT5 बटन भी तभी खुलेगा।</div>` : ''}
-    ${tbl('Pair के हिसाब से', st.bySym)}${tbl('Session के हिसाब से (IST: Asia सुबह, London दोपहर, NY शाम-रात)', st.bySess)}${tbl('TF के हिसाब से', st.byTf.map(x => ({...x, k: TFS.find(y => y[0] === x.k) ? TFS.find(y => y[0] === x.k)[1] : x.k})))}${tbl('✅ पक्का बनाम ⚠ कमज़ोर', st.byQ)}${tbl('⚡ 5m दबाव फ़ैसले के साथ या उल्टा', st.byP5)}${tbl('🟢🔴 Order flow फ़ैसले के साथ या उल्टा (v1.0.19 से)', st.byOF)}
+    ${tbl('Pair के हिसाब से', st.bySym)}${tbl('Session के हिसाब से (IST: Asia सुबह, London दोपहर, NY शाम-रात)', st.bySess)}${tbl('TF के हिसाब से', st.byTf.map(x => ({...x, k: TFS.find(y => y[0] === x.k) ? TFS.find(y => y[0] === x.k)[1] : x.k})))}${tbl('✅ पक्का बनाम ⚠ कमज़ोर', st.byQ)}${tbl('⚡ 5m दबाव फ़ैसले के साथ या उल्टा', st.byP5)}${tbl('🟢🔴 Order flow अंदाज़ा फ़ैसले के साथ या उल्टा (v1.0.19 से)', st.byOF)}${tbl('✓ Order flow असली (Binance) फ़ैसले के साथ या उल्टा (v1.0.20 से)', st.byOFR)}
     <div class="two" style="margin-top:10px"><button class="ok" id="csvBtn">⬇ CSV (Excel) download</button></div></div>`;
   const tag = e => e.status === 'PENDING' ? '⌛ इंतज़ार' : e.status === 'OPEN' ? `● चालू${e.r1 !== null ? ' · TP1 ✓' : ''}` : e.status === 'EXPIRED' ? 'नहीं भरा' : `${e.res1} ${sg(e.r1)} · ${e.res2} ${sg(e.r2)}`;
   $('trList').innerHTML = L.length ? [...L].reverse().slice(0, 80).map(e => `<div class="tr"><span><b>${esc(e.name)}</b> ${e.dir} ${e.type} @ ${(+e.entry).toFixed(e.d)}${e.q === 'ok' ? ' ✅' : ' ⚠'}${e.flip ? ' 🔄' : ''}<br><small class="note" style="margin:0">${new Date(e.at).toLocaleString('en-IN', {...IST, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})} · ${TFS.find(x => x[0] === e.tf) ? TFS.find(x => x[0] === e.tf)[1] : e.tf} · ${e.sess} · SL ${(+e.sl).toFixed(e.d)} · TP1 ${(+e.tp1).toFixed(e.d)}</small></span>

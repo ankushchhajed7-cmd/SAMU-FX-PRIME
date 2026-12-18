@@ -38,7 +38,7 @@ export function addEntry(L, {fin, sym, name, d, tf, now = Date.now(), id}){
   const p5 = fin.p5 ? (fin.p5.even ? 'EVEN' : fin.p5.dir) : '';
   const prev = L.length ? L[L.length - 1].h : '0';
   const e = {id: id || now, at: now, sym, name, d, tf, dir: fin.dir, type: fin.type, entry: +fin.entry, sl: +fin.sl, tp1: +fin.tp1, tp2: +fin.tp2,
-    risk, q: fin.q || '', src: fin.src || '', p5, p5c: fin.p5 ? fin.p5.conf : 0, ofl: fin.p5 && fin.p5.of ? fin.p5.of.side : '', ofb: fin.p5 && fin.p5.of ? fin.p5.of.buy : null, agree: fin.agree || 0, of: fin.of || 0,
+    risk, q: fin.q || '', src: fin.src || '', p5, p5c: fin.p5 ? fin.p5.conf : 0, ofl: fin.p5 && fin.p5.of ? fin.p5.of.side : '', ofb: fin.p5 && fin.p5.of ? fin.p5.of.buy : null, ...ofParts(fin.p5 && fin.p5.of), agree: fin.agree || 0, of: fin.of || 0,
     sess: sessOf(now), flip: ok.flip, status: fin.type === 'MARKET' ? 'OPEN' : 'PENDING', fillT: fin.type === 'MARKET' ? now : null,
     next: Math.ceil(now / 60e3) * 60e3, r1: null, r2: null, res1: '', res2: '', mfe: 0, mae: 0, done: false, endT: null, ph: prev};
   e.h = fnv(prev + '|' + body(e));
@@ -47,6 +47,12 @@ export function addEntry(L, {fin, sym, name, d, tf, now = Date.now(), id}){
   return {entry: e, why: ok.flip ? 'राय पलटी: ' + ok.why : ''};
 }
 
+/* v1.0.20: order flow ke dono hisse alag — andaaza (ofe, ofeb) aur asli Binance (ofr, ofrb, '' = nahi mila), ofs = line kis se bani */
+function ofParts(o){
+  if(!o) return {};
+  const est = o.src ? o.est : o.side, estB = o.src ? o.estBuy : o.buy;
+  return {ofs: o.src || 'est', ofe: est || '', ofeb: estB != null ? estB : null, ofr: o.src === 'binance' ? o.real : '', ofrb: o.src === 'binance' ? o.realBuy : null};
+}
 const rOf = (e, px) => (e.dir === 'BUY' ? 1 : -1) * (px - e.entry) / e.risk;
 const r2d = v => Math.round(v * 100) / 100;
 
@@ -114,27 +120,30 @@ function agg(arr, key = 'r1'){
   const n = rs.length, w = rs.filter(v => v > 0).length, sum = r2d(rs.reduce((p, v) => p + v, 0));
   return {n, w, pct: n ? Math.round(w / n * 100) : 0, avg: n ? r2d(sum / n) : 0, sum};
 }
+const grp = (arr, f) => { const o = {}; arr.forEach(e => { const k = f(e); (o[k] = o[k] || []).push(e) }); return Object.entries(o).map(([k, v]) => ({k, ...agg(v)})).sort((x, y) => y.n - x.n) };
 export function ledgerStats(L){
   const c1 = L.filter(e => e.r1 !== null).sort((a, b) => a.at - b.at);
   let cum = 0, peak = 0, dd = 0, run = 0, streak = 0;
   c1.forEach(e => { cum += e.r1; peak = Math.max(peak, cum); dd = Math.max(dd, peak - cum); run = e.r1 < 0 ? run + 1 : 0; streak = Math.max(streak, run) });
   const by = f => { const o = {}; c1.forEach(e => { const k = f(e); (o[k] = o[k] || []).push(e) }); return Object.entries(o).map(([k, v]) => ({k, ...agg(v)})).sort((x, y) => y.n - x.n) };
   const p5k = e => !e.p5 ? 'नहीं' : e.p5 === 'EVEN' ? 'बराबर' : e.p5 === e.dir ? 'साथ' : 'उल्टा';
-  const ofk = e => e.ofl === 'EVEN' ? 'बराबर' : e.ofl === e.dir ? 'साथ' : 'उल्टा';
+  const sk = (v, e) => v === 'EVEN' ? 'बराबर' : v === e.dir ? 'साथ' : 'उल्टा';
+  const ofk = e => sk(e.ofe || e.ofl, e);
   return {
     all: L.length, ...agg(c1), r2: agg(L.filter(e => e.r2 !== null), 'r2'), dd: r2d(dd), streak,
     open: L.filter(e => e.status === 'OPEN').length, pend: L.filter(e => e.status === 'PENDING').length,
     exp: L.filter(e => e.status === 'EXPIRED').length, flips: L.filter(e => e.flip).length,
-    bySym: by(e => e.name || e.sym), bySess: by(e => e.sess), byTf: by(e => e.tf), byQ: by(e => e.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'), byP5: by(p5k), byOF: (() => { const o = {}; c1.filter(e => e.ofl).forEach(e => { (o[ofk(e)] = o[ofk(e)] || []).push(e) }); return Object.entries(o).map(([k, v]) => ({k, ...agg(v)})).sort((x, y) => y.n - x.n) })()
+    bySym: by(e => e.name || e.sym), bySess: by(e => e.sess), byTf: by(e => e.tf), byQ: by(e => e.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'), byP5: by(p5k), byOF: grp(c1.filter(e => e.ofe || e.ofl), ofk), byOFR: grp(c1.filter(e => e.ofr), e => sk(e.ofr, e))
   };
 }
 
 /* CSV (Excel me khule) */
+const ofTxt = (v, b) => v ? (v === 'EVEN' ? 'बराबर' : v) + (b != null ? ` (खरीदार ${b}%)` : '') : '';
 export function toCSV(L){
-  const H = ['समय (IST)', 'pair', 'TF', 'दिशा', 'order', 'entry', 'SL', 'TP1', 'TP2', 'quality', '5m दबाव', 'Order flow', 'session', 'राय पलटी', 'हाल', 'TP1 नतीजा', 'R (TP1)', 'TP2 नतीजा', 'R (TP2)', 'सबसे ज़्यादा फ़ायदा R', 'सबसे ज़्यादा नुकसान R', 'hash'];
+  const H = ['समय (IST)', 'pair', 'TF', 'दिशा', 'order', 'entry', 'SL', 'TP1', 'TP2', 'quality', '5m दबाव', 'Order flow (line)', 'OF अंदाज़ा', 'OF असली (Binance)', 'session', 'राय पलटी', 'हाल', 'TP1 नतीजा', 'R (TP1)', 'TP2 नतीजा', 'R (TP2)', 'सबसे ज़्यादा फ़ायदा R', 'सबसे ज़्यादा नुकसान R', 'hash'];
   const ist = t => new Date(t).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata', hour12: false});
   const q = v => { const s = String(v === null || v === undefined ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s };
   const rows = L.map(e => [ist(e.at), e.name || e.sym, e.tf, e.dir, e.type, e.entry, e.sl, e.tp1, e.tp2, e.q === 'ok' ? 'पक्का' : 'कमज़ोर',
-    e.p5 ? e.p5 + ' ' + e.p5c + '%' : '', e.ofl ? (e.ofl === 'EVEN' ? 'बराबर' : e.ofl) + (e.ofb != null ? ` (खरीदार ${e.ofb}%)` : '') : '', e.sess, e.flip ? 'हाँ' : '', e.status, e.res1, e.r1, e.res2, e.r2, e.mfe, e.mae, e.h]);
+    e.p5 ? e.p5 + ' ' + e.p5c + '%' : '', e.ofl ? (e.ofl === 'EVEN' ? 'बराबर' : e.ofl) + (e.ofb != null ? ` (खरीदार ${e.ofb}%)` : '') + (e.ofs === 'binance' ? ' · असली' : ' · अंदाज़ा') : '', ofTxt(e.ofe || (e.ofs ? '' : e.ofl), e.ofs ? e.ofeb : e.ofb), ofTxt(e.ofr, e.ofrb), e.sess, e.flip ? 'हाँ' : '', e.status, e.res1, e.r1, e.res2, e.r2, e.mfe, e.mae, e.h]);
   return '﻿' + [H, ...rows].map(r => r.map(q).join(',')).join('\n');
 }

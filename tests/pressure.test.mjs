@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {pressure5, readiness, orderFlow, ofLine} from '../src/pressure.js';
+import {pressure5, readiness, orderFlow, ofLine, realFlow, ofCombine, BN_SYM} from '../src/pressure.js';
 import {barOf} from '../src/data.js';
 import {fromName, SPECS} from '../src/symbols.js';
 import {cursOf} from '../src/news.js';
@@ -89,4 +89,30 @@ test('feed bar: 6th field tick volume', () => {
   assert.equal(barOf('1700000000,1,2,0.5,1.5,42').v, 42);
   assert.equal(barOf('1700000000,1,2,0.5,1.5').v, undefined);
   assert.equal(barOf('1700000000,1,2,0.5,1.5').t, 1700000000000);
+});
+
+/* v1.0.20: Binance asli taker data */
+const kl = (t, vol, tb) => [t, '1', '1', '1', '1', String(vol), t + 59999, '0', 10, String(tb), '0', '0'];
+test('Binance: sirf chal rahi 5m candle ki 1-min, kharidaar %', () => {
+  const rows = [kl(t0 - 60e3, 100, 90), kl(t0, 50, 35), kl(t0 + 60e3, 50, 35), kl(t0 + 120e3, 20, 14)];
+  const r = realFlow(rows, {t0, now});
+  assert.equal(r.n, 3); assert.equal(r.buy, 70); assert.equal(r.d, 0.4);
+  assert.equal(realFlow([kl(t0, 0, 0)], {t0, now}), null);
+  assert.equal(realFlow('x', {t0, now}), null);
+  assert.equal(BN_SYM['XAU/USD'], 'XAUUSDT'); assert.equal(BN_SYM.USOIL, 'CLUSDT');
+});
+test('Binance: line asli se bane, andaaza alag rahe', () => {
+  const est = {side: 'SELL', raw: 'SELL', buy: 30, d: -0.4, mv: 0.5, n: 3, absorb: false};
+  const o = ofCombine(est, {buy: 70, d: 0.4, vol: 10, n: 3});
+  assert.equal(o.src, 'binance'); assert.equal(o.side, 'BUY'); assert.equal(o.est, 'SELL'); assert.equal(o.realBuy, 70);
+  assert.equal(ofLine(o), '🟢 Order flow: BUY ज़्यादा');
+});
+test('Binance: BUY par bhaav saath nahi = बराबर (absorption)', () => {
+  const o = ofCombine({side: 'EVEN', buy: 50, d: 0, mv: -0.2}, {buy: 75, d: 0.5, vol: 10, n: 3});
+  assert.equal(o.raw, 'BUY'); assert.equal(o.side, 'EVEN'); assert.equal(o.absorb, true);
+});
+test('Binance: 45–55% = बराबर; data na mile = andaaza', () => {
+  assert.equal(ofCombine({side: 'BUY', buy: 70, d: 0.4, mv: 0.5}, {buy: 52, d: 0.04, vol: 10, n: 3}).side, 'EVEN');
+  const f = ofCombine({side: 'BUY', buy: 70, d: 0.4, mv: 0.5}, null, 'Binance HTTP 451');
+  assert.equal(f.src, 'est'); assert.equal(f.side, 'BUY'); assert.equal(f.err, 'Binance HTTP 451'); assert.equal(f.real, '');
 });

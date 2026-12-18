@@ -1,5 +1,15 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.20 — ✓ Order flow me Binance ka ASLI taker data (18 Dec 2026, user)
+- User: "हाँ, Binance जोड़ो" (v1.0.19 ke baad). Line wahi EK rahegi; record me andaaza aur asli dono.
+- XAU/USD -> Binance USD-M perpetual XAUUSDT, USOIL -> CLUSDT (`pressure.js BN_SYM`). Har ANALYSIS par `data.js binanceKlines`: public `fapi.binance.com/fapi/v1/klines` 1m, limit 8, bina key / account, 4 sec timeout, 5 sec cache.
+- `realFlow`: chal rahi 5m candle ki 1-min klines ka taker buy volume / kul volume = asli kharidaar %. 55%+ = BUY, 45%- = SELL, beech = बराबर. Absorption jaanch wahi (dabaav ki taraf Exness bhaav 0.05 ATR bhi na chale = बराबर) — `ofCombine`.
+- Binance na mile (net, desh ki rok, browser CORS, 4 sec) ya pair Binance par nahi -> chupchaap andaaza (v1.0.19), wajah `of.err` me.
+- Line ke neeche chhota tag: "✓ असली (Binance)" ya "अंदाज़ा" — user dekh sake line kis se bani.
+- Record (hash body nahi badla): `ofs` (binance/est), `ofe`+`ofeb` (andaaza), `ofr`+`ofrb` (asli, '' = nahi mila). CSV: "Order flow (line)", "OF अंदाज़ा", "OF असली (Binance)". Trades → 📜 record me do table: andaaza aur asli, फ़ैसले के साथ / उल्टा. Paper / ✋ trade: ofl, ofs, ofe, ofr. MT5 order body: ofl, ofs, ofrb.
+- SACH: Binance ka apna market (CME / Exness nahi); bhaav gold / WTI ke saath chalta hai. Cloud se Binance tak jaanch nahi ho saki (proxy rok) — phone par chala ya nahi, tag se pata chalega.
+- Tests 94 pass (5 naye); jsdom: Binance mila -> "✓ असली (Binance)" + record ofr; fetch fail -> "अंदाज़ा", ofr ''.
+
 ## v1.0.19 — 🟢🔴 Order flow ki EK line ⚡ card me (18 Dec 2026, user)
 - User: "सिर्फ एक ही लाइन में, ऑर्डर फ्लो बाय ज़्यादा या सेल ज़्यादा, बाकी सारा डायग्नोसिस इनबिल्ट" + "मुफ़्त वाली अंदाज़ा लाइन परखते हैं". 4/4 + 75% niyam ke upar 5vi jaanch, agle 60 demo trade (US OIL, XAUUSD).
 - ⚡ card me BUY / % ke theek neeche ek line: "🟢 Order flow: BUY ज़्यादा" / "🔴 Order flow: SELL ज़्यादा" / "⚪ Order flow: बराबर" (rang wala dabba, 18px bold).

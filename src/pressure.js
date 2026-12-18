@@ -84,6 +84,35 @@ export function orderFlow({b1 = [], t0 = 0, open = 0, live = 0, now = Date.now()
   }
   return {side, raw, buy: Math.round(50 + 50 * d), d: Math.round(d * 100) / 100, mv: Math.round(mv * 100) / 100, n: L.length, absorb, w: useV ? 'tick volume' : 'range', why};
 }
+/* v1.0.20 (user 18 Dec 2026: "हाँ, Binance जोड़ो"): ASLI taker data — Binance USD-M perpetual (XAUUSDT gold, CLUSDT WTI oil).
+   Binance ki har 1-min kline me "taker buy base volume" hota hai = market order se KHARIDNE wala volume (asli aggressor). Bechne wala = volume − taker buy.
+   Ye Binance ka apna market hai (CME / Exness nahi), par bhaav gold / WTI ke saath chalta hai. Free, bina account, public data.
+   rows = Binance /fapi/v1/klines arrays [openTime, o, h, l, c, volume, closeTime, quoteVol, trades, takerBuyBase, ...] */
+export const BN_SYM = {'XAU/USD': 'XAUUSDT', USOIL: 'CLUSDT'};
+export const OFR_MIN = 0.1;   /* kharidaar 55% se upar = BUY, 45% se neeche = SELL */
+export function realFlow(rows, {t0 = 0, now = Date.now()} = {}){
+  if(!Array.isArray(rows)) return null;
+  let R = rows.filter(r => Array.isArray(r) && +r[0] >= t0 && +r[0] <= now);
+  if(!R.length) R = rows.filter(r => Array.isArray(r) && +r[0] <= now).slice(-2);
+  let vol = 0, buy = 0;
+  R.forEach(r => { const v = +r[5], b = +r[9]; if(v > 0 && b >= 0 && b <= v){ vol += v; buy += b } });
+  if(!(vol > 0)) return null;
+  const d = 2 * buy / vol - 1;
+  return {buy: Math.round(buy / vol * 100), d: Math.round(d * 100) / 100, vol: Math.round(vol * 1000) / 1000, n: R.length};
+}
+/* line = asli (Binance) ho to usse, warna andaaza. Absorption jaanch dono par wahi: dabaav ki taraf Exness bhaav 0.05 ATR bhi na chale = बराबर.
+   est = orderFlow() ka nateeja, real = realFlow() (ya null). -> line object + dono alag (record ke liye) */
+export function ofCombine(est, real, err = ''){
+  if(!est) return null;
+  if(!real) return {...est, src: 'est', est: est.side, estBuy: est.buy, real: '', realBuy: null, err};
+  const raw = real.d >= OFR_MIN ? 'BUY' : real.d <= -OFR_MIN ? 'SELL' : 'EVEN';
+  let side = raw, absorb = false, why;
+  if(raw === 'EVEN') why = `Binance: खरीदार ${real.buy}%, साफ़ नहीं`;
+  else if((raw === 'BUY' ? 1 : -1) * est.mv < OF_MOVE){ side = 'EVEN'; absorb = true; why = `Binance ${raw} ${real.buy}% पर भाव साथ नहीं (absorption)` }
+  else why = `Binance ${raw} (खरीदार ${real.buy}%) और भाव साथ`;
+  return {side, raw, buy: real.buy, d: real.d, mv: est.mv, n: real.n, absorb, w: 'binance taker', why, src: 'binance',
+    est: est.side, estBuy: est.buy, real: side, realBuy: real.buy, err: ''};
+}
 /* ek line (user: sirf ek line) */
 export const ofLine = o => !o ? '' : o.side === 'BUY' ? '🟢 Order flow: BUY ज़्यादा' : o.side === 'SELL' ? '🔴 Order flow: SELL ज़्यादा' : '⚪ Order flow: बराबर';
 
