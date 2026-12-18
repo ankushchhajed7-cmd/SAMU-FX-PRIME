@@ -1,5 +1,13 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.18 — 🔔 TONE tez + 5 alag tone (18 Dec 2026, user)
+- User: "जो टोन बज रही है उसका आवाज़ थोड़ा सा ज़्यादा चाहिए, और टोन में कुछ वैरायटी… कुछ अलग सी टोन जो ध्यान में आ सके जल्दी".
+- Awaaz: sab tone ek master raaste se (DynamicsCompressor + gain 1.0), note ki awaaz 0.22/0.32 se 0.65–0.95 tak. Phone ke media volume par bhi nirbhar.
+- 5 tone (`cfg.toneStyle`, yaad rehti, default 🚨 Alarm): 🚨 Alarm (2000 Hz teen tez beep) · 🚓 Siren (700→1700→700 Hz ghoomti) · 🔔 घंटी (ding-dong do sur) · 🪙 Gold (chadhte teen sur) · ⏱ Beep (purani, ab tez).
+- Badhti jaldi: 30–11 sec saadhaaran, 10–6 sec oonchi + tez, aakhri 5 sec sabse oonchi + har second do baar.
+- Timer dabbe me TONE चालू ho to uske bagal gold chip "🚨 Alarm ›" — dabao to agli tone + turant sunao. TONE बंद = chip chhupi. Button ab chhota "🔔 TONE चालू" (dabba waisa hi patla).
+- Tests 81 pass; jsdom: chip 5 tone ghoomti, setting save, 2:00–2:29 har second bajti, aakhri 5 doubli; band -> 0.
+
 ## v1.0.17 — timer dabba chhota, "Screen जागती रहेगी" line hatayi (18 Dec 2026, user)
 - User: "स्क्रीन जागती रह जाएगी। ये लाइन मिटा के स्क्वायर थोड़ा सा कम कर देना।"
 - Sab theek (screen-on mila, news lock nahi) -> dabbe me wo line nahi. Screen jaagti rehne ka kaam waisa hi chalta. Line sirf tab: ⚠ screen-on na mile, ya 🔒 news lock.

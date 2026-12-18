@@ -10,10 +10,10 @@ import {loadNews, newsLock} from './news.js';
 import {decideFinal, ctxLine} from './pipeline.js';
 import {pressure5} from './pressure.js';
 import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
-import {msgOf, notify, askPerm, permOf, canNotify, tone, unlockAudio} from './alerts.js';
+import {msgOf, notify, askPerm, permOf, canNotify, ring, TONES, unlockAudio} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 
-export const VERSION = '1.0.17';
+export const VERSION = '1.0.18';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -33,7 +33,7 @@ const UI_PAIRS = [...MKTS, 'USOIL'];   /* v1.0.13 (user 17 Dec): US30 hataya (br
 const SPR = {US30: 2, USOIL: 0.04};                 /* v1.0.3: US30 (sirf MT5 feed se) */
 const spread = sym => SPR[sym] != null ? SPR[sym] : spOf(sym);
 const S = {sym: LS.get('sym', 'XAU/USD'), tf: LS.get('tf', '15min'), busy: false, res: null, bars: null, live: 0,
-  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', alert: false, tone: false}, LS.get('cfg', {})), ledger: LS.get('ledger', []), mt5: {accts: [], pick: LS.get('mt5pick', []), at: 0},
+  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', alert: false, tone: false, toneStyle: 'alarm'}, LS.get('cfg', {})), ledger: LS.get('ledger', []), mt5: {accts: [], pick: LS.get('mt5pick', []), at: 0},
   trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null};
 if(!UI_PAIRS.includes(S.sym)) S.sym = 'XAU/USD';
 if(!TFMS[S.tf] || S.tf === '1min') S.tf = '15min';
@@ -369,13 +369,15 @@ function autoUI(){
   for(const el of [n, inC]){ if(!el) continue; atmFill(el, st, left, locked, ringing) }
   n.style.display = cardOn ? 'none' : '';
 }
+const styName = () => (TONES.find(x => x[0] === S.cfg.toneStyle) || TONES[0])[1];
 function atmFill(el, st, left, locked, ringing){
-  if(!el.querySelector('.atm')) el.innerHTML = `<div class="atm"><div class="atm-l"><span class="atm-k">🤖 अगला auto ANALYSIS</span><span class="atm-s"></span><button class="atm-tone" type="button" data-tone="1"></button></div><span class="atm-t"></span></div><div class="atm-p"></div>`;
+  if(!el.querySelector('.atm')) el.innerHTML = `<div class="atm"><div class="atm-l"><span class="atm-k">🤖 अगला auto ANALYSIS</span><span class="atm-s"></span><div class="atm-b"><button class="atm-tone" type="button" data-tone="1"></button><button class="atm-sty" type="button" data-tsty="1"></button></div></div><span class="atm-t"></span></div><div class="atm-p"></div>`;
   const q = c => el.querySelector(c);
   q('.atm').classList.toggle('lk', locked);
   q('.atm-s').textContent = st; q('.atm-s').style.display = st ? '' : 'none';
   const tb = q('.atm-tone'); tb.classList.toggle('on', !!S.cfg.tone);
-  tb.textContent = S.cfg.tone ? '🔔 TONE चालू · 30 sec पहले' : '🔕 TONE बंद';
+  tb.textContent = S.cfg.tone ? '🔔 TONE चालू' : '🔕 TONE बंद';
+  const sb = q('.atm-sty'); sb.style.display = S.cfg.tone ? '' : 'none'; sb.textContent = styName() + ' ›';
   const pt = q('.atm-t'); pt.textContent = (ringing ? '🔔 ' : '⏱ ') + mmss(left);
   pt.classList.toggle('soon', !locked && (left <= 10e3 || ringing));
   const pp = q('.atm-p'); pp.textContent = AU.res ? 'पिछला: ' + AU.res : ''; pp.style.display = AU.res ? '' : 'none';
@@ -385,12 +387,16 @@ function autoTone(){
   if(!AU.on || !S.cfg.tone || (S.lock && S.lock.locked)){ AU.toneSec = -1; return }
   const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3, nx = now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT;
   const sec = Math.ceil((nx - now) / 1000);
-  if(sec >= 1 && sec <= 30 && sec !== AU.toneSec){ AU.toneSec = sec; sec <= 5 ? tone(1400, 0.16, 0.32) : tone(1000, 0.1, 0.22) }
+  if(sec >= 1 && sec <= 30 && sec !== AU.toneSec){ AU.toneSec = sec; ring(S.cfg.toneStyle, sec <= 5 ? 2 : sec <= 10 ? 1 : 0) }
 }
 document.addEventListener('click', e => {
+  if(e.target.closest('[data-tsty]')){   /* v1.0.18: tone badlo -> agli tone, turant sunao */
+    const k = TONES.findIndex(x => x[0] === S.cfg.toneStyle); S.cfg.toneStyle = TONES[(k + 1) % TONES.length][0]; LS.set('cfg', S.cfg);
+    unlockAudio(); ring(S.cfg.toneStyle, 1); toast('🎵 TONE: ' + styName()); autoUI(); return;
+  }
   if(!e.target.closest('[data-tone]')) return;
   S.cfg.tone = !S.cfg.tone; LS.set('cfg', S.cfg); AU.toneSec = -1;
-  if(S.cfg.tone){ unlockAudio(); tone(1000, 0.1, 0.22); toast('🔔 TONE चालू — अगले auto ANALYSIS से 30 sec पहले बजेगी') } else toast('🔕 TONE बंद');
+  if(S.cfg.tone){ unlockAudio(); ring(S.cfg.toneStyle, 0); toast('🔔 TONE चालू (' + styName() + ') — अगले auto ANALYSIS से 30 sec पहले बजेगी') } else toast('🔕 TONE बंद');
   autoUI();
 });
 function autoTick(){
