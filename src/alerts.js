@@ -32,6 +32,17 @@ function beep(){
     const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.value = 0.08;
     o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.18) }catch(e){}
 }
+/* v1.0.16 🔔 auto TONE: Android/Chrome pehle tap ke bina awaaz nahi bajne deta — TONE / AUTO button dabate hi unlock */
+export function unlockAudio(){
+  try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(); g.gain.value = 0.0001; o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.02) }catch(e){}
+}
+export function tone(freq = 1000, dur = 0.12, vol = 0.25){
+  try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02) }catch(e){}
+}
 export const canNotify = () => typeof window !== 'undefined' && 'Notification' in window;
 export const permOf = () => canNotify() ? Notification.permission : 'none';
 export async function askPerm(){

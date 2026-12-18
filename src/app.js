@@ -10,10 +10,10 @@ import {loadNews, newsLock} from './news.js';
 import {decideFinal, ctxLine} from './pipeline.js';
 import {pressure5} from './pressure.js';
 import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
-import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
+import {msgOf, notify, askPerm, permOf, canNotify, tone, unlockAudio} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 
-export const VERSION = '1.0.15';
+export const VERSION = '1.0.16';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -33,7 +33,7 @@ const UI_PAIRS = [...MKTS, 'USOIL'];   /* v1.0.13 (user 17 Dec): US30 hataya (br
 const SPR = {US30: 2, USOIL: 0.04};                 /* v1.0.3: US30 (sirf MT5 feed se) */
 const spread = sym => SPR[sym] != null ? SPR[sym] : spOf(sym);
 const S = {sym: LS.get('sym', 'XAU/USD'), tf: LS.get('tf', '15min'), busy: false, res: null, bars: null, live: 0,
-  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', alert: false}, LS.get('cfg', {})), ledger: LS.get('ledger', []), mt5: {accts: [], pick: LS.get('mt5pick', []), at: 0},
+  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', alert: false, tone: false}, LS.get('cfg', {})), ledger: LS.get('ledger', []), mt5: {accts: [], pick: LS.get('mt5pick', []), at: 0},
   trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null};
 if(!UI_PAIRS.includes(S.sym)) S.sym = 'XAU/USD';
 if(!TFMS[S.tf] || S.tf === '1min') S.tf = '15min';
@@ -341,14 +341,14 @@ $('goBtn').onclick = () => run(null);
    75%+ = awaaz + vibrate + notification + card chamak; kam = chupchaap "छोड़ें". News lock me ruka. MT5 par KHUD kabhi nahi bhejta.
    Sirf tab tak jab app khula aur saamne ho. AUTO me AI jaj (Gemini) nahi chalta. */
 const AUTO_AT = 150e3;
-const AU = {on: false, lock: null, last: 0, res: ''};
+const AU = {on: false, lock: null, last: 0, res: '', toneSec: -1};
 async function wake(){
   try{ if(AU.on && navigator.wakeLock && document.visibilityState === 'visible' && !AU.lock){ AU.lock = await navigator.wakeLock.request('screen'); AU.lock.addEventListener('release', () => { AU.lock = null; autoUI() }) } }catch(e){ AU.lock = null }
   autoUI();
 }
 function autoSet(on){
   AU.on = on;
-  if(on){ AU.last = Math.floor(Date.now() / 300e3) * 300e3 - (Date.now() % 300e3 >= AUTO_AT ? 0 : 300e3); wake(); toast('🤖 AUTO चालू — हर candle के 2:30 पर ANALYSIS') }
+  if(on){ unlockAudio(); AU.last = Math.floor(Date.now() / 300e3) * 300e3 - (Date.now() % 300e3 >= AUTO_AT ? 0 : 300e3); wake(); toast('🤖 AUTO चालू — हर candle के 2:30 पर ANALYSIS') }
   else{ try{ if(AU.lock) AU.lock.release() }catch(e){} AU.lock = null; toast('🤖 AUTO बंद') }
   autoUI();
 }
@@ -360,15 +360,38 @@ function autoUI(){
   if(inC) inC.style.display = AU.on && cardOn ? '' : 'none';
   if(!AU.on){ n.style.display = ''; n.textContent = 'चालू करें तो screen जागती रहेगी और हर 5 मिनट candle के 2:30 पर ANALYSIS अपने आप चलेगा।'; return }
   const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3, nx = now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT;
-  /* v1.0.15 user: timer chhota/fika tha — ab bada, bold, gold mirror dabba (pehli nazar me dikhe); aakhri 10 sec chamakta */
+  /* v1.0.15 user: timer chhota/fika tha — ab bada, bold, gold mirror dabba (pehli nazar me dikhe); aakhri 10 sec chamakta
+     v1.0.16 user: isi dabbe me 🔔 TONE चालू / बंद (yaad rehta). Dabba ek baar banta hai, har second sirf ankde badalte — taaki button ka tap na chhoote */
   const left = nx - now, locked = !!(S.lock && S.lock.locked);
   const st = `${AU.lock ? '☀ Screen जागती रहेगी' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं'}${locked ? ' · 🔒 news lock, रुका' : ''}`;
-  const t = `<div class="atm${locked ? ' lk' : ''}"><div class="atm-l"><span class="atm-k">🤖 अगला auto ANALYSIS</span><span class="atm-s">${st}</span></div><span class="atm-t${!locked && left <= 10e3 ? ' soon' : ''}">⏱ ${mmss(left)}</span></div>`;
-  const pr = AU.res ? `<div class="atm-p">पिछला: ${AU.res}</div>` : '';
-  n.innerHTML = t + pr;
+  const ringing = S.cfg.tone && !locked && left <= 30e3;
+  for(const el of [n, inC]){ if(!el) continue; atmFill(el, st, left, locked, ringing) }
   n.style.display = cardOn ? 'none' : '';
-  if(inC && cardOn) inC.innerHTML = t + pr;
 }
+function atmFill(el, st, left, locked, ringing){
+  if(!el.querySelector('.atm')) el.innerHTML = `<div class="atm"><div class="atm-l"><span class="atm-k">🤖 अगला auto ANALYSIS</span><span class="atm-s"></span><button class="atm-tone" type="button" data-tone="1"></button></div><span class="atm-t"></span></div><div class="atm-p"></div>`;
+  const q = c => el.querySelector(c);
+  q('.atm').classList.toggle('lk', locked);
+  q('.atm-s').textContent = st;
+  const tb = q('.atm-tone'); tb.classList.toggle('on', !!S.cfg.tone);
+  tb.textContent = S.cfg.tone ? '🔔 TONE चालू · 30 sec पहले' : '🔕 TONE बंद';
+  const pt = q('.atm-t'); pt.textContent = (ringing ? '🔔 ' : '⏱ ') + mmss(left);
+  pt.classList.toggle('soon', !locked && (left <= 10e3 || ringing));
+  const pp = q('.atm-p'); pp.textContent = AU.res ? 'पिछला: ' + AU.res : ''; pp.style.display = AU.res ? '' : 'none';
+}
+/* v1.0.16 🔔 TONE: AUTO चालू + TONE चालू -> agle auto ANALYSIS se 30 sec pehle se har second beep (aakhri 5 sec tez awaaz), 0 par ruk jaata */
+function autoTone(){
+  if(!AU.on || !S.cfg.tone || (S.lock && S.lock.locked)){ AU.toneSec = -1; return }
+  const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3, nx = now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT;
+  const sec = Math.ceil((nx - now) / 1000);
+  if(sec >= 1 && sec <= 30 && sec !== AU.toneSec){ AU.toneSec = sec; sec <= 5 ? tone(1400, 0.16, 0.32) : tone(1000, 0.1, 0.22) }
+}
+document.addEventListener('click', e => {
+  if(!e.target.closest('[data-tone]')) return;
+  S.cfg.tone = !S.cfg.tone; LS.set('cfg', S.cfg); AU.toneSec = -1;
+  if(S.cfg.tone){ unlockAudio(); tone(1000, 0.1, 0.22); toast('🔔 TONE चालू — अगले auto ANALYSIS से 30 sec पहले बजेगी') } else toast('🔕 TONE बंद');
+  autoUI();
+});
 function autoTick(){
   if(!AU.on) return;
   const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3;
@@ -377,6 +400,7 @@ function autoTick(){
     if(S.lock && S.lock.locked) AU.res = `${hm(now)} · 🔒 news lock, नहीं चला`;
     else{ AU.res = `${hm(now)} · चल रहा है…`; run(null, true) }
   }
+  autoTone();
   autoUI();
 }
 function autoAlert(p, sym){

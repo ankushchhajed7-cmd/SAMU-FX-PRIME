@@ -1,5 +1,13 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.16 — 🔔 auto TONE चालू / बंद timer dabbe me (18 Dec 2026, user)
+- User: "ऑटो एनालिसिस के स्क्वायर बॉक्स में ही ऑटो टोन ऑन ऑफ… ऑन करूँ तो 30 सेकंड पहले टोन बजते रहना चाहिए… ऑफ रखो तो कुछ नहीं बजेगा".
+- Timer dabbe (`.atm`) me baayen neeche button "🔕 TONE बंद" / "🔔 TONE चालू · 30 sec पहले" (chalu = silver mirror). **Yaad rehta** (`cfg.tone`, default band).
+- AUTO चालू + TONE चालू -> agle auto ANALYSIS se 30 sec pehle se har second ek beep (1000 Hz); aakhri 5 sec tez (1400 Hz); 0 par ANALYSIS chalta, beep ruk jaata. News lock me nahi bajta. Us 30 sec me timer pill "🔔 m:ss" aur hara chamakta.
+- Android: browser pehle tap ke bina awaaz nahi deta — TONE ya AUTO button dabate hi audio unlock + ek test beep.
+- Dabba ab ek baar banta hai, har second sirf ankde badalte (button ka tap na chhoote). Seema: app khula aur saamne ho tabhi (AUTO jaisa); phone silent/media volume 0 ho to awaaz nahi.
+- Tests 81 pass; jsdom: TONE band -> 0 beep; chalu -> 2:00 se 2:29 tak 30 beep (aakhri 5 tez), setting save; band -> 0.
+
 ## v1.0.15 — 🤖 auto ANALYSIS timer bada, bold, highlighted (18 Dec 2026, user)
 - User (USOIL screenshot): "एनालिसिस के ऊपर जो टाइमर चल रहा है… समझ में नहीं आ रहा… थोड़ा बड़ा, हाईलाइटेड और बोल्ड करना" — pehli nazar me dikhe.
 - Timer ab ek gold-border dabba (`.atm`): baayen "🤖 अगला auto ANALYSIS" (15px bold gold) + neeche chhoti line screen-on / 🔒 news lock; daayen bada **⏱ m:ss** (30px, 900 bold, gold mirror pill, tabular numbers — ankde hilte nahi).
