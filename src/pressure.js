@@ -50,8 +50,42 @@ export function pressure5({b1 = [], b5 = [], live = 0, now = Date.now(), sym = '
   const out = {dir, conf, score: Math.round(S * 100) / 100, m, parts, even: Math.abs(S) < 0.1, tab: !!tab,
     t0: cur ? cur.t : Math.floor(now / TF5) * TF5, el: cur ? now - cur.t : 0, mvA: Math.round(mv / (A || 1) * 100) / 100, atr: A, px};
   out.ready = readiness(out);
+  out.of = orderFlow({b1, t0: out.t0, open, live: px, now, atr: A});
   return out;
 }
+
+/* v1.0.19 (user 18 Dec 2026): 🟢/🔴 ORDER FLOW ki ek line — "Order flow: BUY ज़्यादा / SELL ज़्यादा / बराबर", baaki jaanch andar.
+   SACH: Exness MT5 (CFD) me asli buyer/seller (aggressor) ginti nahi hoti — sirf bhaav. Isliye ye ANDAAZA hai:
+     1) chal rahi 5m candle ki har 1-min candle (bann rahi wali live bhaav ke saath): close kahan band hua high-low ke beech
+        delta_i = (2c − h − l) / (h − l)  (−1 = sab neeche, +1 = sab upar; lambi neeche wick = kharidaar aaye)
+        wazan = tick volume (feed me ho to) warna candle ki range (gatividhi ka andaaza). 2 se kam candle -> pichhli 1-min bhi.
+        D = Σ wazan·delta / Σ wazan  ->  kharidaar % = 50 + 50·D
+     2) bhaav ne saath diya? (absorption jaanch) 5m open se ab tak chaal ATR me. Dabaav BUY par bhaav upar nahi gaya (< 0.05 ATR)
+        = koi bada seller sokh raha hai -> BUY nahi, बराबर. SELL ulta.
+   BUY / SELL tabhi jab dono saath hon, warna बराबर. -> {side, buy, d, mv, n, absorb, w, why} */
+export const OF_MIN = 0.15, OF_MOVE = 0.05;
+export function orderFlow({b1 = [], t0 = 0, open = 0, live = 0, now = Date.now(), atr = 0}){
+  let L = b1.filter(b => b.t >= t0 && b.t <= now);
+  if(L.length < 2) L = b1.filter(b => b.t <= now).slice(-Math.max(2, L.length + 2));
+  L = L.map((b, i) => { if(i === L.length - 1 && b.t + TF1 > now && live > 0) return {...b, c: live, h: Math.max(b.h, live), l: Math.min(b.l, live)}; return b });
+  const useV = L.length > 0 && L.every(b => b.v > 0);
+  let sw = 0, sd = 0;
+  L.forEach(b => { const r = b.h - b.l; if(!(r > 0)) return; const w = useV ? b.v : r; sw += w; sd += w * (2 * b.c - b.h - b.l) / r });
+  const d = sw > 0 ? cl(sd / sw, -1, 1) : 0, A = atr > 0 ? atr : Math.abs(live) * 0.0005 || 1;
+  const mv = open && live ? (live - open) / A : 0;
+  const raw = d >= OF_MIN ? 'BUY' : d <= -OF_MIN ? 'SELL' : 'EVEN';
+  let side = raw, absorb = false, why = '';
+  if(!sw) why = '1-min data नहीं';
+  else if(raw === 'EVEN') why = 'दबाव साफ़ नहीं';
+  else{
+    const sgn = raw === 'BUY' ? 1 : -1;
+    if(sgn * mv < OF_MOVE){ side = 'EVEN'; absorb = Math.abs(d) >= 0.3; why = absorb ? `${raw} दबाव पर भाव साथ नहीं (absorption)` : `${raw} हल्का, भाव साथ नहीं` }
+    else why = `${raw} दबाव और भाव साथ`;
+  }
+  return {side, raw, buy: Math.round(50 + 50 * d), d: Math.round(d * 100) / 100, mv: Math.round(mv * 100) / 100, n: L.length, absorb, w: useV ? 'tick volume' : 'range', why};
+}
+/* ek line (user: sirf ek line) */
+export const ofLine = o => !o ? '' : o.side === 'BUY' ? '🟢 Order flow: BUY ज़्यादा' : o.side === 'SELL' ? '🔴 Order flow: SELL ज़्यादा' : '⚪ Order flow: बराबर';
 
 /* v1.0.8 (user 17 Dec 2026): 🎯 "trade लेने लायक %" — confidence se alag. Abhi entry ka samay kitna sahi hai:
    (a) candle ke andar samay: 2–3.5 minute = 100; shuru (0–1 min, candle nayi) aur aakhir (4+ min, $0.50 ke liye samay kam) = kam

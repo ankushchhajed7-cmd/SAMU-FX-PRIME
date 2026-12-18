@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {pressure5, readiness} from '../src/pressure.js';
+import {pressure5, readiness, orderFlow, ofLine} from '../src/pressure.js';
+import {barOf} from '../src/data.js';
 import {fromName, SPECS} from '../src/symbols.js';
 import {cursOf} from '../src/news.js';
 
@@ -47,4 +48,45 @@ test('v1.0.13: USOIL naam, news = USD', () => {
   for(const n of ['USOIL', 'USOILm', 'XTIUSD', 'WTI', 'US Oil', 'crude oil']) assert.equal(fromName(n), 'USOIL', n);
   assert.equal(fromName('XAUUSD'), 'XAU/USD'); assert.equal(fromName('US30'), 'US30');
   assert.ok(SPECS.USOIL); assert.deepEqual(cursOf('USOIL'), ['USD']);
+});
+
+/* v1.0.19: order flow ki ek line */
+const t0 = Math.floor(now / 300e3) * 300e3;   // chal rahi 5m candle 10:05
+const m1 = (t, o, h, l, c, v) => ({t, o, h, l, c, ...(v ? {v} : {})});
+test('order flow: close upar + bhaav upar = BUY ज़्यादा', () => {
+  const b1 = [m1(t0, 100, 101, 99.8, 100.9), m1(t0 + 60e3, 100.9, 101.6, 100.8, 101.5), m1(t0 + 120e3, 101.5, 101.8, 101.4, 101.7)];
+  const o = orderFlow({b1, t0, open: 100, live: 101.75, now, atr: 2});
+  assert.equal(o.side, 'BUY'); assert.ok(o.buy > 70); assert.equal(o.absorb, false);
+  assert.equal(ofLine(o), '🟢 Order flow: BUY ज़्यादा');
+});
+test('order flow: SELL ज़्यादा', () => {
+  const b1 = [m1(t0, 100, 100.1, 99, 99.1), m1(t0 + 60e3, 99.1, 99.2, 98.4, 98.5), m1(t0 + 120e3, 98.5, 98.6, 98.2, 98.3)];
+  const o = orderFlow({b1, t0, open: 100, live: 98.25, now, atr: 2});
+  assert.equal(o.side, 'SELL'); assert.ok(o.buy < 30); assert.equal(ofLine(o), '🔴 Order flow: SELL ज़्यादा');
+});
+test('order flow: BUY dabaav par bhaav upar nahi gaya = absorption = बराबर', () => {
+  // har 1-min ki lambi neeche wick (kharidaar), par 5m open se bhaav neeche hi
+  const b1 = [m1(t0, 100, 100, 98.5, 99.9), m1(t0 + 60e3, 99.9, 99.95, 98.6, 99.85), m1(t0 + 120e3, 99.85, 99.9, 98.7, 99.8)];
+  const o = orderFlow({b1, t0, open: 100, live: 99.8, now, atr: 2});
+  assert.equal(o.raw, 'BUY'); assert.equal(o.side, 'EVEN'); assert.equal(o.absorb, true);
+  assert.equal(ofLine(o), '⚪ Order flow: बराबर');
+});
+test('order flow: tick volume ho to wazan usi ka', () => {
+  const b1 = [m1(t0, 100, 101, 99, 100.9, 10), m1(t0 + 60e3, 100.9, 101, 99, 99.1, 500), m1(t0 + 120e3, 99.1, 99.3, 98.9, 99, 300)];
+  const o = orderFlow({b1, t0, open: 100, live: 99, now, atr: 2});
+  assert.equal(o.w, 'tick volume'); assert.equal(o.side, 'SELL');
+});
+test('order flow: candle nayi (1 bar) -> pichhli 1-min bhi', () => {
+  const b1 = [m1(t0 - 120e3, 99, 99.6, 98.9, 99.5), m1(t0 - 60e3, 99.5, 100, 99.4, 99.95), m1(t0, 99.95, 100.3, 99.9, 100.25)];
+  const o = orderFlow({b1, t0, open: 99.95, live: 100.25, now: t0 + 30e3, atr: 2});
+  assert.equal(o.n, 3); assert.equal(o.side, 'BUY');
+});
+test('order flow pressure5 ke andar aata hai', () => {
+  const u = pressure5({...pair(0.4), now, sym: 'EUR/USD'});
+  assert.ok(u.of && ['BUY', 'SELL', 'EVEN'].includes(u.of.side));
+});
+test('feed bar: 6th field tick volume', () => {
+  assert.equal(barOf('1700000000,1,2,0.5,1.5,42').v, 42);
+  assert.equal(barOf('1700000000,1,2,0.5,1.5').v, undefined);
+  assert.equal(barOf('1700000000,1,2,0.5,1.5').t, 1700000000000);
 });

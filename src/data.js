@@ -67,6 +67,8 @@ export async function feedDiag(s, sym){
   const have = Object.keys(L || {}), k = (ALIAS[n] || [n]).find(x => L[x]);
   return k ? {why: 'ok', key: k, have} : {why: 'missing', have};
 }
+/* v1.0.19: feed bar "t,o,h,l,c" (+ 6th field tick volume agar Data Feed EA kabhi bheje — order flow ka wazan usi se) */
+export function barOf(x){ const v = String(x).split(',').map(Number), b = {t: v[0] * 1000, o: v[1], h: v[2], l: v[3], c: v[4]}; if(v[5] > 0) b.v = v[5]; return b }
 async function feedBars(s, sym, tf){
   let L0 = null; if(ALIAS[SPECS[sym].n]){ try{ L0 = await feedLive(s) }catch(e){} }
   const k = feedKey(sym, L0), ck = tf + '|' + k, c = FEED.bars[ck];
@@ -79,9 +81,9 @@ async function feedBars(s, sym, tf){
     if(typeof str !== 'string' || !str) throw new Error('feed me ' + k + ' ' + tf + ' nahi');
     FEED.bars[ck] = {t: Date.now(), s: str};
   }
-  const out = str.split(';').map(x => { const v = x.split(',').map(Number); return {t: v[0] * 1000, o: v[1], h: v[2], l: v[3], c: v[4]} }).filter(b => b.c > 0);
+  const out = str.split(';').map(barOf).filter(b => b.c > 0);
   try{ const L = (await feedLive(s))[k], f = L && L.f && L.f[tf];
-    if(f && out.length && f[0] * 1000 > out[out.length - 1].t) out.push({t: f[0] * 1000, o: f[1], h: f[2], l: f[3], c: f[4]}) }catch(e){}
+    if(f && out.length && f[0] * 1000 > out[out.length - 1].t) out.push(barOf([0, 1, 2, 3, 4, 5].map(i => f[i]).join(','))) }catch(e){}
   if(out.length < 30) throw new Error('feed me kam candles');
   return out;
 }

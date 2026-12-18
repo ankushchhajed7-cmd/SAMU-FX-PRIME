@@ -80,3 +80,12 @@ test('session, CSV, alert message', () => {
   const m = msgOf('tp1', L[0], 5); assert.match(m.title, /TP1/); assert.match(m.body, /5 मिनट पहले/);
   assert.equal(msgOf('nahi', L[0]), null);
 });
+
+test('v1.0.19: order flow record me + CSV + साथ/उल्टा', () => {
+  const L = [], f = {dir: 'BUY', type: 'MARKET', entry: 100, sl: 99, tp1: 101, tp2: 102, q: 'ok', p5: {dir: 'BUY', conf: 80, even: false, of: {side: 'BUY', buy: 72}}};
+  const r = addEntry(L, {fin: f, sym: 'XAU/USD', name: 'XAUUSD', d: 2, tf: '15min', now: 1e12, id: 1e12});
+  assert.equal(r.entry.ofl, 'BUY'); assert.equal(r.entry.ofb, 72);
+  assert.ok(toCSV(L).includes('Order flow')); assert.ok(toCSV(L).includes('खरीदार 72%'));
+  L[0].r1 = 1; const st = ledgerStats(L); assert.equal(st.byOF[0].k, 'साथ');
+  assert.equal(verify(L).ok, true);
+});

@@ -1,5 +1,17 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.19 — 🟢🔴 Order flow ki EK line ⚡ card me (18 Dec 2026, user)
+- User: "सिर्फ एक ही लाइन में, ऑर्डर फ्लो बाय ज़्यादा या सेल ज़्यादा, बाकी सारा डायग्नोसिस इनबिल्ट" + "मुफ़्त वाली अंदाज़ा लाइन परखते हैं". 4/4 + 75% niyam ke upar 5vi jaanch, agle 60 demo trade (US OIL, XAUUSD).
+- ⚡ card me BUY / % ke theek neeche ek line: "🟢 Order flow: BUY ज़्यादा" / "🔴 Order flow: SELL ज़्यादा" / "⚪ Order flow: बराबर" (rang wala dabba, 18px bold).
+- SACH: Exness MT5 (CFD) feed me asli buyer/seller ginti nahi, aur abhi feed me tick volume bhi nahi (sirf t,o,h,l,c). Isliye ANDAAZA (`pressure.js orderFlow`):
+  1) chal rahi 5m candle ki har 1-min candle (bann rahi = live bhaav): delta = (2c − h − l)/(h − l), wazan = range (tick volume aaye to wahi). Kharidaar % = 50 + 50·D. Candle nayi (<2 bar) to pichhli 1-min bhi.
+  2) absorption jaanch: dabaav BUY par 5m open se bhaav 0.05 ATR bhi upar nahi = बराबर (SELL ulta). |D| < 0.15 = बराबर.
+- Ye "1-min दबाव" point se milta-julta hai (dono candle se bane), par sirf chal rahi candle, wick ginta hai, aur bhaav-saath jaanch karta hai.
+- Record: 📜 ledger entry me `ofl` (BUY/SELL/EVEN) + `ofb` (kharidaar %), CSV me "Order flow" column, Trades → 📜 record me "Order flow फ़ैसले के साथ या उल्टा" table. Paper / ✋ trade me `T.ofl`, ⚡ MT5 order body me `ofl`. Hash body badla nahi (purana record juda rehta).
+- Feed parser (`data.js barOf`): agar Data Feed EA kabhi bar me 6th field (tick volume) bheje to wazan usi se — abhi EA badla nahi.
+- Aage (user ke kehne par hi): VPS Data Feed EA har 1-min me up-tick / down-tick gine (tick rule) to andaaza behtar hoga; asli aggressor data sirf CME futures (GC / CL) feed se.
+- Tests 89 pass (7 naye order flow + 1 ledger); jsdom: line ⚡ card me p5top ke neeche, v1.0.19 upar.
+
 ## v1.0.18 — 🔔 TONE tez + 5 alag tone (18 Dec 2026, user)
 - User: "जो टोन बज रही है उसका आवाज़ थोड़ा सा ज़्यादा चाहिए, और टोन में कुछ वैरायटी… कुछ अलग सी टोन जो ध्यान में आ सके जल्दी".
 - Awaaz: sab tone ek master raaste se (DynamicsCompressor + gain 1.0), note ki awaaz 0.22/0.32 se 0.65–0.95 tak. Phone ke media volume par bhi nirbhar.
