@@ -1,5 +1,11 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.17 — timer dabba chhota, "Screen जागती रहेगी" line hatayi (18 Dec 2026, user)
+- User: "स्क्रीन जागती रह जाएगी। ये लाइन मिटा के स्क्वायर थोड़ा सा कम कर देना।"
+- Sab theek (screen-on mila, news lock nahi) -> dabbe me wo line nahi. Screen jaagti rehne ka kaam waisa hi chalta. Line sirf tab: ⚠ screen-on na mile, ya 🔒 news lock.
+- Dabba patla: padding 8->6px, timer pill 30->28px, TONE button 34->30px (12.5px). Baaki sab waisa.
+- Tests 81 pass; jsdom: line chhupi, TONE 30 beep waise hi.
+
 ## v1.0.16 — 🔔 auto TONE चालू / बंद timer dabbe me (18 Dec 2026, user)
 - User: "ऑटो एनालिसिस के स्क्वायर बॉक्स में ही ऑटो टोन ऑन ऑफ… ऑन करूँ तो 30 सेकंड पहले टोन बजते रहना चाहिए… ऑफ रखो तो कुछ नहीं बजेगा".
 - Timer dabbe (`.atm`) me baayen neeche button "🔕 TONE बंद" / "🔔 TONE चालू · 30 sec पहले" (chalu = silver mirror). **Yaad rehta** (`cfg.tone`, default band).

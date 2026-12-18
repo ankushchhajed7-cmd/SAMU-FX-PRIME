@@ -13,7 +13,7 @@ import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify, tone, unlockAudio} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 
-export const VERSION = '1.0.16';
+export const VERSION = '1.0.17';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -363,7 +363,8 @@ function autoUI(){
   /* v1.0.15 user: timer chhota/fika tha — ab bada, bold, gold mirror dabba (pehli nazar me dikhe); aakhri 10 sec chamakta
      v1.0.16 user: isi dabbe me 🔔 TONE चालू / बंद (yaad rehta). Dabba ek baar banta hai, har second sirf ankde badalte — taaki button ka tap na chhoote */
   const left = nx - now, locked = !!(S.lock && S.lock.locked);
-  const st = `${AU.lock ? '☀ Screen जागती रहेगी' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं'}${locked ? ' · 🔒 news lock, रुका' : ''}`;
+  /* v1.0.17 user: "Screen जागती रहेगी" line hatao — sab theek ho to line nahi; sirf ⚠ screen-on na mile ya 🔒 news lock tab dikhe */
+  const st = `${AU.lock ? '' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं'}${locked ? (AU.lock ? '' : ' · ') + '🔒 news lock, रुका' : ''}`;
   const ringing = S.cfg.tone && !locked && left <= 30e3;
   for(const el of [n, inC]){ if(!el) continue; atmFill(el, st, left, locked, ringing) }
   n.style.display = cardOn ? 'none' : '';
@@ -372,7 +373,7 @@ function atmFill(el, st, left, locked, ringing){
   if(!el.querySelector('.atm')) el.innerHTML = `<div class="atm"><div class="atm-l"><span class="atm-k">🤖 अगला auto ANALYSIS</span><span class="atm-s"></span><button class="atm-tone" type="button" data-tone="1"></button></div><span class="atm-t"></span></div><div class="atm-p"></div>`;
   const q = c => el.querySelector(c);
   q('.atm').classList.toggle('lk', locked);
-  q('.atm-s').textContent = st;
+  q('.atm-s').textContent = st; q('.atm-s').style.display = st ? '' : 'none';
   const tb = q('.atm-tone'); tb.classList.toggle('on', !!S.cfg.tone);
   tb.textContent = S.cfg.tone ? '🔔 TONE चालू · 30 sec पहले' : '🔕 TONE बंद';
   const pt = q('.atm-t'); pt.textContent = (ringing ? '🔔 ' : '⏱ ') + mmss(left);
