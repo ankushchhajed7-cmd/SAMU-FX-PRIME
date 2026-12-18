@@ -13,7 +13,7 @@ import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 
-export const VERSION = '1.0.14';
+export const VERSION = '1.0.15';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -360,10 +360,14 @@ function autoUI(){
   if(inC) inC.style.display = AU.on && cardOn ? '' : 'none';
   if(!AU.on){ n.style.display = ''; n.textContent = 'चालू करें तो screen जागती रहेगी और हर 5 मिनट candle के 2:30 पर ANALYSIS अपने आप चलेगा।'; return }
   const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3, nx = now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT;
-  const t = `${AU.lock ? '☀ Screen जागती रहेगी' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं'} · अगला auto ANALYSIS <b>${mmss(nx - now)}</b> में${S.lock && S.lock.locked ? ' · 🔒 news lock, रुका' : ''}`;
-  n.innerHTML = t + (AU.res ? '<br>पिछला: ' + AU.res : '');
+  /* v1.0.15 user: timer chhota/fika tha — ab bada, bold, gold mirror dabba (pehli nazar me dikhe); aakhri 10 sec chamakta */
+  const left = nx - now, locked = !!(S.lock && S.lock.locked);
+  const st = `${AU.lock ? '☀ Screen जागती रहेगी' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं'}${locked ? ' · 🔒 news lock, रुका' : ''}`;
+  const t = `<div class="atm${locked ? ' lk' : ''}"><div class="atm-l"><span class="atm-k">🤖 अगला auto ANALYSIS</span><span class="atm-s">${st}</span></div><span class="atm-t${!locked && left <= 10e3 ? ' soon' : ''}">⏱ ${mmss(left)}</span></div>`;
+  const pr = AU.res ? `<div class="atm-p">पिछला: ${AU.res}</div>` : '';
+  n.innerHTML = t + pr;
   n.style.display = cardOn ? 'none' : '';
-  if(inC && cardOn) inC.innerHTML = '🤖 ' + t + (AU.res ? ' · पिछला: ' + AU.res : '');
+  if(inC && cardOn) inC.innerHTML = t + pr;
 }
 function autoTick(){
   if(!AU.on) return;

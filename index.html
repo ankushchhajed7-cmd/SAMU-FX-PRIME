@@ -119,7 +119,17 @@ nav button.on{color:var(--gold)}
 #p5Box{padding:14px}
 .ptag{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:8px 12px;border-radius:12px;border:2px solid var(--gold);background:linear-gradient(135deg,rgba(233,196,106,.18),rgba(200,200,210,.10))}
 .ptag b{font-size:26px;letter-spacing:1px;color:var(--gold)}.ptag span{font-size:13px;color:var(--mu,#aaa)}
-.p5auto{font-size:11.5px;line-height:1.35;color:var(--mu,#aaa);margin:2px 0 0;padding:3px 8px;border-left:2px solid var(--gold);background:rgba(233,196,106,.06);border-radius:4px}.p5auto b{color:var(--gold)}
+.p5auto{margin:4px 0 2px}
+/* v1.0.15 🤖 auto ANALYSIS timer — bada, bold, gold mirror */
+.atm{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:14px;border:2px solid var(--gold);background:linear-gradient(135deg,rgba(233,196,106,.20),rgba(200,200,210,.10));box-shadow:0 0 14px #e9c46a40}
+.atm-l{display:flex;flex-direction:column;gap:2px;min-width:0}
+.atm-k{font-size:15px;font-weight:800;color:var(--gold);line-height:1.2}
+.atm-s{font-size:12px;color:var(--mu);line-height:1.3}
+.atm-t{flex:none;font:900 30px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.5px;padding:6px 12px;border-radius:12px;background:var(--goldm);color:#1a1205;box-shadow:0 0 16px #e9c46a66,inset 0 1px 0 #fff8;white-space:nowrap}
+.atm-t.soon{--c:var(--up);background:linear-gradient(135deg,#1f7a44,#7dffb0 45%,#2fae63);animation:glow 1s ease-in-out infinite}
+.atm.lk{border-color:#666;box-shadow:none}.atm.lk .atm-t{background:#444;color:#ddd;box-shadow:none}
+.atm-p{margin-top:5px;font-size:12.5px;color:var(--mu);line-height:1.35}
+@media (max-width:360px){.atm-t{font-size:25px;padding:5px 9px}.atm-k{font-size:14px}}
 .p5top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
 .p5dir{font:800 42px Cinzel,serif;line-height:1;color:var(--c);text-shadow:0 0 6px color-mix(in srgb,var(--c) 40%,transparent)}
 .p5conf{text-align:center;border:2px solid var(--c);border-radius:16px;padding:6px 12px;min-width:96px}

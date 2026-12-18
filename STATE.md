@@ -1,5 +1,12 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.15 — 🤖 auto ANALYSIS timer bada, bold, highlighted (18 Dec 2026, user)
+- User (USOIL screenshot): "एनालिसिस के ऊपर जो टाइमर चल रहा है… समझ में नहीं आ रहा… थोड़ा बड़ा, हाईलाइटेड और बोल्ड करना" — pehli nazar me dikhe.
+- Timer ab ek gold-border dabba (`.atm`): baayen "🤖 अगला auto ANALYSIS" (15px bold gold) + neeche chhoti line screen-on / 🔒 news lock; daayen bada **⏱ m:ss** (30px, 900 bold, gold mirror pill, tabular numbers — ankde hilte nahi).
+- Aakhri 10 sec: pill hara + chamak (glow). News lock: dabba grey. "पिछला: …" alag line neeche.
+- Dono jagah same (⚡ card ke andar aur ANALYSIS ke neeche #autoNote). 360px se patli screen par pill 25px. Baaki screen waisi hi.
+- Tests 81 pass.
+
 ## v1.0.14 — ek screen me sab: AUTO timer ⚡ card ke andar (17 Dec 2026, user)
 - User: timer confidence ke upar card ke andar, upar se hatao; "ये सिर्फ़ अभी का दबाव है…" wala note hatao; TradingView ko dark peela border.
 - AUTO chalu + ⚡ card dikhe -> timer (screen-on · agla auto ANALYSIS m:ss · pichhla) card ke andar 📍 pair aur "⚡ पहला जवाब" ke neeche, BUY/% ke upar, patli line (11.5px). Upar wala #autoNote tab chhupa. AUTO band / card nahi -> upar wala hi (pehle jaisa).
