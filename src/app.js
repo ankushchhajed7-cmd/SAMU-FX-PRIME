@@ -12,9 +12,9 @@ import {pressure5, ofLine, BN_SYM, realFlow, ofCombine} from './pressure.js';
 import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify, ring, TONES, unlockAudio} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
-import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText} from './investor.js';
+import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict} from './investor.js';
 
-export const VERSION = '1.0.21';
+export const VERSION = '1.0.22';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -735,11 +735,23 @@ function ivSetupUI(){
   $('ivSetup').innerHTML = `<b>🔐 एक बार setup</b>
    <div class="note">${c.from === 'iw' ? '✓ Investor Watch app वाला GitHub token और secret key इसी phone से अपने आप मिल गए।' : c.from === 'app' ? '✓ Token और secret key इस app में भरे हैं (सिर्फ़ इस phone में)।' : '✗ अभी token / secret key नहीं मिली। Investor Watch में पहले से भरी हो तो वो अपने आप आ जाती है; वरना यहाँ भरें।'}</div>
    <ol class="help"><li>GitHub → Settings → Developer settings → Fine-grained token → सिर्फ़ <b>INVESTOR-ID</b> repo → <b>Actions: Read and write</b> + <b>Contents: Read</b>।</li>
-   <li>INVESTOR-ID repo → Settings → Secrets and variables → Actions → secret <b>IW_KEY</b> (पहले से बना है तो वही key नीचे डालें)।</li></ol>
+   <li>INVESTOR-ID repo → Settings → Secrets and variables → Actions → secret <b>IW_KEY</b> (पहले से बना है तो वही key नीचे डालें)।</li><li>नया token बनाया? पुराना मिटाकर नया नीचे paste करें, Save दबाएँ, फिर 🔑 Token जाँचें।</li></ol>
    <div class="fld"><label class="lbl" for="ivPat">GitHub token</label><input id="ivPat" type="password" autocomplete="off" placeholder="${c.from === 'iw' ? 'ख़ाली = Investor Watch वाला' : 'github_pat_…'}" value="${esc(own.pat || '')}"></div>
    <div class="fld"><label class="lbl" for="ivKey">Secret key (IW_KEY वाली)</label><input id="ivKey" type="password" autocomplete="off" placeholder="${c.from === 'iw' ? 'ख़ाली = Investor Watch वाली' : 'IW_KEY जैसी'}" value="${esc(own.key || '')}"></div>
-   <div class="two"><button class="ok" id="ivSave">Save</button></div>`;
+   <div class="two"><button class="ok" id="ivSave">Save</button><button class="cancel" id="ivChk">🔑 Token जाँचें</button></div><div class="note" id="ivChkOut"></div>`;
+  $('ivChk').onclick = ivCheck;
   $('ivSave').onclick = () => { LS.set('inv', {pat: $('ivPat').value.trim(), key: $('ivKey').value}); toast('✓ Save (सिर्फ़ इस phone में)'); ivSetupUI() };
+}
+async function ivCheck(){
+  const c = ivCfg(), out = $('ivChkOut'); if(out) out.textContent = 'जाँच रहे हैं…';
+  const v = {has: !!c.pat, from: c.from, tail: c.pat.slice(-4)};
+  if(c.pat){
+    try{ const r = await fetch('https://api.github.com/user', {cache: 'no-store', headers: {'Authorization': 'Bearer ' + c.pat, 'Accept': 'application/vnd.github+json'}}); v.user = r.status === 401 ? 401 : r.ok ? await r.json() : null }catch(e){}
+    if(v.user !== 401){ try{ const r = await ivApi('/actions/workflows/' + IW.wf); v.wf = r.status; v.need = r.headers.get('x-accepted-github-permissions') || '' }catch(e){} }
+  }
+  const html = tokenVerdict(v).map(esc).join('<br>');
+  if(out) out.innerHTML = html; else ivMsg(html);
+  $('ivSetup').scrollIntoView({behavior: 'smooth'});
 }
 function ivListUI(){
   $('ivList').innerHTML = IV.list.length ? IV.list.map(x => `<button class="chip${x.login === IV.cur ? ' on' : ''}" data-iv="${esc(x.login)}">${esc(x.pf || 'MT5')} ···${esc(String(x.login).slice(-3))} · ${esc(x.server || '')}</button>`).join('') : '<div class="note">अभी कोई नहीं — ऊपर से पहली जाँच शुरू करें।</div>';
@@ -772,7 +784,9 @@ async function ivStart(){
     try{ r = await ivApi('/actions/workflows/' + IW.wf + '/dispatches', {method: 'POST', body: JSON.stringify(dispatchBody(f, enc))}) }catch(e){ ivMsg('⚠️ Internet / GitHub से बात नहीं हुई: ' + esc(e.message)); return }
     if(r.status !== 204){
       const t = await r.text().catch(() => '');
-      ivMsg(r.status === 401 ? '⚠️ GitHub token ग़लत / expire (401)' : r.status === 403 ? '⚠️ Token को इजाज़त नहीं (403) — INVESTOR-ID repo पर "Actions: Read and write" दें' : r.status === 404 ? '⚠️ Workflow नहीं मिला (404) — token में INVESTOR-ID repo चुना है?' : '⚠️ GitHub error ' + r.status + ' ' + esc(t.slice(0, 120)));
+      const E = ghErr(r.status, t, r.headers.get('x-accepted-github-permissions'));
+      ivMsg(esc(E.txt) + (E.tips.length ? '<ol class="help">' + E.tips.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '') + '<button class="chip" id="ivChk2">🔑 Token जाँचें</button>');
+      const b2 = $('ivChk2'); if(b2) b2.onclick = ivCheck;
       return;
     }
     $('ivPw').value = ''; f.pw = '';

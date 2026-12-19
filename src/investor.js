@@ -59,6 +59,8 @@ export function scanWhy(sc){
   if(!sc) return '';
   if(sc.state === 'done') return '';
   const m = String(sc.msg || ''), st = sc.stage || '';
+  if(/decrypt/i.test(m)) return 'Secret key मेल नहीं खाती — app के "एक बार setup" में वही secret key डालें जो INVESTOR-ID के repo secret IW_KEY में है (याद न हो तो GitHub पर IW_KEY नई value से update करें और वही यहाँ डालें)।';
+  if(/IW_KEY set nahi/.test(m)) return 'INVESTOR-ID repo में secret IW_KEY नहीं बना — Settings → Secrets and variables → Actions में IW_KEY बनाएँ, वही key app में डालें।';
   if(/IPC timeout|-10005/.test(m)) return 'MT terminal से बात नहीं हुई (IPC timeout)। password / server दोबारा जाँचें; server सही हो तो "और options" में broker का अपना MT5 installer link डालें। ये dikkat 19 Nov के बाद कुछ MT5 brokers (Exness, Vantage) पर आई थी।';
   if(/password|authoriz|Invalid account|-6\b/i.test(m)) return 'Login नहीं हुआ — investor password या server ग़लत / बदल गया।';
   if(st === 'setup') return 'GitHub machine पर MT install नहीं हुआ — installer link जाँचें।';
@@ -297,4 +299,35 @@ export function reportText(rep){
   if(rep.note) L.push(rep.note);
   L.push('(trade history से अंदाज़ा, EA का असली code नहीं)');
   return L.join('\n');
+}
+
+/* ---------- v1.0.22: GitHub ki asli galti (user 19 Dec: token badla, phir bhi wahi 403) ----------
+   Pehle har 403 par ek hi fixed line thi — GitHub ka apna message chhup jaata tha. Ab wo bhi dikhta hai + kya jaanchein. */
+export function ghErr(status, body, need){
+  let gm = '';
+  try{ gm = JSON.parse(body || '{}').message || '' }catch(e){ gm = String(body || '').slice(0, 160) }
+  const tail = (gm ? ` GitHub: "${gm}"` : '') + (need ? ` (ज़रूरी इजाज़त: ${need})` : '');
+  if(status === 401) return {txt: '⚠️ GitHub token ग़लत या expire (401).' + tail, tips: ['Token दोबारा बनाकर "एक बार setup" में भरें और Save करें।']};
+  if(status === 403) return {txt: '⚠️ GitHub ने मना किया (403).' + tail, tips: [
+    'Token के "Repository access" में "Only select repositories" और उसमें INVESTOR-ID चुना हो। "Public repositories (read-only)" से सिर्फ़ पढ़ सकते हैं, जाँच शुरू नहीं होती।',
+    '"Repository permissions" में Actions = Read and write, फिर नीचे Update दबाया हो।',
+    'App में वही token भरा हो जिसे बदला। Token "Regenerate" किया हो तो नया token यहाँ setup में भरें।',
+    'सबसे आसान: बिलकुल नया fine-grained token बनाकर (सिर्फ़ INVESTOR-ID, Actions: Read and write, Contents: Read) यहाँ भरें।']};
+  if(status === 404) return {txt: '⚠️ GitHub को workflow नहीं मिला (404).' + tail, tips: ['Token के "Repository access" में INVESTOR-ID चुना हो।']};
+  if(status === 422) return {txt: '⚠️ GitHub ने request नहीं मानी (422).' + tail, tips: []};
+  return {txt: '⚠️ GitHub error ' + status + '.' + tail, tips: []};
+}
+
+/* 🔑 Token जाँचें: /user + workflow पढ़ना -> Hindi नतीजा */
+export function tokenVerdict(c){
+  const L = [];
+  if(!c.has) return ['✗ Token भरा ही नहीं है।'];
+  L.push(`Token: ${c.from === 'iw' ? 'Investor Watch वाला' : 'इस app में भरा'} (आख़िरी 4 अक्षर …${c.tail})`);
+  if(c.user === 401){ L.push('✗ Token ग़लत या expire — GitHub ने पहचाना नहीं।'); return L }
+  L.push(c.user && c.user.login ? `✓ Token सही है, खाता: ${c.user.login}` : '? Token की पहचान नहीं हो सकी (net?)');
+  if(c.wf === 200) L.push('✓ INVESTOR-ID के Actions पढ़ सकता है। अब भी 403 आए तो Actions = "Read and write" नहीं है (सिर्फ़ Read है)।');
+  else if(c.wf === 403 || c.wf === 404) L.push('✗ INVESTOR-ID के Actions तक पहुँच नहीं — token में INVESTOR-ID repo या Actions इजाज़त नहीं।');
+  else if(c.wf) L.push('? Actions जाँच: GitHub ' + c.wf);
+  if(c.need) L.push('GitHub के हिसाब से ज़रूरी: ' + c.need);
+  return L;
 }

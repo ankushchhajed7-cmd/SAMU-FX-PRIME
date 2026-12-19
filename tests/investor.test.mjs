@@ -59,6 +59,8 @@ test('scan.json ki galti Hindi me', () => {
   assert.equal(scanWhy({state: 'done'}), '');
   assert.match(scanWhy({state: 'error', stage: 'login', msg: "MT5 login nahi hua (-10005, 'IPC timeout')"}), /IPC timeout/);
   assert.match(scanWhy({state: 'error', stage: 'setup', msg: ''}), /install/);
+  assert.match(scanWhy({state: 'error', stage: 'password', msg: 'Password decrypt nahi hua — app me Secret key wahi daalo jo repo secret IW_KEY me hai'}), /Secret key मेल नहीं/);
+  assert.match(scanWhy({state: 'error', stage: 'input', msg: 'Repo secret IW_KEY set nahi hai (Settings > Secrets > Actions)'}), /IW_KEY नहीं बना/);
 });
 
 const ST = {platform: 'MT5', scanned: '2026.12.19 12:00:00', account: {login: '***366', server: 'Demo-Server', currency: 'USD', balance: 1000, equity: 990, leverage: 500, type: 'DEMO'},
@@ -102,4 +104,18 @@ test('khaali / galat data par crash nahi', () => {
   const R = buildReport({account: {}, eas: [], note: 'Is account me koi trade history nahi mili'});
   assert.match(reportHtml(R), /कोई EA/); assert.match(R.note, /history नहीं/);
   assert.equal(typeHi('Single trade (ek signal = ek trade)'), 'एक signal = एक trade (grid नहीं)');
+});
+
+test('v1.0.22: 403 par GitHub ka asli message + jaanch ke kadam', async () => {
+  const {ghErr, tokenVerdict} = await import('../src/investor.js');
+  const e = ghErr(403, '{"message":"Resource not accessible by personal access token"}', 'actions=write');
+  assert.match(e.txt, /403/); assert.match(e.txt, /Resource not accessible by personal access token/); assert.match(e.txt, /actions=write/);
+  assert.ok(e.tips.some(t => /Public repositories/.test(t)) && e.tips.some(t => /Regenerate/.test(t)));
+  assert.match(ghErr(401, 'x').txt, /401/);
+  assert.match(ghErr(422, '{"message":"Unexpected inputs"}').txt, /Unexpected inputs/);
+  assert.deepEqual(tokenVerdict({has: false}), ['✗ Token भरा ही नहीं है।']);
+  assert.ok(tokenVerdict({has: true, from: 'app', tail: 'abcd', user: 401}).some(l => /expire/.test(l)));
+  const ok = tokenVerdict({has: true, from: 'app', tail: 'abcd', user: {login: 'ankushchhajed7-cmd'}, wf: 403});
+  assert.ok(ok.some(l => /…abcd/.test(l)) && ok.some(l => /पहुँच नहीं/.test(l)));
+  assert.ok(tokenVerdict({has: true, from: 'iw', tail: 'x', user: {login: 'a'}, wf: 200}).some(l => /Read and write/.test(l)));
 });

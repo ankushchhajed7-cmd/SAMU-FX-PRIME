@@ -1,5 +1,13 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.22 — 🕵 EA जाँच: GitHub ki asli galti + 🔑 Token जाँचें (19 Dec 2026, user)
+- User ne jaanch dabayi: "⚠ Token को इजाज़त नहीं (403)". Token me Actions + Contents Read and write kiya, phir bhi wahi message; uske paas 2-3 token hain, shak hai app me kaun sa hai.
+- Jaancha: INVESTOR-ID me Actions chalu (aaj scheduled runs chale), strategy-scan.yml main par workflow_dispatch ke saath — yaani rok token ki hai. GitHub par 19 Dec ko koi Scan run nahi bana.
+- Pehle har 403 par ek fixed line thi, GitHub ka apna message chhupta tha. Ab (`investor.js ghErr`): GitHub ka message + `x-accepted-github-permissions` (mile to) + kya jaanchein: "Only select repositories" me INVESTOR-ID ("Public repositories (read-only)" se sirf padh sakte hain), Actions = Read and write + Update, app me wahi token (Regenerate = naya token yahan bharo), ya bilkul naya token.
+- 🔑 Token जाँचें (setup card + error ke neeche): /user (401 = galat / expire, warna khata naam), INVESTOR-ID workflow padhna (403/404 = repo ya Actions ki ijazat nahi), token kahan se (app / Investor Watch) + aakhri 4 akshar. Write ijazat bina dispatch ke jaanch nahi sakte.
+- `scanWhy`: "Password decrypt nahi hua" ab "Secret key मेल नहीं खाती (IW_KEY)" batata hai (pehle galti se "investor password galat" bolta); IW_KEY na bana ho to bhi alag line.
+- Tests 103 pass; jsdom: 403 -> GitHub message + kadam + Token जाँचें -> "Actions तक पहुँच नहीं".
+
 ## v1.0.21 — 🕵 EA जाँच: Investor ID से पूरा ब्योरा, बिना VPS (19 Dec 2026, user)
 - User: "नए SAMU FX में एक option ... इन्वेस्टर आईडी पासवर्ड डालता हूँ तो वो किस तरह से चल रहा है इसका पूरा डिटेल्स ... यानी सेम ये मैं फिर बना सकता हूँ" + "पुराने में VPS पे अकाउंट लॉगिन करना पड़ता था ... सिर्फ ऐप पे इन्वेस्टर आईडी पासवर्ड डालूँ तो सब चालू हो जाए".
 - Naya nav tab **🕵 EA जाँच** (`#s-inv`, nav ab 5 button). Form: MT5 / MT4, login, server, investor password, "और options" (broker installer link — MT4 me zaroori, InstaForex ek tap; history din, 0 = sab). Button 🔍 जाँच शुरू.
