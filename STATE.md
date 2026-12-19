@@ -8,6 +8,9 @@
 - `scanWhy`: "Password decrypt nahi hua" ab "Secret key मेल नहीं खाती (IW_KEY)" batata hai (pehle galti se "investor password galat" bolta); IW_KEY na bana ho to bhi alag line.
 - Tests 103 pass; jsdom: 403 -> GitHub message + kadam + Token जाँचें -> "Actions तक पहुँच नहीं".
 
+- ✅ PEHLI ASLI JAANCH (19 Dec 2026, 6:52 PM IST): Exness-MT5Real39 ***286, run 50492547310 success ~7.5 min (MT5 install ~5 min, login + data ~2 min). Yaani INVESTOR-ID v1.15.0 wala start.ini login fix Exness MT5 par chal gaya (19 Nov ke baad pehli safal MT5 jaanch). Nateeja: "Rk Combo" EA, BTCUSDm, 4 magic (222244, 44455 Marksman, 44447 Lancer, 44454 Phantom), sab BUY STOP / SELL STOP breakout pending, 60 trades sirf 12–19 Dec.
+- Raaste me seekha: (1) token "…tppC" ke paas INVESTOR-ID Actions sirf Read tha -> 403 "Resource not accessible by personal access token"; naya token dala. (2) App ki secret key IW_KEY se alag thi -> "Password decrypt nahi hua"; user ne IW_KEY nayi value se update ki, wahi app me. Investor Watch app me bhi ab nayi key chahiye.
+
 ## v1.0.21 — 🕵 EA जाँच: Investor ID से पूरा ब्योरा, बिना VPS (19 Dec 2026, user)
 - User: "नए SAMU FX में एक option ... इन्वेस्टर आईडी पासवर्ड डालता हूँ तो वो किस तरह से चल रहा है इसका पूरा डिटेल्स ... यानी सेम ये मैं फिर बना सकता हूँ" + "पुराने में VPS पे अकाउंट लॉगिन करना पड़ता था ... सिर्फ ऐप पे इन्वेस्टर आईडी पासवर्ड डालूँ तो सब चालू हो जाए".
 - Naya nav tab **🕵 EA जाँच** (`#s-inv`, nav ab 5 button). Form: MT5 / MT4, login, server, investor password, "और options" (broker installer link — MT4 me zaroori, InstaForex ek tap; history din, 0 = sab). Button 🔍 जाँच शुरू.
