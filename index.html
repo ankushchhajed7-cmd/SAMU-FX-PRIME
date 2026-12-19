@@ -83,8 +83,8 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--gold);font-weight:600
 .steps li.stop{opacity:.45}.steps li.stop span{color:var(--mu)}
 .helpc{border-color:#5a2a2a}.helpc b{color:var(--gold)}ol.help{margin:6px 0 10px;padding-left:20px;line-height:1.55;font-size:14px}ol.help li{margin:4px 0}
 .code{font-family:ui-monospace,monospace;font-size:12px;background:#0c0b09;border:1px solid #2a251c;border-radius:8px;padding:8px;word-break:break-all;user-select:all;color:#e9e2cf}
-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,1fr);background:#0a0907;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
-nav button{min-height:62px;border:0;background:none;font-size:12.5px;color:var(--mu);display:grid;place-items:center;padding:6px 0}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(5,1fr);background:#0a0907;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav button{min-height:62px;border:0;background:none;font-size:12px;color:var(--mu);display:grid;place-items:center;padding:6px 0}
 nav button i{font-style:normal;font-size:20px}
 nav button.on{color:var(--gold)}
 .seg{display:flex;background:#0c0b09;border:1px solid var(--line);border-radius:13px;padding:3px}
@@ -168,6 +168,14 @@ nav button.on{color:var(--gold)}
 .rdyt{font-size:13.5px;color:#222}.rdyt b{color:#111}
 #p5Box .acts{margin-top:12px}#p5Box2{padding:2px 4px}
 .acts button:disabled{opacity:.55}
+/* v1.0.21 🕵 EA जाँच (Investor ID) */
+.ivr{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #1d1a15;font-size:14px}
+.ivr:last-child{border:0}.ivr span{color:var(--mu);flex:0 0 38%}.ivr b{font-weight:600;text-align:right;flex:1;word-break:break-word}
+.ivc{display:inline-block;margin-left:6px;font-style:normal;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:8px;border:1px solid var(--mu);color:var(--mu);white-space:nowrap}
+.ivc.ok{border-color:var(--up);color:var(--up)}.ivc.wk{border-color:var(--warn);color:var(--warn)}
+.ivh{margin:14px 0 4px;font-weight:800;color:var(--gold);font-size:15.5px}
+#ivMsg a,#ivRep a{color:var(--gold)}
+.ivbad{color:var(--warn)}
 @media (prefers-reduced-motion:reduce){.glow,.blink{animation:none}}
 </style>
 </head>
@@ -232,7 +240,27 @@ nav button.on{color:var(--gold)}
   <div class="card"><b>📡 Data</b><div class="note" id="dataInfo">—</div></div>
  </section>
 
- <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-tr"><i>📒</i>Trades</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-more"><i>☰</i>और</button></nav>
+ <section class="scr" id="s-inv">
+  <div class="card"><b>🕵 Investor ID से EA की पूरी जाँच</b>
+   <div class="note">सिर्फ़ investor login, password और server डालें। जाँच GitHub की मुफ़्त Windows machine पर चलती है — VPS पर login नहीं करना। Password phone में ही encrypt होकर जाता है, कहीं save नहीं होता। कोई trade नहीं होता (investor login सिर्फ़ देख सकता है)।</div>
+   <div class="seg" id="ivPf"><button class="on" data-k="MT5">MT5</button><button data-k="MT4">MT4</button></div>
+   <div class="fld"><label class="lbl" for="ivLogin">Account number (login)</label><input id="ivLogin" inputmode="numeric" autocomplete="off" placeholder="जैसे 72929366"></div>
+   <div class="fld"><label class="lbl" for="ivServer">Server</label><input id="ivServer" autocomplete="off" placeholder="जैसे Exness-MT5Real8"></div>
+   <div class="fld"><label class="lbl" for="ivPw">Investor password</label><input id="ivPw" type="password" autocomplete="new-password" placeholder="सिर्फ़ investor (read-only) password"></div>
+   <details id="ivMore"><summary>और options</summary>
+    <div class="fld"><label class="lbl" for="ivInst">Broker का installer link (MT4 में ज़रूरी, MT5 में ख़ाली = अपने आप)</label><input id="ivInst" autocomplete="off" placeholder="https://…setup.exe"></div>
+    <button class="chip" id="ivInsta" style="margin-top:8px">InstaForex MT4 link भरो</button>
+    <div class="fld"><label class="lbl" for="ivDays">कितने दिन की history (0 = सब)</label><input id="ivDays" inputmode="numeric" autocomplete="off" value="0"></div>
+   </details>
+   <button class="big" id="ivGo">🔍 जाँच शुरू</button>
+   <div class="note" id="ivMsg"></div>
+  </div>
+  <div class="card"><b>📂 जाँचे गए खाते</b><div class="note">दबाएँ = उस खाते का पूरा ब्योरा।</div><div class="chips" id="ivList" style="flex-wrap:wrap"></div></div>
+  <div id="ivRep"></div>
+  <div class="card" id="ivSetup"></div>
+ </section>
+
+ <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-tr"><i>📒</i>Trades</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-inv"><i>🕵</i>EA जाँच</button><button data-s="s-more"><i>☰</i>और</button></nav>
 </div>
 <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>

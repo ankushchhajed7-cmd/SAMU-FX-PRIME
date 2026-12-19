@@ -12,8 +12,9 @@ import {pressure5, ofLine, BN_SYM, realFlow, ofCombine} from './pressure.js';
 import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify, ring, TONES, unlockAudio} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
+import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText} from './investor.js';
 
-export const VERSION = '1.0.20';
+export const VERSION = '1.0.21';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -668,7 +669,7 @@ $('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
-  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an') draw(); if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } scrollTo(0, 0) });
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an') draw(); if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invUI(); scrollTo(0, 0) });
 function sw(id, k){ const b = $(id); b.classList.toggle('off', !S.cfg[k]); b.onclick = () => { S.cfg[k] = !S.cfg[k]; LS.set('cfg', S.cfg); b.classList.toggle('off', !S.cfg[k]) } }
 sw('swAuto', 'auto'); sw('swAi', 'ai');
 /* 🔔 alert switch: chalu karte waqt phone se ijazat */
@@ -709,6 +710,96 @@ $('kSave').onclick = () => {
 $('tvSrc').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if(!b) return; S.cfg.tvSrc = b.dataset.src; LS.set('cfg', S.cfg); more(); mountTV(true) });
 /* link me #keys=... ho to keys apne aap (purane app ka share link) */
 try{ if(location.hash.includes('keys=')){ const k = parseKeys(location.hash); LS.set('ov', Object.assign(LS.get('ov', {}), k)); history.replaceState(null, '', location.pathname); setTimeout(() => toast('✅ Keys आ गईं'), 500) } }catch(e){}
+
+
+/* ---------- v1.0.21 🕵 EA जाँच: Investor ID se, bina VPS (INVESTOR-ID ka Strategy Scan workflow, src/investor.js) ----------
+   User 19 Dec 2026: "sirf app me investor ID password daalun to apne aap check kare ki ye kis tarah chal raha hai ... same ye main phir bana sakun"
+   + "VPS pe login nahi karna". Token + secret key: Investor Watch (isi github.io par) ka 'iw_scan' apne aap, ya yahan ek baar. */
+const IV = {pf: 'MT5', busy: false, timer: null, run: LS.get('invrun', null), list: LS.get('invlist', []), cur: LS.get('invcur', ''), rep: null, msg: ''};
+function ivCfg(){
+  const own = LS.get('inv', {});
+  if(own.pat && own.key) return {pat: own.pat, key: own.key, from: 'app'};
+  try{ const iw = JSON.parse(localStorage.getItem('iw_scan') || 'null'); if(iw && iw.pat && iw.key) return {pat: String(iw.pat).trim(), key: iw.key, from: 'iw'} }catch(e){}
+  return {pat: own.pat || '', key: own.key || '', from: ''};
+}
+const ivApi = (path, opt = {}) => fetch('https://api.github.com/repos/' + IW.owner + '/' + IW.repo + path, Object.assign({cache: 'no-store'}, opt, {
+  headers: Object.assign({'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Authorization': 'Bearer ' + ivCfg().pat}, opt.headers || {})}));
+async function ivFile(login, file){
+  if(ivCfg().pat){ try{ const r = await ivApi('/contents/data/' + login + '/' + file + '?ref=' + IW.branch + '&t=' + Date.now(), {headers: {'Accept': 'application/vnd.github.raw+json'}}); if(r.ok) return r.json(); if(r.status === 404) return null }catch(e){} }
+  const r = await fetch(`https://raw.githubusercontent.com/${IW.owner}/${IW.repo}/${IW.branch}/data/${login}/${file}?t=${Date.now()}`, {cache: 'no-store'});
+  return r.ok ? r.json() : null;
+}
+function ivMsg(h){ IV.msg = h; const m = $('ivMsg'); if(m) m.innerHTML = h }
+function ivSetupUI(){
+  const c = ivCfg(), own = LS.get('inv', {});
+  $('ivSetup').innerHTML = `<b>🔐 एक बार setup</b>
+   <div class="note">${c.from === 'iw' ? '✓ Investor Watch app वाला GitHub token और secret key इसी phone से अपने आप मिल गए।' : c.from === 'app' ? '✓ Token और secret key इस app में भरे हैं (सिर्फ़ इस phone में)।' : '✗ अभी token / secret key नहीं मिली। Investor Watch में पहले से भरी हो तो वो अपने आप आ जाती है; वरना यहाँ भरें।'}</div>
+   <ol class="help"><li>GitHub → Settings → Developer settings → Fine-grained token → सिर्फ़ <b>INVESTOR-ID</b> repo → <b>Actions: Read and write</b> + <b>Contents: Read</b>।</li>
+   <li>INVESTOR-ID repo → Settings → Secrets and variables → Actions → secret <b>IW_KEY</b> (पहले से बना है तो वही key नीचे डालें)।</li></ol>
+   <div class="fld"><label class="lbl" for="ivPat">GitHub token</label><input id="ivPat" type="password" autocomplete="off" placeholder="${c.from === 'iw' ? 'ख़ाली = Investor Watch वाला' : 'github_pat_…'}" value="${esc(own.pat || '')}"></div>
+   <div class="fld"><label class="lbl" for="ivKey">Secret key (IW_KEY वाली)</label><input id="ivKey" type="password" autocomplete="off" placeholder="${c.from === 'iw' ? 'ख़ाली = Investor Watch वाली' : 'IW_KEY जैसी'}" value="${esc(own.key || '')}"></div>
+   <div class="two"><button class="ok" id="ivSave">Save</button></div>`;
+  $('ivSave').onclick = () => { LS.set('inv', {pat: $('ivPat').value.trim(), key: $('ivKey').value}); toast('✓ Save (सिर्फ़ इस phone में)'); ivSetupUI() };
+}
+function ivListUI(){
+  $('ivList').innerHTML = IV.list.length ? IV.list.map(x => `<button class="chip${x.login === IV.cur ? ' on' : ''}" data-iv="${esc(x.login)}">${esc(x.pf || 'MT5')} ···${esc(String(x.login).slice(-3))} · ${esc(x.server || '')}</button>`).join('') : '<div class="note">अभी कोई नहीं — ऊपर से पहली जाँच शुरू करें।</div>';
+}
+$('ivList').addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if(!b) return; IV.cur = b.dataset.iv; LS.set('invcur', IV.cur); ivListUI(); ivLoad(IV.cur) });
+$('ivPf').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if(!b) return; IV.pf = b.dataset.k; [...$('ivPf').children].forEach(x => x.classList.toggle('on', x === b)); if(IV.pf === 'MT4') $('ivMore').open = true });
+$('ivInsta').onclick = () => { $('ivInst').value = INSTAFOREX_MT4; IV.pf = 'MT4'; [...$('ivPf').children].forEach(x => x.classList.toggle('on', x.dataset.k === 'MT4')); toast('InstaForex MT4 link भर दिया') };
+async function ivLoad(login, since){
+  $('ivRep').innerHTML = '<div class="card"><div class="note">ब्योरा ला रहे हैं…</div></div>';
+  let st = null, sc = null;
+  try{ [st, sc] = await Promise.all([ivFile(login, 'strategy.json'), ivFile(login, 'scan.json')]) }catch(e){}
+  if(login !== IV.cur) return;
+  const warn = sc && sc.state !== 'done' && (!since || sc.at * 1000 >= since - 60e3) ? `<div class="card"><b class="ivbad">⚠ आख़िरी जाँच नहीं हुई</b><div class="note">${esc(scanWhy(sc))}${sc.run ? ` · <a href="${esc(sc.run)}" target="_blank" rel="noopener">log देखें</a>` : ''}</div>${st ? '<div class="note">नीचे पिछली सफल जाँच का ब्योरा है।</div>' : ''}</div>` : '';
+  if(!st){ $('ivRep').innerHTML = warn || '<div class="card"><div class="note">इस खाते का ब्योरा अभी नहीं मिला। जाँच पूरी होने के 1–2 मिनट बाद फिर दबाएँ।</div></div>'; return }
+  IV.rep = buildReport(st);
+  $('ivRep').innerHTML = warn + `<div class="two" style="margin-top:12px"><button class="ok" id="ivCopy">📋 पूरा ब्योरा copy</button></div>` + reportHtml(IV.rep);
+  $('ivCopy').onclick = async () => { const t = reportText(IV.rep); try{ await navigator.clipboard.writeText(t); toast('📋 Copy हो गया — chat में paste करें') }catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('📋 Copy हो गया') } };
+}
+async function ivStart(){
+  if(IV.busy) return;
+  if(IV.run){ toast('एक जाँच पहले से चल रही है — पूरी होने दें'); return }
+  IV.busy = true; $('ivGo').disabled = true;
+  try{
+    const f = {platform: IV.pf, login: $('ivLogin').value.trim(), server: $('ivServer').value.trim(), pw: $('ivPw').value, installer: $('ivInst').value.trim(), days: $('ivDays').value};
+    const bad = checkForm(f); if(bad){ ivMsg('⚠️ ' + esc(bad)); return }
+    const c = ivCfg(); if(!c.pat || !c.key){ ivMsg('⚠️ पहले नीचे "एक बार setup" में GitHub token और secret key भरें'); $('ivSetup').scrollIntoView({behavior: 'smooth'}); return }
+    ivMsg('🔒 Password encrypt हो रहा है…');
+    let enc; try{ enc = await encPw(f.pw, c.key) }catch(e){ ivMsg('⚠️ Encrypt नहीं हुआ: ' + esc(e.message)); return }
+    const since = Date.now(); let r;
+    try{ r = await ivApi('/actions/workflows/' + IW.wf + '/dispatches', {method: 'POST', body: JSON.stringify(dispatchBody(f, enc))}) }catch(e){ ivMsg('⚠️ Internet / GitHub से बात नहीं हुई: ' + esc(e.message)); return }
+    if(r.status !== 204){
+      const t = await r.text().catch(() => '');
+      ivMsg(r.status === 401 ? '⚠️ GitHub token ग़लत / expire (401)' : r.status === 403 ? '⚠️ Token को इजाज़त नहीं (403) — INVESTOR-ID repo पर "Actions: Read and write" दें' : r.status === 404 ? '⚠️ Workflow नहीं मिला (404) — token में INVESTOR-ID repo चुना है?' : '⚠️ GitHub error ' + r.status + ' ' + esc(t.slice(0, 120)));
+      return;
+    }
+    $('ivPw').value = ''; f.pw = '';
+    IV.list = [{login: f.login, server: f.server, pf: f.platform}, ...IV.list.filter(x => x.login !== f.login)].slice(0, 20); LS.set('invlist', IV.list);
+    IV.cur = f.login; LS.set('invcur', IV.cur); ivListUI();
+    IV.run = {login: f.login, since}; LS.set('invrun', IV.run);
+    ivMsg('✅ जाँच शुरू — GitHub पर MT install → investor login → पूरी history → analysis (5–15 मिनट)। App बंद भी कर सकते हैं।');
+    $('ivRep').innerHTML = ''; ivPoll();
+  }finally{ IV.busy = false; $('ivGo').disabled = false }
+}
+$('ivGo').onclick = ivStart;
+async function ivPoll(){
+  clearTimeout(IV.timer);
+  const R = IV.run; if(!R || !ivCfg().pat) return;
+  if(Date.now() - R.since > 60 * 60e3){ IV.run = null; LS.set('invrun', null); ivMsg('⌛ 1 घंटे में नतीजा नहीं आया — "जाँचे गए खाते" में दबाकर देखें'); return }
+  try{
+    const r = await ivApi('/actions/workflows/' + IW.wf + '/runs?event=workflow_dispatch&per_page=10');
+    if(r.ok){
+      const run = pickRun((await r.json()).workflow_runs, R.login, R.since), L = runLine(run);
+      ivMsg(esc(L.txt) + (run ? ` · <a href="${esc(run.html_url)}" target="_blank" rel="noopener">log देखें</a>` : ''));
+      if(L.done){ IV.run = null; LS.set('invrun', null); IV.cur = R.login; LS.set('invcur', IV.cur); ivListUI(); setTimeout(() => ivLoad(R.login, R.since), 3000); return }
+    }
+  }catch(e){}
+  IV.timer = setTimeout(ivPoll, 12000);
+}
+function invUI(){ ivSetupUI(); ivListUI(); if(IV.msg) ivMsg(IV.msg); if(IV.cur && !IV.run && !$('ivRep').innerHTML) ivLoad(IV.cur) }
+if(IV.run) ivPoll();
 
 /* ---------- refresh: purana cache hatao, naya version lo ---------- */
 $('refBtn').onclick = async () => {

@@ -1,5 +1,17 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.21 — 🕵 EA जाँच: Investor ID से पूरा ब्योरा, बिना VPS (19 Dec 2026, user)
+- User: "नए SAMU FX में एक option ... इन्वेस्टर आईडी पासवर्ड डालता हूँ तो वो किस तरह से चल रहा है इसका पूरा डिटेल्स ... यानी सेम ये मैं फिर बना सकता हूँ" + "पुराने में VPS पे अकाउंट लॉगिन करना पड़ता था ... सिर्फ ऐप पे इन्वेस्टर आईडी पासवर्ड डालूँ तो सब चालू हो जाए".
+- Naya nav tab **🕵 EA जाँच** (`#s-inv`, nav ab 5 button). Form: MT5 / MT4, login, server, investor password, "और options" (broker installer link — MT4 me zaroori, InstaForex ek tap; history din, 0 = sab). Button 🔍 जाँच शुरू.
+- Engine naya nahi: INVESTOR-ID repo ka **Strategy Scan** workflow (`strategy-scan.yml`, GitHub ki free Windows machine par MT5/MT4 install → investor login → poori history + candles → `scripts/strategy_scan.py`) yahin se `workflow_dispatch` (record 0 = sirf scan). Nateeja `data/<login>/strategy.json` + `scan.json` (INVESTOR-ID main) se padhta hai — token ho to API se (bina CDN cache), warna raw.
+- Password: phone me AES-GCM (PBKDF2-SHA256 150000, salt16|iv12|ct) — Investor Watch v1.08 jaisa hi format, workflow ki `mt5_fetch.py decrypt` se khulta hai (Node se encrypt → Python decrypt jaancha). Kahin save nahi, dispatch ke baad field khaali. Login + server + platform hi `sfp_invlist` me.
+- Token + secret key: pehle is app ke `sfp_inv`, warna Investor Watch ka `iw_scan` (dono ankushchhajed7-cmd.github.io par = same phone storage) apne aap. Setup card me fields + steps.
+- Status: Actions runs (run-name "Scan <login>") har 12 sec — लाइन में / चल रहा है m:ss / पूरी / नहीं हुई + log link. App band karke wapas aao to chalu run phir se dekhta hai (`sfp_invrun`, 60 min tak). Fail par `scan.json` se Hindi wajah (IPC timeout, password, install).
+- Report (`src/investor.js buildReport`, sab Hindi): खाते का हाल; har EA magic: तरीका (grid / martingale / single / pending / straddle / hedge), Symbol + BUY/SELL + direction नियम (match %) + filters, entry कब (candle TF, IST घंटे, दिन, gap), lot (start, × / +, auto), grid (gap, कब, समय, max levels, levels की गिनती), TP / SL / trailing / basket target / बंद कैसे हुए, pending, hedge + holding, नतीजा + risk (net, जीत %, PF, DD); **🛠 ये EA दोबारा कैसे बनाएँ** (kadam) + **⚙ Clone EA inputs** (engine ke inputs + Timeframe, TradeHoursIST, TrailLockPoints, UseSL, MaxOpenTrades, MinMinutesBetweenAdds). 📋 पूरा ब्योरा copy.
+- "जाँचे गए खाते" chips (20 tak) — dabao to wahi ब्योरा. Pichhli jaanch fail ho to upar ⚠ + pichhli safal report.
+- SACH: MT4 (InstaForex) Scan 18 Nov ko asli chala tha. MT5: 19 Nov ke baad Exness / Vantage par IPC timeout (naya MT5 build); INVESTOR-ID v1.15.0 me start.ini login fix likha hai par asli account par abhi tak chala nahi — pehli asli MT5 jaanch batayegi. Capital Nine MT5 19 Nov ko chala tha.
+- Tests 102 pass (8 naye: encrypt round-trip, form, dispatch body me password nahi, run pick, Hindi wajah, report ke sab hisse, HTML escape, khaali data). jsdom: tab → setup "अपने आप मिल गए" → dispatch (enc, password nahi) → poll → report + list.
+
 ## v1.0.20 — ✓ Order flow me Binance ka ASLI taker data (18 Dec 2026, user)
 - User: "हाँ, Binance जोड़ो" (v1.0.19 ke baad). Line wahi EK rahegi; record me andaaza aur asli dono.
 - XAU/USD -> Binance USD-M perpetual XAUUSDT, USOIL -> CLUSDT (`pressure.js BN_SYM`). Har ANALYSIS par `data.js binanceKlines`: public `fapi.binance.com/fapi/v1/klines` 1m, limit 8, bina key / account, 4 sec timeout, 5 sec cache.

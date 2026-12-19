@@ -7,6 +7,7 @@ SAMUSIGNAL AI ka saral naya roop — **ek 🔍 ANALYSIS button, ek final trade.*
 - **📸 Screenshot:** chart ki photo se Gemini raay, phir wahi 8 kadam (bhaav hamesha live data se).
 - **📝 Paper** (har ANALYSIS apne aap) + **✋ मैंने ट्रेड लिया** — nateeja 1-min candles se.
 - **🚀 MT5:** v1.1 me (pehle 20–25 paper trade).
+- **🕵 EA जाँच (v1.0.21):** investor login + password + server → INVESTOR-ID ka Strategy Scan (GitHub Windows, bina VPS) → poora Hindi ब्योरा + "EA दोबारा कैसे बनाएँ" + clone inputs. Password phone me encrypt, kahin save nahi.
 - Gold Killer, AI Gold, Copy — alag, SAMUSIGNAL AI me hi (link).
 - Data: MT5 Data Feed (Firebase `/feed`, Exness) → na mile to TwelveData. Keys isi phone se apne aap (SAMUSIGNAL AI / SamuSignal). Koi key repo me nahi.
 

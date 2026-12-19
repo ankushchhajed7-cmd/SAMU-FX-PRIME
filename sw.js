@@ -1,8 +1,8 @@
 /* SAMU FX PRIME — service worker. App shell cache; data (Firebase / TwelveData / Gemini) kabhi cache nahi.
    Har baar pehle server se (naya version turant), net na ho to cache. */
-const VERSION = '1.0.20';
+const VERSION = '1.0.21';
 const CACHE = 'sfp-' + VERSION;
-const SHELL = ['./', 'index.html', 'manifest.json', 'src/app.js', 'src/pipeline.js', 'src/news.js', 'src/pressure.js', 'src/ledger.js', 'src/alerts.js', 'src/mt5.js', 'data/scalp-prob.json', 'src/engine.js', 'src/data.js', 'src/symbols.js',
+const SHELL = ['./', 'index.html', 'manifest.json', 'src/app.js', 'src/pipeline.js', 'src/news.js', 'src/pressure.js', 'src/ledger.js', 'src/alerts.js', 'src/mt5.js', 'src/investor.js', 'data/scalp-prob.json', 'src/engine.js', 'src/data.js', 'src/symbols.js',
   'src/agentrules.js', 'src/patternrules.js', 'src/ai.js', 'data/pattern-stats.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())) });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE && x.startsWith('sfp-')).map(x => caches.delete(x)))).then(() => self.clients.claim())) });
