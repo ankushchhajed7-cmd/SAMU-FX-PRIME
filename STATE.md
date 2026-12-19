@@ -1,5 +1,13 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.23 — 📅 EA जाँच: roz ki apne-aap jaanch, "क्या नया" (19 Dec 2026, user)
+- User: "हाँ, अपने-आप बनाओ" + "डेली लाइव इसमें अपडेट देखो, कब ऑन हो रहा है, कब स्टॉप हो रहा है, क्या एंट्री रूल है"।
+- Engine INVESTOR-ID v1.17.0 me: `daily-watch.yml` din me 4 baar (8 AM, 2 PM, 8 PM, 2 AM IST) watch.json ke khaton ki jaanch → `data/<login>/daily.json`. Password = INVESTOR-ID repo secret `WATCH_PASS_<login>` (user khud; app me password nahi jaata).
+- EA जाँच tab: chune khate ke upar "📅 रोज़ की अपने-आप जाँच" card — chalu nahi to secret ke 3 steps + "📅 रोज़ वाली जाँच चालू करें" (daily-watch dispatch `add`); chalu ho to aakhri jaanch ka samay, "क्या नया" lines (EA chalu/band andaaza, naye trades, naya magic/symbol, lot/samay/rule badlav, login fail), pichhle 7 din (khule/band/P&L/chalu samay), "▶ अभी जाँच", "रोज़ वाली जाँच बंद" (`remove`). Login fail par card peela + secret update steps.
+- Code: `src/investor.js` → `secretName`, `isWatched`, `watchBody`, `dailyHtml`; `IW.dwf = 'daily-watch.yml'`. `src/app.js` → `ivRoot` (watch.json raw), ivLoad me daily.json + watch.json, `[data-dw]` buttons. Manual scan waisa hi.
+- Tests: 105 pass (2 naye: dispatch body me password nahi, card ke 3 haal).
+- Baaki: secret WATCH_PASS_268156286 user daalega; pehla asli scheduled run dekhna.
+
 ## v1.0.22 — 🕵 EA जाँच: GitHub ki asli galti + 🔑 Token जाँचें (19 Dec 2026, user)
 - User ne jaanch dabayi: "⚠ Token को इजाज़त नहीं (403)". Token me Actions + Contents Read and write kiya, phir bhi wahi message; uske paas 2-3 token hain, shak hai app me kaun sa hai.
 - Jaancha: INVESTOR-ID me Actions chalu (aaj scheduled runs chale), strategy-scan.yml main par workflow_dispatch ke saath — yaani rok token ki hai. GitHub par 19 Dec ko koi Scan run nahi bana.

@@ -6,7 +6,7 @@
    Password: phone me AES-GCM se encrypt (key = PBKDF2(secret key), wahi jo INVESTOR-ID ke repo secret IW_KEY me hai) — Investor Watch
    jaisa hi format, workflow (scripts/mt5_fetch.py decrypt) badla nahi. Password kahin save nahi hota. Ye file sirf pure functions. */
 
-export const IW = {owner: 'ankushchhajed7-cmd', repo: 'INVESTOR-ID', branch: 'main', wf: 'strategy-scan.yml'};
+export const IW = {owner: 'ankushchhajed7-cmd', repo: 'INVESTOR-ID', branch: 'main', wf: 'strategy-scan.yml', dwf: 'daily-watch.yml'};
 export const INSTAFOREX_MT4 = 'https://instaforex.org/downloads/itc4setup.exe';
 
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -330,4 +330,47 @@ export function tokenVerdict(c){
   else if(c.wf) L.push('? Actions जाँच: GitHub ' + c.wf);
   if(c.need) L.push('GitHub के हिसाब से ज़रूरी: ' + c.need);
   return L;
+}
+
+
+/* ---------- v1.0.23 📅 रोज़ की अपने-आप जाँच (INVESTOR-ID daily-watch.yml -> data/<login>/daily.json) ----------
+   User (19 Dec 2026): "हाँ, अपने-आप बनाओ" + "डेली लाइव इसमें अपडेट देखो, कब ऑन हो रहा है, कब स्टॉप हो रहा है, क्या एंट्री रूल है".
+   Password app me nahi jaata: user khud INVESTOR-ID me repo secret WATCH_PASS_<login> banata hai. */
+export const secretName = login => 'WATCH_PASS_' + String(login || '').trim();
+export function isWatched(watch, login){
+  return !!((watch && watch.accounts) || []).find(a => String(a.login) === String(login) && a.on !== false);
+}
+/* daily-watch.yml workflow_dispatch: add = khata jodo (aur turant jaanch), remove = hatao, dono khaali = sab khaton ki abhi jaanch */
+export function watchBody(act, f = {}){
+  const login = String(f.login || '').trim();
+  const inputs = {add: '', server: '', platform: f.platform === 'MT4' ? 'MT4' : 'MT5', installer: '', remove: ''};
+  if(act === 'add'){ inputs.add = login; inputs.server = String(f.server || '').trim(); inputs.installer = String(f.installer || '').trim() }
+  if(act === 'remove') inputs.remove = login;
+  return {ref: IW.branch, inputs};
+}
+export function dailyHtml(dw, watched, login){
+  const sec = secretName(login);
+  const steps = `<ol class="help"><li>GitHub में <b>INVESTOR-ID</b> repo खोलें → <b>Settings</b> → <b>Secrets and variables</b> → <b>Actions</b>।</li>
+   <li><b>New repository secret</b> दबाएँ। Name में ठीक यही लिखें: <b>${esc(sec)}</b></li>
+   <li>Secret में इस खाते का <b>investor password</b> डालें और <b>Add secret</b> दबाएँ। (Password बदले तो इसी secret को Update करें।)</li></ol>`;
+  let h = `<div class="card${dw && dw.problem ? ' ivwarn' : ''}"><b>📅 रोज़ की अपने-आप जाँच</b>`;
+  if(!watched){
+    h += `<div class="note">ये खाता अभी रोज़ वाली जाँच में नहीं है। चालू करने पर GitHub दिन में 4 बार (सुबह 8, दोपहर 2, शाम 8, रात 2 बजे IST) खुद जाँच करेगा और यहाँ "क्या नया" दिखाएगा।</div>
+     <div class="note"><b>पहले password वाला secret डालें</b> (एक बार, सिर्फ़ आप):</div>${steps}
+     <button class="ok" data-dw="add">📅 रोज़ वाली जाँच चालू करें</button>`;
+    return h + '</div>';
+  }
+  if(!dw || !dw.items){
+    h += `<div class="note">✓ चालू है। पहली रोज़ वाली जाँच का नतीजा अभी नहीं आया — अगली तय जाँच के बाद यहाँ दिखेगा, या नीचे "अभी जाँच" दबाएँ।</div>
+     <div class="note">Secret <b>${esc(sec)}</b> बना दिया है न? नहीं तो:</div>${steps}`;
+  } else {
+    h += `<div class="note">आख़िरी जाँच: ${esc(dw.checked)} IST · ${dw.mode === 'ea' ? 'VPS के Reader EA से (live)' : 'Investor login scan से'}</div>
+     <div class="ivdw">${dw.items.map(x => `<div>${esc(x)}</div>`).join('')}</div>`;
+    const days = (dw.days || []).slice(0, 7);
+    if(days.length) h += `<div class="ivh">🗓 पिछले दिन (IST)</div>` + days.map(d => `<div class="ivr"><span>${esc(d.date.slice(8) + '/' + d.date.slice(5, 7))}</span><b>${esc(d.opens)} खुले · ${esc(d.closes)} बंद · ${esc(usd(d.pl))}<em class="ivc">चालू ${esc((d.on || []).map(w => w[0] + '–' + w[1]).join(', '))}</em></b></div>`).join('');
+    if(dw.problem && /secret|password/i.test(dw.problem.key + dw.problem.txt)) h += steps;
+    h += `<div class="note">${esc(dw.note || '')}</div>`;
+  }
+  h += `<div class="two"><button class="ok" data-dw="run">▶ अभी जाँच</button><button class="cancel" data-dw="remove">रोज़ वाली जाँच बंद</button></div>`;
+  return h + '</div>';
 }

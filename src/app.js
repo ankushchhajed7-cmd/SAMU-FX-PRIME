@@ -12,9 +12,9 @@ import {pressure5, ofLine, BN_SYM, realFlow, ofCombine} from './pressure.js';
 import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify, ring, TONES, unlockAudio} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
-import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict} from './investor.js';
+import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.22';
+export const VERSION = '1.0.23';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -729,6 +729,10 @@ async function ivFile(login, file){
   const r = await fetch(`https://raw.githubusercontent.com/${IW.owner}/${IW.repo}/${IW.branch}/data/${login}/${file}?t=${Date.now()}`, {cache: 'no-store'});
   return r.ok ? r.json() : null;
 }
+async function ivRoot(file){
+  const r = await fetch(`https://raw.githubusercontent.com/${IW.owner}/${IW.repo}/${IW.branch}/${file}?t=${Date.now()}`, {cache: 'no-store'});
+  return r.ok ? r.json() : null;
+}
 function ivMsg(h){ IV.msg = h; const m = $('ivMsg'); if(m) m.innerHTML = h }
 function ivSetupUI(){
   const c = ivCfg(), own = LS.get('inv', {});
@@ -761,13 +765,14 @@ $('ivPf').addEventListener('click', e => { const b = e.target.closest('[data-k]'
 $('ivInsta').onclick = () => { $('ivInst').value = INSTAFOREX_MT4; IV.pf = 'MT4'; [...$('ivPf').children].forEach(x => x.classList.toggle('on', x.dataset.k === 'MT4')); toast('InstaForex MT4 link भर दिया') };
 async function ivLoad(login, since){
   $('ivRep').innerHTML = '<div class="card"><div class="note">ब्योरा ला रहे हैं…</div></div>';
-  let st = null, sc = null;
-  try{ [st, sc] = await Promise.all([ivFile(login, 'strategy.json'), ivFile(login, 'scan.json')]) }catch(e){}
+  let st = null, sc = null, dw = null, wl = null;
+  try{ [st, sc, dw, wl] = await Promise.all([ivFile(login, 'strategy.json'), ivFile(login, 'scan.json'), ivFile(login, 'daily.json').catch(() => null), ivRoot('watch.json').catch(() => null)]) }catch(e){}
   if(login !== IV.cur) return;
+  const daily = dailyHtml(dw, isWatched(wl, login), login);
   const warn = sc && sc.state !== 'done' && (!since || sc.at * 1000 >= since - 60e3) ? `<div class="card"><b class="ivbad">⚠ आख़िरी जाँच नहीं हुई</b><div class="note">${esc(scanWhy(sc))}${sc.run ? ` · <a href="${esc(sc.run)}" target="_blank" rel="noopener">log देखें</a>` : ''}</div>${st ? '<div class="note">नीचे पिछली सफल जाँच का ब्योरा है।</div>' : ''}</div>` : '';
-  if(!st){ $('ivRep').innerHTML = warn || '<div class="card"><div class="note">इस खाते का ब्योरा अभी नहीं मिला। जाँच पूरी होने के 1–2 मिनट बाद फिर दबाएँ।</div></div>'; return }
+  if(!st){ $('ivRep').innerHTML = daily + (warn || '<div class="card"><div class="note">इस खाते का ब्योरा अभी नहीं मिला। जाँच पूरी होने के 1–2 मिनट बाद फिर दबाएँ।</div></div>'); return }
   IV.rep = buildReport(st);
-  $('ivRep').innerHTML = warn + `<div class="two" style="margin-top:12px"><button class="ok" id="ivCopy">📋 पूरा ब्योरा copy</button></div>` + reportHtml(IV.rep);
+  $('ivRep').innerHTML = daily + warn + `<div class="two" style="margin-top:12px"><button class="ok" id="ivCopy">📋 पूरा ब्योरा copy</button></div>` + reportHtml(IV.rep);
   $('ivCopy').onclick = async () => { const t = reportText(IV.rep); try{ await navigator.clipboard.writeText(t); toast('📋 Copy हो गया — chat में paste करें') }catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('📋 Copy हो गया') } };
 }
 async function ivStart(){
@@ -798,6 +803,23 @@ async function ivStart(){
   }finally{ IV.busy = false; $('ivGo').disabled = false }
 }
 $('ivGo').onclick = ivStart;
+/* v1.0.23 📅 रोज़ की अपने-आप जाँच — INVESTOR-ID daily-watch.yml (password = repo secret WATCH_PASS_<login>, app me nahi) */
+$('ivRep').addEventListener('click', async e => {
+  const b = e.target.closest('[data-dw]'); if(!b || IV.busy) return;
+  const act = b.dataset.dw, login = IV.cur, x = IV.list.find(a => a.login === login) || {};
+  if(!login) return;
+  if(!ivCfg().pat){ toast('पहले नीचे "एक बार setup" में GitHub token भरें'); $('ivSetup').scrollIntoView({behavior: 'smooth'}); return }
+  if(act === 'add' && !x.server){ toast('इस खाते का server नहीं मिला — ऊपर से एक बार जाँच चलाएँ'); return }
+  if(act === 'remove' && !confirm('इस खाते की रोज़ वाली जाँच बंद करें?')) return;
+  IV.busy = true; b.disabled = true;
+  try{
+    const r = await ivApi('/actions/workflows/' + IW.dwf + '/dispatches', {method: 'POST', body: JSON.stringify(watchBody(act, {login, server: x.server, platform: x.pf}))});
+    if(r.status !== 204){ const E = ghErr(r.status, await r.text().catch(() => ''), r.headers.get('x-accepted-github-permissions')); toast(E.txt); return }
+    toast(act === 'add' ? '📅 चालू — पहली जाँच अभी शुरू (10–15 मिनट), फिर दिन में 4 बार' : act === 'remove' ? 'रोज़ वाली जाँच बंद' : '▶ जाँच शुरू — 10–15 मिनट बाद यहाँ नतीजा');
+    setTimeout(() => { if(IV.cur === login) ivLoad(login) }, 8000);
+  }catch(err){ toast('GitHub से बात नहीं हुई: ' + err.message) }
+  finally{ IV.busy = false; b.disabled = false }
+});
 async function ivPoll(){
   clearTimeout(IV.timer);
   const R = IV.run; if(!R || !ivCfg().pat) return;

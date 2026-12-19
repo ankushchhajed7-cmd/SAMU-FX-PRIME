@@ -8,6 +8,7 @@ SAMUSIGNAL AI ka saral naya roop — **ek 🔍 ANALYSIS button, ek final trade.*
 - **📝 Paper** (har ANALYSIS apne aap) + **✋ मैंने ट्रेड लिया** — nateeja 1-min candles se.
 - **🚀 MT5:** v1.1 me (pehle 20–25 paper trade).
 - **🕵 EA जाँच (v1.0.21):** investor login + password + server → INVESTOR-ID ka Strategy Scan (GitHub Windows, bina VPS) → poora Hindi ब्योरा + "EA दोबारा कैसे बनाएँ" + clone inputs. Password phone me encrypt, kahin save nahi.
+- **📅 रोज़ की अपने-आप जाँच (v1.0.23):** EA जाँच tab से khata chalu karo → INVESTOR-ID Daily Watch din me 4 baar khud jaanch karta hai → "क्या नया" (EA kab chalu / band, naye trades, rule badlav, login fail). Password sirf INVESTOR-ID ke secret `WATCH_PASS_<login>` me.
 - Gold Killer, AI Gold, Copy — alag, SAMUSIGNAL AI me hi (link).
 - Data: MT5 Data Feed (Firebase `/feed`, Exness) → na mile to TwelveData. Keys isi phone se apne aap (SAMUSIGNAL AI / SamuSignal). Koi key repo me nahi.
 

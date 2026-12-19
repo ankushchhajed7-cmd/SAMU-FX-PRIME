@@ -119,3 +119,29 @@ test('v1.0.22: 403 par GitHub ka asli message + jaanch ke kadam', async () => {
   assert.ok(ok.some(l => /…abcd/.test(l)) && ok.some(l => /पहुँच नहीं/.test(l)));
   assert.ok(tokenVerdict({has: true, from: 'iw', tail: 'x', user: {login: 'a'}, wf: 200}).some(l => /Read and write/.test(l)));
 });
+
+/* v1.0.23 📅 रोज़ की अपने-आप जाँच */
+import {secretName, isWatched, watchBody, dailyHtml} from '../src/investor.js';
+test('v1.0.23: daily watch — secret naam, watch list, dispatch body me password nahi', () => {
+  assert.equal(secretName(' 268156286 '), 'WATCH_PASS_268156286');
+  const wl = {accounts: [{login: '268156286', server: 'Exness-MT5Real39', on: true}, {login: '1', on: false}]};
+  assert.equal(isWatched(wl, '268156286'), true);
+  assert.equal(isWatched(wl, '1'), false);
+  assert.equal(isWatched(null, '268156286'), false);
+  const a = watchBody('add', {login: '268156286', server: 'Exness-MT5Real39', platform: 'MT5', pw: 'SECRET'});
+  assert.deepEqual(a, {ref: 'main', inputs: {add: '268156286', server: 'Exness-MT5Real39', platform: 'MT5', installer: '', remove: ''}});
+  assert.ok(!JSON.stringify(a).includes('SECRET'));
+  assert.equal(watchBody('remove', {login: '5'}).inputs.remove, '5');
+  assert.deepEqual(watchBody('run').inputs, {add: '', server: '', platform: 'MT5', installer: '', remove: ''});
+});
+test('v1.0.23: daily card — chalu nahi / nateeja / login fail', () => {
+  const off = dailyHtml(null, false, '268156286');
+  assert.match(off, /WATCH_PASS_268156286/); assert.match(off, /data-dw="add"/);
+  const dw = {checked: '19 दिसंबर, रात 9:40', mode: 'scan', items: ['🟢 EA चालू लगता है', '<b>x</b>'], note: 'n',
+    days: [{date: '2026-12-19', opens: 3, closes: 2, pl: -1.5, on: [['10:30', '18:30']]}], problem: null};
+  const on = dailyHtml(dw, true, '268156286');
+  assert.match(on, /EA चालू/); assert.match(on, /&lt;b&gt;x/); assert.match(on, /10:30–18:30/); assert.match(on, /−\$1\.50/);
+  assert.match(on, /data-dw="run"/); assert.ok(!/WATCH_PASS/.test(on));
+  const bad = dailyHtml({...dw, problem: {key: 'login_fail', txt: 'password बदल गया'}}, true, '268156286');
+  assert.match(bad, /ivwarn/); assert.match(bad, /WATCH_PASS_268156286/);
+});
