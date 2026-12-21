@@ -10,11 +10,11 @@ import {loadNews, newsLock} from './news.js';
 import {decideFinal, ctxLine} from './pipeline.js';
 import {pressure5, ofLine, BN_SYM, realFlow, ofCombine} from './pressure.js';
 import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
-import {msgOf, notify, askPerm, permOf, canNotify, ring, TONES, unlockAudio} from './alerts.js';
+import {msgOf, notify, askPerm, permOf, canNotify, ring, TONES, unlockAudio, cancelRings, tonePlan, bgStart, bgStop, bgState, bgResume} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.23';
+export const VERSION = '1.0.24';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -356,7 +356,20 @@ $('goBtn').onclick = () => run(null);
    75%+ = awaaz + vibrate + notification + card chamak; kam = chupchaap "छोड़ें". News lock me ruka. MT5 par KHUD kabhi nahi bhejta.
    Sirf tab tak jab app khula aur saamne ho. AUTO me AI jaj (Gemini) nahi chalta. */
 const AUTO_AT = 150e3;
-const AU = {on: false, lock: null, last: 0, res: '', toneSec: -1};
+const AU = {on: false, lock: null, last: 0, res: '', planNx: 0};
+/* v1.0.24 (user 21 Dec 2026): screen band hone par bhi TONE. AUTO + TONE dono chalu = peeche bahut dheemi (sunai na de) awaaz
+   + notification bar me "SAMU FX PRIME चालू" -> Chrome page ko nahi sulata, timer + beep chalte rehte. Koi ek band = ye bhi band.
+   Notification ka ⏸ = TONE बंद. Battery thodi zyada lagti hai. */
+function bgSync(){
+  const want = AU.on && !!S.cfg.tone, st = bgState();
+  if(want && !st.on) bgStart({title: 'SAMU FX PRIME चालू', artist: '🤖 AUTO + 🔔 TONE · screen बंद में भी'}, bgStopped).then(() => autoUI());
+  else if(!want && st.on) bgStop();
+}
+function bgStopped(kind){
+  if(kind === 'user'){ S.cfg.tone = false; LS.set('cfg', S.cfg); toneReset(); bgSync(); toast('🔕 TONE बंद (notification से)') }
+  autoUI();
+}
+function toneReset(){ cancelRings(); AU.planNx = 0 }
 async function wake(){
   try{ if(AU.on && navigator.wakeLock && document.visibilityState === 'visible' && !AU.lock){ AU.lock = await navigator.wakeLock.request('screen'); AU.lock.addEventListener('release', () => { AU.lock = null; autoUI() }) } }catch(e){ AU.lock = null }
   autoUI();
@@ -364,8 +377,8 @@ async function wake(){
 function autoSet(on){
   AU.on = on;
   if(on){ unlockAudio(); AU.last = Math.floor(Date.now() / 300e3) * 300e3 - (Date.now() % 300e3 >= AUTO_AT ? 0 : 300e3); wake(); toast('🤖 AUTO चालू — हर candle के 2:30 पर ANALYSIS') }
-  else{ try{ if(AU.lock) AU.lock.release() }catch(e){} AU.lock = null; toast('🤖 AUTO बंद') }
-  autoUI();
+  else{ try{ if(AU.lock) AU.lock.release() }catch(e){} AU.lock = null; toneReset(); toast('🤖 AUTO बंद') }
+  bgSync(); autoUI();
 }
 function autoUI(){
   const b = $('autoBtn'), n = $('autoNote'); if(!b) return;
@@ -379,7 +392,8 @@ function autoUI(){
      v1.0.16 user: isi dabbe me 🔔 TONE चालू / बंद (yaad rehta). Dabba ek baar banta hai, har second sirf ankde badalte — taaki button ka tap na chhoote */
   const left = nx - now, locked = !!(S.lock && S.lock.locked);
   /* v1.0.17 user: "Screen जागती रहेगी" line hatao — sab theek ho to line nahi; sirf ⚠ screen-on na mile ya 🔒 news lock tab dikhe */
-  const st = `${AU.lock ? '' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं'}${locked ? (AU.lock ? '' : ' · ') + '🔒 news lock, रुका' : ''}`;
+  const bg = bgState(), bgw = S.cfg.tone && bg.on && bg.why ? '⚠ screen बंद वाली tone रुकी — app पर एक बार tap करें' : '';
+  const st = [AU.lock || document.visibilityState !== 'visible' ? '' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं', bgw, locked ? '🔒 news lock, रुका' : ''].filter(Boolean).join(' · ');
   const ringing = S.cfg.tone && !locked && left <= 30e3;
   for(const el of [n, inC]){ if(!el) continue; atmFill(el, st, left, locked, ringing) }
   n.style.display = cardOn ? 'none' : '';
@@ -397,22 +411,25 @@ function atmFill(el, st, left, locked, ringing){
   pt.classList.toggle('soon', !locked && (left <= 10e3 || ringing));
   const pp = q('.atm-p'); pp.textContent = AU.res ? 'पिछला: ' + AU.res : ''; pp.style.display = AU.res ? '' : 'none';
 }
-/* v1.0.16 🔔 TONE: AUTO चालू + TONE चालू -> agle auto ANALYSIS se 30 sec pehle se har second beep (aakhri 5 sec tez awaaz), 0 par ruk jaata */
+/* v1.0.16 🔔 TONE: AUTO चालू + TONE चालू -> agle auto ANALYSIS se 30 sec pehle se har second beep (aakhri 5 sec tez awaaz), 0 par ruk jaata
+   v1.0.24: har second wala timer peeche (screen band) dheema / chhoot jaata tha. Ab 35 sec pehle hi saari 30 beep Web Audio ki ghadi par
+   theek samay par laga di jaati hain (tonePlan); TONE / AUTO band ya news lock = turant cancel. */
 function autoTone(){
-  if(!AU.on || !S.cfg.tone || (S.lock && S.lock.locked)){ AU.toneSec = -1; return }
+  if(!AU.on || !S.cfg.tone || (S.lock && S.lock.locked)){ if(AU.planNx) toneReset(); return }
   const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3, nx = now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT;
-  const sec = Math.ceil((nx - now) / 1000);
-  if(sec >= 1 && sec <= 30 && sec !== AU.toneSec){ AU.toneSec = sec; ring(S.cfg.toneStyle, sec <= 5 ? 2 : sec <= 10 ? 1 : 0) }
+  if(nx - now > 35e3 || AU.planNx === nx) return;
+  AU.planNx = nx;
+  for(const b of tonePlan(nx, now)) ring(S.cfg.toneStyle, b.lvl, (b.at - now) / 1000);
 }
 document.addEventListener('click', e => {
   if(e.target.closest('[data-tsty]')){   /* v1.0.18: tone badlo -> agli tone, turant sunao */
     const k = TONES.findIndex(x => x[0] === S.cfg.toneStyle); S.cfg.toneStyle = TONES[(k + 1) % TONES.length][0]; LS.set('cfg', S.cfg);
-    unlockAudio(); ring(S.cfg.toneStyle, 1); toast('🎵 TONE: ' + styName()); autoUI(); return;
+    toneReset(); unlockAudio(); ring(S.cfg.toneStyle, 1); toast('🎵 TONE: ' + styName()); autoTone(); autoUI(); return;
   }
   if(!e.target.closest('[data-tone]')) return;
-  S.cfg.tone = !S.cfg.tone; LS.set('cfg', S.cfg); AU.toneSec = -1;
-  if(S.cfg.tone){ unlockAudio(); ring(S.cfg.toneStyle, 0); toast('🔔 TONE चालू (' + styName() + ') — अगले auto ANALYSIS से 30 sec पहले बजेगी') } else toast('🔕 TONE बंद');
-  autoUI();
+  S.cfg.tone = !S.cfg.tone; LS.set('cfg', S.cfg); toneReset();
+  if(S.cfg.tone){ unlockAudio(); ring(S.cfg.toneStyle, 0); toast('🔔 TONE चालू (' + styName() + ') — अगले auto ANALYSIS से 30 sec पहले बजेगी, screen बंद में भी') } else toast('🔕 TONE बंद');
+  bgSync(); autoTone(); autoUI();
 });
 function autoTick(){
   if(!AU.on) return;
@@ -432,9 +449,11 @@ function autoAlert(p, sym){
   autoUI();
 }
 $('autoBtn').onclick = () => autoSet(!AU.on);
-document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') wake() });
-/* user: AUTO kabhi yaad nahi rehta — app khulte hi BAND; app band (pagehide) = BAND + screen-lock chhodo */
-window.addEventListener('pagehide', () => { if(AU.on) autoSet(false) });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ bgResume(); wake(); autoTick() } });
+/* v1.0.24: dusre app ne awaaz le li (call / YouTube) to peeche wali ruk sakti — agle tap par phir chalu (khud baar-baar nahi, taaki unka gaana na roke) */
+document.addEventListener('pointerdown', () => { if(AU.on && S.cfg.tone) bgResume() }, true);
+/* user: AUTO kabhi yaad nahi rehta — app khulte hi BAND; app band (pagehide) = BAND + screen-lock chhodo + peeche wali awaaz band */
+window.addEventListener('pagehide', () => { if(AU.on) autoSet(false); bgStop() });
 setInterval(autoTick, 1000);
 
 /* ---------- final card ---------- */
