@@ -51,7 +51,47 @@ export function pressure5({b1 = [], b5 = [], live = 0, now = Date.now(), sym = '
     t0: cur ? cur.t : Math.floor(now / TF5) * TF5, el: cur ? now - cur.t : 0, mvA: Math.round(mv / (A || 1) * 100) / 100, atr: A, px};
   out.ready = readiness(out);
   out.of = orderFlow({b1, t0: out.t0, open, live: px, now, atr: A});
+  out.rsi = rsiInfo(rsi(c5.map(x => x.c)), out.dir);   /* v1.0.25: 6th confirmation, alag line (confidence / wazan par asar nahi) */
   return out;
+}
+
+/* v1.0.25 (user 21 Dec 2026: "RSI जोड़ो"): 📈 5m RSI(14) — 6th confirmation, card par alag line.
+   SIRF BAND 5m candles (chal rahi candle nahi) — taaki candle ke beech value na uchhle; Wilder smoothing (MT5 / TradingView jaisa).
+   Niyam: BUY ke saath tab jab 50 ≤ RSI ≤ 70, SELL ke saath tab jab 30 ≤ RSI ≤ 50. 70 se upar = bahut chadh chuka (BUY nahi),
+   30 se neeche = bahut gir chuka (SELL nahi). Confidence / 4 hisson ke wazan nahi badle — ye alag gate hai. */
+export const RSI_N = 14, RSI_HI = 70, RSI_LO = 30, RSI_MID = 50;
+export function rsi(cl, n = RSI_N){
+  if(!Array.isArray(cl) || cl.length < n + 1) return null;
+  let g = 0, l = 0;
+  for(let i = 1; i <= n; i++){ const d = cl[i] - cl[i - 1]; if(d > 0) g += d; else l -= d }
+  g /= n; l /= n;
+  for(let i = n + 1; i < cl.length; i++){ const d = cl[i] - cl[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n }
+  if(l === 0) return g === 0 ? 50 : 100;
+  return Math.round((100 - 100 / (1 + g / l)) * 10) / 10;
+}
+/* RSI kis disha ke saath? dir = 'BUY' | 'SELL' */
+export const rsiOk = (v, dir) => v != null && (dir === 'BUY' ? v >= RSI_MID && v <= RSI_HI : dir === 'SELL' ? v >= RSI_LO && v <= RSI_MID : false);
+/* zone: BUY (50–70) / SELL (30–50) / HIGH (70+) / LOW (30-) / '' (data nahi). Theek 50 = dono ke saath, zone BUY/SELL dir ke hisaab se */
+export function rsiInfo(v, dir){
+  if(v == null) return {v: null, zone: '', ok: false, t: 'RSI के लिए candles कम'};
+  const zone = v > RSI_HI ? 'HIGH' : v < RSI_LO ? 'LOW' : v === RSI_MID ? (dir === 'SELL' ? 'SELL' : 'BUY') : v > RSI_MID ? 'BUY' : 'SELL';
+  const t = zone === 'HIGH' ? 'बहुत चढ़ चुका (70 से ऊपर)' : zone === 'LOW' ? 'बहुत गिर चुका (30 से नीचे)'
+    : zone === 'BUY' ? 'BUY की तरफ़ (50–70)' : 'SELL की तरफ़ (30–50)';
+  return {v, zone, ok: rsiOk(v, dir), t};
+}
+/* ek line (card) */
+export const rsiLine = r => !r || r.v == null ? '⚪ RSI (5m): data कम' : `${r.zone === 'BUY' ? '🟢' : r.zone === 'SELL' ? '🔴' : '⚠'} RSI (5m) ${r.v}: ${r.t} · ${r.ok ? '✓ साथ' : '✗ साथ नहीं'}`;
+
+/* v1.0.25: 6 confirmation ki ginti kisi disha ke liye — 4 hisse (v > 0.05 = BUY, < −0.05 = SELL, card jaisa) + order flow line + RSI.
+   p = pressure5() ka nateeja (addRealFlow ke baad), dir = jis disha ke liye ginna hai (default 5m ki apni disha).
+   -> {n, of: 6, all (6/6), n5 (purana 5 wala niyam: 4 hisse + order flow), ofOk, rsiOk, dir} */
+export function sixCount(p, dir){
+  if(!p) return null;
+  const D = dir || p.dir, sd = v => v > 0.05 ? 'BUY' : v < -0.05 ? 'SELL' : '–';
+  const parts = (p.parts || []).filter(x => sd(x.v) === D).length;
+  const ofOk = !!(p.of && p.of.side === D), rOk = !!(p.rsi && rsiOk(p.rsi.v, D));
+  const n5 = parts + (ofOk ? 1 : 0), n = n5 + (rOk ? 1 : 0);
+  return {n, of: 6, all: n === 6 && !(dir == null && p.even), n5, ofOk, rsiOk: rOk, dir: D};
 }
 
 /* v1.0.19 (user 18 Dec 2026): 🟢/🔴 ORDER FLOW ki ek line — "Order flow: BUY ज़्यादा / SELL ज़्यादा / बराबर", baaki jaanch andar.

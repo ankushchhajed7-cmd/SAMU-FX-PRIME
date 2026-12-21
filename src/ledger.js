@@ -7,6 +7,8 @@
    Ek hi 1-min candle me SL aur TP dono = SL (sakht hisaab). Pending 60 min me na bhare = नहीं भरा. Bhar ke 24 ghante = band bhaav par (TIME).
    Pure functions — browser ka kuch nahi (tests/ledger.test.mjs). */
 
+import {sixCount} from './pressure.js';
+
 export const L_MAX = 3000;          /* itni entry tak phone me (purani pehle hatti hain; hash fir bhi juda dikhta hai) */
 export const SAME_MIN = 15;         /* usi pair + TF par 15 min me usi disha ka doosra ANALYSIS = dobara nahi likhte */
 export const EXP_MIN = 60, HOLD_MIN = 24 * 60;
@@ -38,7 +40,7 @@ export function addEntry(L, {fin, sym, name, d, tf, now = Date.now(), id}){
   const p5 = fin.p5 ? (fin.p5.even ? 'EVEN' : fin.p5.dir) : '';
   const prev = L.length ? L[L.length - 1].h : '0';
   const e = {id: id || now, at: now, sym, name, d, tf, dir: fin.dir, type: fin.type, entry: +fin.entry, sl: +fin.sl, tp1: +fin.tp1, tp2: +fin.tp2,
-    risk, q: fin.q || '', src: fin.src || '', p5, p5c: fin.p5 ? fin.p5.conf : 0, ofl: fin.p5 && fin.p5.of ? fin.p5.of.side : '', ofb: fin.p5 && fin.p5.of ? fin.p5.of.buy : null, ...ofParts(fin.p5 && fin.p5.of), agree: fin.agree || 0, of: fin.of || 0,
+    risk, q: fin.q || '', src: fin.src || '', p5, p5c: fin.p5 ? fin.p5.conf : 0, ofl: fin.p5 && fin.p5.of ? fin.p5.of.side : '', ofb: fin.p5 && fin.p5.of ? fin.p5.of.buy : null, ...ofParts(fin.p5 && fin.p5.of), ...sixParts(fin.p5, fin.dir), agree: fin.agree || 0, of: fin.of || 0,
     sess: sessOf(now), flip: ok.flip, status: fin.type === 'MARKET' ? 'OPEN' : 'PENDING', fillT: fin.type === 'MARKET' ? now : null,
     next: Math.ceil(now / 60e3) * 60e3, r1: null, r2: null, res1: '', res2: '', mfe: 0, mae: 0, done: false, endT: null, ph: prev};
   e.h = fnv(prev + '|' + body(e));
@@ -52,6 +54,13 @@ function ofParts(o){
   if(!o) return {};
   const est = o.src ? o.est : o.side, estB = o.src ? o.estBuy : o.buy;
   return {ofs: o.src || 'est', ofe: est || '', ofeb: estB != null ? estB : null, ofr: o.src === 'binance' ? o.real : '', ofrb: o.src === 'binance' ? o.realBuy : null};
+}
+/* v1.0.25: RSI (5m) aur 6 confirmation — faisle ki disha (fin.dir) ke hisaab se. rsi = value (null = nahi), rsk = साथ / उल्टा,
+   n6 = 6 me se kitne saath (4 hisse + order flow + RSI), n5 = purana niyam (4 hisse + order flow) */
+function sixParts(p5, dir){
+  if(!p5 || !p5.parts) return {};
+  const x = sixCount(p5, dir), v = p5.rsi && p5.rsi.v != null ? p5.rsi.v : null;
+  return {rsi: v, rsk: v == null ? '' : x.rsiOk ? 'साथ' : 'उल्टा', n6: x.n, n5: x.n5};
 }
 const rOf = (e, px) => (e.dir === 'BUY' ? 1 : -1) * (px - e.entry) / e.risk;
 const r2d = v => Math.round(v * 100) / 100;
@@ -133,17 +142,20 @@ export function ledgerStats(L){
     all: L.length, ...agg(c1), r2: agg(L.filter(e => e.r2 !== null), 'r2'), dd: r2d(dd), streak,
     open: L.filter(e => e.status === 'OPEN').length, pend: L.filter(e => e.status === 'PENDING').length,
     exp: L.filter(e => e.status === 'EXPIRED').length, flips: L.filter(e => e.flip).length,
-    bySym: by(e => e.name || e.sym), bySess: by(e => e.sess), byTf: by(e => e.tf), byQ: by(e => e.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'), byP5: by(p5k), byOF: grp(c1.filter(e => e.ofe || e.ofl), ofk), byOFR: grp(c1.filter(e => e.ofr), e => sk(e.ofr, e))
+    bySym: by(e => e.name || e.sym), bySess: by(e => e.sess), byTf: by(e => e.tf), byQ: by(e => e.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'), byP5: by(p5k), byOF: grp(c1.filter(e => e.ofe || e.ofl), ofk), byOFR: grp(c1.filter(e => e.ofr), e => sk(e.ofr, e)),
+    byRSI: grp(c1.filter(e => e.rsk), e => e.rsk), bySix: grp(c1.filter(e => e.n6 != null), sixKey)
   };
 }
 
+/* 6/6 bana 5/5 table ki pankti */
+export const sixKey = e => e.n6 === 6 ? '6/6 (RSI भी साथ)' : e.n5 === 5 ? '5/5, पर RSI उल्टा' : 'पुराना 5/5 भी नहीं';
 /* CSV (Excel me khule) */
 const ofTxt = (v, b) => v ? (v === 'EVEN' ? 'बराबर' : v) + (b != null ? ` (खरीदार ${b}%)` : '') : '';
 export function toCSV(L){
-  const H = ['समय (IST)', 'pair', 'TF', 'दिशा', 'order', 'entry', 'SL', 'TP1', 'TP2', 'quality', '5m दबाव', 'Order flow (line)', 'OF अंदाज़ा', 'OF असली (Binance)', 'session', 'राय पलटी', 'हाल', 'TP1 नतीजा', 'R (TP1)', 'TP2 नतीजा', 'R (TP2)', 'सबसे ज़्यादा फ़ायदा R', 'सबसे ज़्यादा नुकसान R', 'hash'];
+  const H = ['समय (IST)', 'pair', 'TF', 'दिशा', 'order', 'entry', 'SL', 'TP1', 'TP2', 'quality', '5m दबाव', 'Order flow (line)', 'OF अंदाज़ा', 'OF असली (Binance)', 'RSI (5m)', 'RSI साथ?', '6 में से साथ', 'session', 'राय पलटी', 'हाल', 'TP1 नतीजा', 'R (TP1)', 'TP2 नतीजा', 'R (TP2)', 'सबसे ज़्यादा फ़ायदा R', 'सबसे ज़्यादा नुकसान R', 'hash'];
   const ist = t => new Date(t).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata', hour12: false});
   const q = v => { const s = String(v === null || v === undefined ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s };
   const rows = L.map(e => [ist(e.at), e.name || e.sym, e.tf, e.dir, e.type, e.entry, e.sl, e.tp1, e.tp2, e.q === 'ok' ? 'पक्का' : 'कमज़ोर',
-    e.p5 ? e.p5 + ' ' + e.p5c + '%' : '', e.ofl ? (e.ofl === 'EVEN' ? 'बराबर' : e.ofl) + (e.ofb != null ? ` (खरीदार ${e.ofb}%)` : '') + (e.ofs === 'binance' ? ' · असली' : ' · अंदाज़ा') : '', ofTxt(e.ofe || (e.ofs ? '' : e.ofl), e.ofs ? e.ofeb : e.ofb), ofTxt(e.ofr, e.ofrb), e.sess, e.flip ? 'हाँ' : '', e.status, e.res1, e.r1, e.res2, e.r2, e.mfe, e.mae, e.h]);
+    e.p5 ? e.p5 + ' ' + e.p5c + '%' : '', e.ofl ? (e.ofl === 'EVEN' ? 'बराबर' : e.ofl) + (e.ofb != null ? ` (खरीदार ${e.ofb}%)` : '') + (e.ofs === 'binance' ? ' · असली' : ' · अंदाज़ा') : '', ofTxt(e.ofe || (e.ofs ? '' : e.ofl), e.ofs ? e.ofeb : e.ofb), ofTxt(e.ofr, e.ofrb), e.rsi != null ? e.rsi : '', e.rsk || '', e.n6 != null ? e.n6 + '/6' : '', e.sess, e.flip ? 'हाँ' : '', e.status, e.res1, e.r1, e.res2, e.r2, e.mfe, e.mae, e.h]);
   return '﻿' + [H, ...rows].map(r => r.map(q).join(',')).join('\n');
 }

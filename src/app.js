@@ -8,13 +8,13 @@ import {analyzeAll, pickOne, newTrade, feedTrade, manualClose, tradeStats, patNa
 import {aiShot, aiJudge} from './ai.js';
 import {loadNews, newsLock} from './news.js';
 import {decideFinal, ctxLine} from './pipeline.js';
-import {pressure5, ofLine, BN_SYM, realFlow, ofCombine} from './pressure.js';
+import {pressure5, ofLine, BN_SYM, realFlow, ofCombine, rsiLine, rsiOk, sixCount} from './pressure.js';
 import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify, ring, TONES, unlockAudio, cancelRings, tonePlan, bgStart, bgStop, bgState, bgResume} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.24';
+export const VERSION = '1.0.25';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -177,7 +177,9 @@ function p5UI(p){
   box.innerHTML = `${pairTag(S.p5c ? S.p5c.sym : S.sym)}<div class="lbl">⚡ पहला जवाब · अभी की 5 मिनट candle</div><div class="p5auto" id="p5Auto"></div>
     <div class="p5top"><div class="p5dir ${strong ? 'glow' : ''}" style="--c:${dcol}">${p.even ? 'बराबर' : p.dir}</div>
       <div class="p5conf ${strong ? 'glow' : ''}" style="--c:${strong ? 'var(--gold)' : dcol}"><b>${p.conf}%</b><span>confidence</span></div></div>
+    ${sixHtml(p)}
     ${ofHtml(p.of)}
+    ${rsiHtml(p.rsi)}
     ${readyHtml(p)}
     <div class="p5bar"><i style="width:${p.conf}%;background:${dcol}"></i><em style="left:75%"></em></div>
     <div class="p5flags">${flags}</div>
@@ -202,6 +204,20 @@ function ofHtml(o){
   if(!o) return '';
   const c = o.side === 'BUY' ? 'var(--up)' : o.side === 'SELL' ? 'var(--dn)' : '#9aa0a6';
   return `<div class="ofl" style="--c:${c}">${ofLine(o)}<small>${o.src === 'binance' ? '✓ असली (Binance)' : 'अंदाज़ा'}</small></div>`;
+}
+/* v1.0.25 (user 21 Dec: "RSI जोड़ो"): RSI(14) 5m ki ek line, order flow jaisi */
+function rsiHtml(r){
+  if(!r) return '';
+  const c = r.zone === 'BUY' ? 'var(--up)' : r.zone === 'SELL' ? 'var(--dn)' : r.zone ? 'var(--warn)' : '#9aa0a6';
+  return `<div class="ofl" style="--c:${c}">${esc(rsiLine(r))}<small>RSI 14 · सिर्फ़ बंद 5m candles · BUY 50–70, SELL 30–50</small></div>`;
+}
+/* v1.0.25: 6 में से कितने साथ — 6/6 hone par hi user trade leta hai */
+function sixHtml(p){
+  const x = sixCount(p); if(!x) return '';
+  if(p.even) return `<div class="six" style="--c:#9aa0a6">⚖ दबाव बराबर · 6 में से गिनती नहीं</div>`;
+  const miss = [...p.parts.filter(q => !(p.dir === 'BUY' ? q.v > 0.05 : q.v < -0.05)).map(q => q.n), ...(x.ofOk ? [] : ['Order flow']), ...(x.rsiOk ? [] : ['RSI'])];
+  const c = x.all ? 'var(--gold)' : p.dir === 'SELL' ? 'var(--dn)' : 'var(--up)';
+  return `<div class="six${x.all ? ' glow' : ''}" style="--c:${c}"><b>${x.all ? '✅ ' : ''}${x.n}/6 ${p.dir}</b>${x.all ? ' · सब 6 साथ' : ' · साथ नहीं: ' + esc(miss.join(', '))}</div>`;
 }
 /* 🎯 trade लेने लायक % (pressure.js readiness) — confidence se alag, chhota silver dabba */
 function readyHtml(p){
@@ -254,7 +270,7 @@ async function sendP5(){
   try{
     for(const ac of (chosen.length ? chosen : [null])){
       const key = orderKey(now + sent.length), o = buildOrder({fin, name: brokerName(sym), d: sp.d, px, now, acct: ac, n: sent.length, src: 'SAMU FX PRIME ⚡5m'});
-      o.body.conf = p.conf; o.body.ready = r.pct; if(p.of){ o.body.ofl = p.of.side; o.body.ofs = p.of.src || 'est'; if(p.of.realBuy != null) o.body.ofrb = p.of.realBuy }
+      o.body.conf = p.conf; o.body.ready = r.pct; if(p.of){ o.body.ofl = p.of.side; o.body.ofs = p.of.src || 'est'; if(p.of.realBuy != null) o.body.ofrb = p.of.realBuy } if(p.rsi && p.rsi.v != null) o.body.rsi = p.rsi.v; o.body.n6 = sixCount(p).n
       await putOrder(s, key, o.body);
       sent.push({key, acct: ac ? acctName(ac) : ''});
     }
@@ -443,9 +459,9 @@ function autoTick(){
   autoUI();
 }
 function autoAlert(p, sym){
-  const strong = !p.even && p.conf >= 75, r = p.ready || {pct: 0};
-  AU.res = `${hm(Date.now())} · ${p.even ? 'बराबर' : p.dir} ${p.conf}% · 🎯 ${r.pct}% · ${strong ? '🔔 मज़बूत, trade देखें' : 'छोड़ें'}`;
-  if(strong){ notify({title: `🤖 ${short(sym)} ${p.dir} ${p.conf}% · 🎯 ${r.pct}%`, body: '⚡ 5m दबाव मज़बूत। App खोलकर देखें, MT5 पर भेजना आपके बटन से।', tag: 'sfp-auto'}, toast); const bx = $('p5Box'); if(bx) bx.scrollIntoView({behavior: 'smooth', block: 'start'}) }
+  const strong = !p.even && p.conf >= 75, r = p.ready || {pct: 0}, x = sixCount(p), n6 = p.even ? '' : ` · ${x.n}/6`;
+  AU.res = `${hm(Date.now())} · ${p.even ? 'बराबर' : p.dir} ${p.conf}%${n6} · 🎯 ${r.pct}% · ${strong ? '🔔 मज़बूत, trade देखें' : 'छोड़ें'}`;
+  if(strong){ notify({title: `🤖 ${short(sym)} ${p.dir} ${p.conf}%${n6} · 🎯 ${r.pct}%`, body: '⚡ 5m दबाव मज़बूत। App खोलकर देखें, MT5 पर भेजना आपके बटन से।', tag: 'sfp-auto'}, toast); const bx = $('p5Box'); if(bx) bx.scrollIntoView({behavior: 'smooth', block: 'start'}) }
   autoUI();
 }
 $('autoBtn').onclick = () => autoSet(!AU.on);
@@ -469,7 +485,7 @@ function verdict(){
     <div class="lv"><div><span class="lbl">Entry</span><b style="color:var(--gold)">${fx(sym, fin.entry)}</b></div><div><span class="lbl">SL</span><b class="neg">${fx(sym, fin.sl)}</b></div><div><span class="lbl">TP1 (1R)</span><b class="pos">${fx(sym, fin.tp1)}</b></div><div><span class="lbl">TP2 (2R)</span><b class="pos">${fx(sym, fin.tp2)}</b></div></div>
     <div class="chart mini"><svg id="svg"></svg></div>
     <div class="timer" id="tm"></div>
-    ${fin.p5 ? `<div class="p5line ${fin.p5.even ? '' : fin.p5.dir === d ? 'same' : 'opp blink'}${!fin.p5.even && fin.p5.conf >= 75 && fin.p5.dir === d ? ' glow' : ''}">⚡ 5 मिनट दबाव: <b>${fin.p5.even ? 'बराबर' : fin.p5.dir} ${fin.p5.conf}%</b>${fin.p5.even ? ' · साफ़ नहीं' : fin.p5.dir === d ? ' · फ़ैसले के साथ ✓' : ' · फ़ैसले से उल्टा, ध्यान दें ⚠'}</div>` : ''}
+    ${fin.p5 ? `<div class="p5line ${fin.p5.even ? '' : fin.p5.dir === d ? 'same' : 'opp blink'}${!fin.p5.even && fin.p5.conf >= 75 && fin.p5.dir === d ? ' glow' : ''}">⚡ 5 मिनट दबाव: <b>${fin.p5.even ? 'बराबर' : fin.p5.dir} ${fin.p5.conf}%${fin.p5.even ? '' : ' · ' + sixCount(fin.p5).n + '/6'}</b>${fin.p5.even ? ' · साफ़ नहीं' : fin.p5.dir === d ? ' · फ़ैसले के साथ ✓' : ' · फ़ैसले से उल्टा, ध्यान दें ⚠'}</div>` : ''}
     ${ai ? `<div class="ai">🧠 AI जज: ${ai.err ? '<span class="err">नहीं मिला</span>' : `<b class="${ai.agree ? 'pos' : 'neg'}">${ai.agree ? 'सहमत' : 'असहमत'} ${ai.conf}%</b> · ${esc(ai.reason)}`}</div>` : ''}
     <ul class="chk">${fin.checks.map(c => `<li class="${c.ok ? '' : 'x'}">${esc(c.t)}</li>`).join('')}</ul>
     <div class="rec">📊 असली record: 10 engine नियम ${ag && !ag.err ? `${ag.rec.n} trade · ${ag.rec.pct}% · ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R` : '—'}${pt && pt.best && pt.best.rec ? ` · Pattern ${pt.best.rec.n} trade · ${pt.best.rec.pct}% · ${pt.best.rec.R >= 0 ? '+' : ''}${pt.best.rec.R}R` : ''}<br>📜 SAMU FX PRIME का सच्चा record: ${L5.n} बंद${L5.n ? ` · ${L5.pct}% जीत · औसत ${L5.avg >= 0 ? '+' : ''}${L5.avg}R (TP1) · सबसे बड़ी गिरावट ${L5.dd}R` : ''}${L5.n < 25 ? ' (25 से कम, अभी भरोसा मत करें)' : ''}<br>${lg.entry ? `✓ ये फ़ैसला record में दर्ज (#${S.ledger.length})${lg.why ? ` · <span class="neg">⚠ ${esc(lg.why)}</span>` : ''}` : `○ record में नहीं जोड़ा: ${esc(lg.why || '—')}`}</div>
@@ -573,6 +589,7 @@ function addTrade(kind, fin, sym, tf, entry, lot){
     usdU: pipUsd(sym, lots) / sp.pip, at: Date.now(), expMin: 60, tf, q: fin.q});
   T.lot = lots;
   if(fin.p5 && fin.p5.of){ T.ofl = fin.p5.of.side; T.ofs = fin.p5.of.src || 'est'; T.ofe = fin.p5.of.est || fin.p5.of.side; T.ofr = fin.p5.of.real || '' }   /* v1.0.19: order flow line bhi trade ke saath */
+  if(fin.p5){ const x = sixCount(fin.p5, fin.dir); T.rsi = fin.p5.rsi ? fin.p5.rsi.v : null; T.rsk = fin.p5.rsi && fin.p5.rsi.v != null ? (rsiOk(fin.p5.rsi.v, fin.dir) ? 'साथ' : 'उल्टा') : ''; T.n6 = x.n; T.n5 = x.n5 }   /* v1.0.25 */
   S.trades[kind].unshift(T); saveTrades();
   if(kind === 'paper' && S.res && S.res.fin === fin) S.res.paper = true;
   return T;
@@ -642,7 +659,7 @@ function ledgerUI(){
     <div class="row"><span>TP2 (2R) वाला हिसाब</span><span>${st.r2.n} बंद · ${st.r2.pct}% · औसत ${sg(st.r2.avg)}</span></div>
     <div class="row"><span>अभी</span><span class="note">${st.open} चालू · ${st.pend} इंतज़ार · ${st.exp} नहीं भरे · ${st.flips} बार राय पलटी</span></div>
     ${st.n < 25 ? `<div class="note lockn">अभी ${st.n} बंद trade हैं। 25 से पहले इन आँकड़ों पर भरोसा मत करें, MT5 बटन भी तभी खुलेगा।</div>` : ''}
-    ${tbl('Pair के हिसाब से', st.bySym)}${tbl('Session के हिसाब से (IST: Asia सुबह, London दोपहर, NY शाम-रात)', st.bySess)}${tbl('TF के हिसाब से', st.byTf.map(x => ({...x, k: TFS.find(y => y[0] === x.k) ? TFS.find(y => y[0] === x.k)[1] : x.k})))}${tbl('✅ पक्का बनाम ⚠ कमज़ोर', st.byQ)}${tbl('⚡ 5m दबाव फ़ैसले के साथ या उल्टा', st.byP5)}${tbl('🟢🔴 Order flow अंदाज़ा फ़ैसले के साथ या उल्टा (v1.0.19 से)', st.byOF)}${tbl('✓ Order flow असली (Binance) फ़ैसले के साथ या उल्टा (v1.0.20 से)', st.byOFR)}
+    ${tbl('Pair के हिसाब से', st.bySym)}${tbl('Session के हिसाब से (IST: Asia सुबह, London दोपहर, NY शाम-रात)', st.bySess)}${tbl('TF के हिसाब से', st.byTf.map(x => ({...x, k: TFS.find(y => y[0] === x.k) ? TFS.find(y => y[0] === x.k)[1] : x.k})))}${tbl('✅ पक्का बनाम ⚠ कमज़ोर', st.byQ)}${tbl('⚡ 5m दबाव फ़ैसले के साथ या उल्टा', st.byP5)}${tbl('🟢🔴 Order flow अंदाज़ा फ़ैसले के साथ या उल्टा (v1.0.19 से)', st.byOF)}${tbl('✓ Order flow असली (Binance) फ़ैसले के साथ या उल्टा (v1.0.20 से)', st.byOFR)}${tbl('📈 RSI साथ या उल्टा (v1.0.25 से)', st.byRSI)}${tbl('⚡ 6/6 बनाम 5/5 (फ़ैसले की दिशा में, v1.0.25 से)', st.bySix)}
     <div class="two" style="margin-top:10px"><button class="ok" id="csvBtn">⬇ CSV (Excel) download</button></div></div>`;
   const tag = e => e.status === 'PENDING' ? '⌛ इंतज़ार' : e.status === 'OPEN' ? `● चालू${e.r1 !== null ? ' · TP1 ✓' : ''}` : e.status === 'EXPIRED' ? 'नहीं भरा' : `${e.res1} ${sg(e.r1)} · ${e.res2} ${sg(e.r2)}`;
   $('trList').innerHTML = L.length ? [...L].reverse().slice(0, 80).map(e => `<div class="tr"><span><b>${esc(e.name)}</b> ${e.dir} ${e.type} @ ${(+e.entry).toFixed(e.d)}${e.q === 'ok' ? ' ✅' : ' ⚠'}${e.flip ? ' 🔄' : ''}<br><small class="note" style="margin:0">${new Date(e.at).toLocaleString('en-IN', {...IST, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})} · ${TFS.find(x => x[0] === e.tf) ? TFS.find(x => x[0] === e.tf)[1] : e.tf} · ${e.sess} · SL ${(+e.sl).toFixed(e.d)} · TP1 ${(+e.tp1).toFixed(e.d)}</small></span>
