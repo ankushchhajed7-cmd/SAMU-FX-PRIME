@@ -1,5 +1,16 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.24 — 🔔 screen बंद होने पर भी TONE (21 Dec 2026, user)
+- User: "पहले मोबाइल की स्क्रीन बंद होने के बाद भी टोन बजता था। अभी ... सिर्फ स्क्रीन ऑन रहती है तभी टोन बज रहा है" → raasta 1 chuna ("पहला वाला बनाओ").
+- Wajah: SAMU FX PRIME web app hai. Screen band = Chrome page ko peeche bhejta: wake lock chhootta, har-second timer dheema (aur kuch der baad page "freeze"), isliye beep nahi.
+- Raasta (`src/alerts.js`): AUTO + TONE dono chalu → `bgStart` ek `<audio>` loop chalata hai: 10 sec, 30 Hz, ~−50 dBFS WAV (`silentWav`, blob URL) — phone speaker par sunai nahi deti, par Chrome ke liye "bajta page" (chup seema ~−72 dBFS se upar), isliye page sulata nahi. Media Session: notification bar me "SAMU FX PRIME चालू · 🤖 AUTO + 🔔 TONE · screen बंद में भी" (app icon ke saath). Notification ka ⏸ / ⏹ = TONE बंद.
+- Beep ka samay: pehle har second ka setInterval beep bajata tha (peeche chhoot jaata). Ab agle auto ANALYSIS se 35 sec pehle hi saari 30 beep Web Audio ki ghadi par lag jaati hain (`tonePlan` + `ring(style, lvl, at)`), tezi wahi (30–11 / 10–6 / 5–1). TONE / AUTO band, news lock, tone badli = `cancelRings` (aage ki beep turant ruk jaati).
+- Band kab: AUTO band, TONE band, notification ⏸, app band (pagehide) → `bgStop` (audio + notification hat jaate). AUTO akela (TONE band) = pehle jaisa, sirf screen on par.
+- Dusre app ne awaaz le li (call / YouTube) to peeche wali ruk sakti → timer dabbe me "⚠ screen बंद वाली tone रुकी — app पर एक बार tap करें"; agle tap ya app saamne aane par phir chalu (khud baar-baar nahi, taaki unka gaana na roke).
+- Screen band ho to "⚠ Screen-on नहीं मिला" ab nahi dikhta (sirf app saamne ho tab).
+- SACH: cloud me asli phone / Chrome nahi, isliye screen-band wala asli nateeja sirf user ke phone par pakka hoga. Battery thodi zyada lagegi (page jaagta rehta). Kuch phone (Xiaomi / Vivo / Oppo battery saver) Chrome ko phir bhi rok sakte — tab Chrome ki battery "Unrestricted / No restrictions" karni hogi.
+- Tests 108 pass (3 naye `tests/keepalive.test.mjs`: tonePlan samay + tezi, WAV sahi + dheemi par chup nahi + 5 sec+, AUTO/TONE/pagehide jode).
+
 ## v1.0.23 — 📅 EA जाँच: roz ki apne-aap jaanch, "क्या नया" (19 Dec 2026, user)
 - User: "हाँ, अपने-आप बनाओ" + "डेली लाइव इसमें अपडेट देखो, कब ऑन हो रहा है, कब स्टॉप हो रहा है, क्या एंट्री रूल है"।
 - Engine INVESTOR-ID v1.17.0 me: `daily-watch.yml` din me 4 baar (8 AM, 2 PM, 8 PM, 2 AM IST) watch.json ke khaton ki jaanch → `data/<login>/daily.json`. Password = INVESTOR-ID repo secret `WATCH_PASS_<login>` (user khud; app me password nahi jaata).
