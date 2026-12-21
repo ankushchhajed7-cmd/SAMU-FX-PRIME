@@ -1,5 +1,16 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.25 — 📈 5m RSI(14): 6th confirmation (21 Dec 2026, user)
+- User: "5 मिनट की कैंडल पे ही ... 6 बाय के कन्फर्मेशन हो तो ही ऑर्डर हम ले" → 2 sujhav (RSI / VWAP) me se "RSI जोड़ो".
+- Pehle user ka niyam: ⚡ card ke 4 hisse + order flow = 5/5 saath (+ confidence 75%+). Ab 6th = RSI.
+- `src/pressure.js`: `rsi()` (Wilder, 14), SIRF BAND 5m candles se (chal rahi candle nahi — taaki candle ke beech value na uchhle; MT5 / TradingView jaisa). `rsiOk`: BUY ke saath 50 ≤ RSI ≤ 70, SELL ke saath 30 ≤ RSI ≤ 50; 70+ = बहुत चढ़ चुका, 30- = बहुत गिर चुका (saath nahi). `rsiInfo`, `rsiLine`, `sixCount(p, dir)` (4 hisse v>0.05 / <−0.05 card jaisa + order flow line + RSI; `n5` = purana 5 wala niyam).
+- Confidence / 4 hisson ke wazan NAHI badle — RSI alag gate + alag line.
+- ⚡ card: BUY/SELL ke neeche bada dabba "✅ 6/6 BUY · सब 6 साथ" (gold chamak) ya "4/6 SELL · साथ नहीं: <kaun>", phir Order flow line, phir "🟢 RSI (5m) 58.3: BUY की तरफ़ (50–70) · ✓ साथ" line. Final card ki ⚡ line me bhi n/6.
+- Record (hash body nahi badla): ledger entry `rsi`, `rsk` (साथ/उल्टा, faisle ki disha se), `n6`, `n5`. CSV: "RSI (5m)", "RSI साथ?", "6 में से साथ". 📜 record me 2 naye table: "📈 RSI साथ या उल्टा" aur "⚡ 6/6 बनाम 5/5" (6/6 / 5/5 पर RSI उल्टा / पुराना 5/5 भी नहीं). Paper / ✋ trade: rsi, rsk, n6, n5. MT5 order body: rsi, n6.
+- 🤖 AUTO alert: niyam wahi (confidence 75%+ par), sirf text me "· n/6" juda. 6/6 par alert ka niyam nahi badla.
+- SACH: filter badhne se trade kam milenge. RSI se faayda hai ya nahi, sirf aane wale demo trades (6/6 vs 5/5 table) batayenge.
+- Tests 113 pass (5 naye `tests/rsi.test.mjs`: Wilder StockCharts udaharan, 50–70 / 30–50 seema, band candle wala RSI, 6 ki ginti, record + table + CSV). jsdom: ANALYSIS → card par "n/6" dabba + RSI line, v1.0.25, koi error nahi.
+
 ## v1.0.24 — 🔔 screen बंद होने पर भी TONE (21 Dec 2026, user)
 - User: "पहले मोबाइल की स्क्रीन बंद होने के बाद भी टोन बजता था। अभी ... सिर्फ स्क्रीन ऑन रहती है तभी टोन बज रहा है" → raasta 1 chuna ("पहला वाला बनाओ").
 - Wajah: SAMU FX PRIME web app hai. Screen band = Chrome page ko peeche bhejta: wake lock chhootta, har-second timer dheema (aur kuch der baad page "freeze"), isliye beep nahi.
