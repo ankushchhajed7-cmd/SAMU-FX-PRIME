@@ -159,3 +159,29 @@ export function acctStats(acc){
   return {bal0: b0, bal: r2(bal), balSp: r2(balSp), pnl: r2(bal - b0), n: tr.length, win: tr.filter(x => x.usd > 0).length, loss: tr.filter(x => x.usd < 0).length,
     low: r2(low), dd: r2(dd), first: tr.length ? tr[0].t : null, last: tr.length ? tr[tr.length - 1].exitT : null};
 }
+
+/* v1.0.30 (user 22 Dec 2026: "ऐप बंद भी था और उस टाइम अगर बाय का ट्रेड लगा तो वो ... वहाँ पे प्लेस होना चाहिए ... एग्ज़िट ... टाइम पे ... लाइव के हिसाब से"):
+   har pair + TF ki BAND candles phone me jama (sfp_c2h_<pair>|<tf>, aakhri HIST_MAX). App khulte hi feed ki nayi candles jodte hain;
+   regime POORI jama history par chalta hai, isliye app band raha ho tab ke signal bhi apne asli samay / bhaav par bante hain (jab tak candles mil jaayen).
+   Jama aur nayi candles ke beech khaali samay (feed itna peeche nahi deta) = gap: bharne ki koshish (TwelveData, jahan pair mile), na bhare to saaf likha jaata hai. */
+export const HIST_MAX = 1500;   /* 5m = ~5 din, 15m = ~15 din, 1H = ~2 mahine; trade khate me alag pakke jama rehte */
+export const barsToStr = b => (b || []).map(x => [Math.round(x.t / 1000), x.o, x.h, x.l, x.c].join(',')).join(';');
+export const strToBars = s => typeof s !== 'string' || !s ? [] : s.split(';').map(x => { const v = x.split(',').map(Number); return {t: v[0] * 1000, o: v[1], h: v[2], l: v[3], c: v[4]} }).filter(x => x.t > 0 && x.c > 0);
+/* stored + fetched (dono band candles) -> {bars, gap: null | {from, to}} . Jama candle nahi badalti (band candle pakki); nayi sirf jahan jama me nahi. */
+export function histMerge(stored, fetched, tfMs, max = HIST_MAX){
+  const S = (stored || []).slice().sort((a, b) => a.t - b.t), F = (fetched || []).slice().sort((a, b) => a.t - b.t);
+  const have = new Set(S.map(x => x.t)), add = F.filter(x => !have.has(x.t));
+  let gap = null;
+  if(S.length && F.length){ const lastS = S[S.length - 1].t, firstNew = add.length ? add[0].t : null;
+    if(firstNew != null && firstNew > lastS + tfMs) gap = {from: lastS + tfMs, to: firstNew} }
+  const bars = [...S, ...add].sort((a, b) => a.t - b.t).slice(-max);
+  return {bars, gap};
+}
+/* trade kisi gap ke beech se guzra? (us trade ka hisaab adhoora ho sakta) */
+export const gapHit = (x, gaps) => (gaps || []).some(g => g.to > x.t && g.from < (x.exitT || Infinity));
+/* gaps saaf karo: jo ab history me candles se bhar gaye unhe hatao, aakhri 20 */
+export function gapsClean(gaps, bars, tfMs){
+  const T = new Set((bars || []).map(x => x.t));
+  return (gaps || []).filter(g => { for(let t = Math.ceil(g.from / tfMs) * tfMs; t < g.to; t += tfMs) if(T.has(t)) return false; return true })
+    .filter((g, i, a) => a.findIndex(h => h.from === g.from && h.to === g.to) === i).slice(-20);
+}

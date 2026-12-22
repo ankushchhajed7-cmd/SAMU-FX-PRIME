@@ -128,3 +128,38 @@ test('reset: $100 से, सिर्फ़ reset के बाद शुरू
   assert.match(h, /Virtual खाता · USOIL 5m/); assert.match(h, /\$101\.00/); assert.match(h, /नया शुरू किया/); assert.match(h, /\$100 से नया शुरू/);
   assert.match(acctHtml(acctStats(acctMerge(null, []).acc), null, 'USOIL', '5min'), /अभी कोई trade बंद नहीं/);
 });
+
+/* v1.0.30 (user 22 Dec 2026): app बंद रहे तब के BUY / SELL भी अपने असली समय पर; जो समय न मिले वो साफ़ लिखा */
+import {histMerge, gapsClean, gapHit, barsToStr, strToBars, HIST_MAX} from '../src/regime.js';
+import {viewOf} from '../src/chart2.js';
+test('जमा candles + feed: app बंद रहा पर feed में बीच की candles थीं = पूरा, signal वही जो लगातार live में', () => {
+  const b = path([...up(70), ...dn(60), ...up(60), ...dn(50)]);   /* 240 candle */
+  /* पहली बार खुला: 0..119 जमा. फिर app बंद, दोबारा खुला: feed में 100..239 (बीच की candles मौजूद) */
+  const st = strToBars(barsToStr(b.slice(0, 120)));
+  assert.equal(st.length, 120); assert.equal(st[5].t, b[5].t);
+  const m = histMerge(st, b.slice(100), M5);
+  assert.equal(m.gap, null); assert.equal(m.bars.length, 240);
+  const live = regime(b, '5min'), back = regime(m.bars, '5min');
+  assert.deepEqual(back.sigs.map(x => [x.t, x.dir, x.px]), live.sigs.map(x => [x.t, x.dir, x.px]), 'बंद app वाले समय के signal भी उसी समय / भाव पर');
+  assert.ok(live.sigs.some(x => x.i > 120), 'बंद समय में signal बने थे');
+});
+test('feed में बीच की candles नहीं = gap साफ़ (इस समय से इस समय तक), trade पर निशान, भरने पर gap हटे', () => {
+  const b = path([...up(70), ...dn(60), ...up(60)]);
+  const m = histMerge(b.slice(0, 80), b.slice(150), M5);
+  assert.deepEqual(m.gap, {from: b[80].t, to: b[150].t});
+  let g = gapsClean([m.gap], m.bars, M5); assert.equal(g.length, 1);
+  assert.ok(gapHit({t: b[75].t, exitT: b[155].t}, g)); assert.ok(!gapHit({t: b[10].t, exitT: b[40].t}, g)); assert.ok(!gapHit({t: b[160].t, exitT: b[170].t}, g));
+  /* TwelveData से भरा */
+  const filled = histMerge(m.bars, b.slice(80, 150), M5).bars; assert.equal(filled.length, 190);
+  assert.equal(gapsClean([m.gap], filled, M5).length, 0, 'भरने पर gap हट गया');
+  /* जमा candle नहीं बदलती, ज़्यादा से ज़्यादा HIST_MAX */
+  const changed = b.slice(0, 10).map(x => ({...x, c: x.c + 5}));
+  assert.equal(histMerge(b.slice(0, 10), changed, M5).bars[3].c, b[3].c);
+  assert.ok(HIST_MAX >= 1000);
+  assert.equal(histMerge(path(up(HIST_MAX + 50)), [], M5).bars.length, HIST_MAX);
+});
+test('chart पर आखिरी हिस्सा: index ठीक, flip गिनती उसी हिस्से की', () => {
+  const b = path([...up(70), ...dn(60), ...up(60)]), r = regime(b, '5min'), v = viewOf(r, 100);
+  assert.equal(v.rows.length, 90); assert.ok(v.sigs.every(x => x.i >= 0 && v.rows[x.i].sig === x.dir));
+  assert.equal(v.flips, r.sigs.filter(x => x.i >= 100).length); assert.equal(v.now, r.now);
+});

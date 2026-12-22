@@ -16,7 +16,7 @@ import {trainUI, trainBoot} from './trainui.js';   /* v1.0.26 🎓 रोज़ 
 import {c2Mount, c2Boot, c2Redraw} from './chart2.js';   /* v1.0.27 📊 chart नंबर 2: रंग वाला BUY / SELL */
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.29';
+export const VERSION = '1.0.30';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
