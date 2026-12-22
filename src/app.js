@@ -18,7 +18,7 @@ import {brain, spreadOf, volumeAgent, addBrain, feedBrain, brainStats, LIMIT_MIN
 import {usdPer} from './train.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.31';
+export const VERSION = '1.0.32';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -241,6 +241,7 @@ function brainUI(B){
   const sess = B.sess === 'weak' ? ' · ⚠ US OIL का कमज़ोर समय (शाम 6:30 – रात 12:30 IST सबसे अच्छा)' : B.sess === 'best' ? ' · ✓ US OIL का सबसे अच्छा समय' : '';
   box.innerHTML = `${pairTag(sym)}<div class="lbl">🧠 MASTER AI BRAIN · ${hm(B.at)} · 9 agent, scalping ($0.25)</div>
     ${brainSvg(B)}
+    <div class="p5auto" id="brAuto"></div>
     <div class="brfinal" style="--c:${BRC[B.final]}"><b>${B.final === 'WAIT' ? '⏸ WAIT' : (B.final === 'BUY' ? '🟢 ' : '🔴 ') + B.final + ' ' + B.type}</b><span id="brLeft"></span></div>
     ${why}${lv}
     <div class="note" style="margin:6px 0 0">${spn}${sess}</div>
@@ -249,6 +250,7 @@ function brainUI(B){
       <div class="note">दिशा: Trend + Momentum + Smart Money तीनों साथ (3/3)। Order Flow उल्टा = WAIT। Volume सिर्फ़ जानकारी। Volatility, News, Regime, Execution = हालत और order type।</div></details>
     <div class="rec">🧠 Brain का record (${esc(SPECS[sym].n)}): ${st.n} बंद · ${st.win} जीते · ${st.lock} बार −$2 · कुल ${st.sum >= 0 ? '+' : '−'}$${Math.abs(st.sum).toFixed(2)}${st.nofill ? ` · ${st.nofill} LIMIT नहीं भरे` : ''}${st.open || st.pend ? ` · ${st.open} चालू, ${st.pend} इंतज़ार` : ''}${st.n < 30 ? ' (30 से कम, अभी भरोसा मत करें)' : ''}</div>`;
   $('p5Mt5').onclick = () => sendP5();
+  autoUI();
   box.querySelectorAll('.brn').forEach(g => g.addEventListener('click', () => { const d = box.querySelector('.brdet'); if(d){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'nearest'}) } }));
   clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
   if(B.final !== 'WAIT' && B.type === 'MARKET' && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && !(S.p5c && S.p5c.sent)) b.innerHTML = p5SendHtml() });
@@ -302,7 +304,9 @@ function p5Tick(){
   if(b){ b.textContent = p5BtnTxt(); b.disabled = !!((c && c.sent) || !p5Live()) }
   const bt = $('brLeft'), B = S.brain;
   if(bt && B){ const L = B.levels && B.levels.exp ? B.levels.exp - Date.now() : (B.final === 'WAIT' ? B.at + B.waitMin * 60e3 - Date.now() : B.at + BR_LIVE - Date.now());
-    bt.textContent = L > 0 ? (B.final === 'WAIT' ? `अगली जाँच ${mmss(L)} में` : B.type === 'LIMIT' ? `LIMIT ${mmss(L)} तक, फिर रद्द` : `MARKET ${mmss(L)} तक मान्य`) : (B.final === 'WAIT' ? 'अब फिर ANALYSIS दबाएँ' : 'समय खत्म — फिर ANALYSIS') }
+    const an = AU.on ? autoNext() - Date.now() : 0;
+    bt.textContent = B.final === 'WAIT' && AU.on ? (S.busy ? '🤖 जाँच चल रही है…' : `🤖 अगली auto जाँच ${mmss(an)} में`)
+      : L > 0 ? (B.final === 'WAIT' ? `अगली जाँच ${mmss(L)} में` : B.type === 'LIMIT' ? `LIMIT ${mmss(L)} तक, फिर रद्द` : `MARKET ${mmss(L)} तक मान्य`) : (B.final === 'WAIT' ? 'अब फिर ANALYSIS दबाएँ' : AU.on ? `समय खत्म — 🤖 अगली जाँच ${mmss(an)} में` : 'समय खत्म — फिर ANALYSIS') }
 }
 function p5SendHtml(){
   const c = S.p5c, x = c && c.sent;
@@ -361,6 +365,7 @@ async function run(shot, auto){
   await refreshNews(false);
   if(S.lock && S.lock.locked){ toast('🔒 News का समय — ANALYSIS बंद'); return }
   const s = keys(), sym = S.sym, tf = S.tf, sp = SPECS[sym], now = Date.now();
+  AU.y = auto ? (window.scrollY || 0) : null;   /* v1.0.32: har minute wale AUTO me page upar-neeche na kude */
   S.busy = true; $('goBtn').disabled = $('shotBtn').disabled = true; clearInterval(S.timer); $('res').innerHTML = ''; stepsUI();
   try{
     /* 1 data */
@@ -436,7 +441,7 @@ async function run(shot, auto){
     $('pTitle').innerHTML = `<span class="err">❌ ${esc(e.message || String(e))}</span>`;
     if(e.help){ const h = document.createElement('div'); h.className = 'card helpc'; h.innerHTML = e.help; $('pipe').prepend(h);
       const cb = $('copyPairs'); if(cb) cb.onclick = async () => { try{ await navigator.clipboard.writeText(PAIRS_LINE); toast('✅ Pairs line copy हो गई') }catch(err){ toast('Copy नहीं हुआ — line को दबाकर रखें और copy करें') } } }
-  }finally{ S.busy = false; lockUI() }
+  }finally{ S.busy = false; lockUI(); if(auto && AU.y != null){ const y = AU.y; AU.y = null; (window.requestAnimationFrame || setTimeout)(() => window.scrollTo(0, y)) } }
 }
 $('goBtn').onclick = () => run(null);
 
@@ -444,8 +449,14 @@ $('goBtn').onclick = () => run(null);
    Ek hi button: chalu = screen jaagti rahe (Screen Wake Lock) + har 5m candle ke 2:30 par apne aap ANALYSIS.
    75%+ = awaaz + vibrate + notification + card chamak; kam = chupchaap "छोड़ें". News lock me ruka. MT5 par KHUD kabhi nahi bhejta.
    Sirf tab tak jab app khula aur saamne ho. AUTO me AI jaj (Gemini) nahi chalta. */
-const AUTO_AT = 150e3;
-const AU = {on: false, lock: null, last: 0, res: '', planNx: 0};
+const AUTO_AT = 150e3;   /* 🔔 TONE abhi bhi 5m candle ke 2:30 wale samay par (user: tone baad me) */
+/* v1.0.32 (user 22 Dec: "ऑटो ऑन है तो हर मिनट में ऑटो एनालिसिस स्टार्ट होना चाहिए ... बार बार एनालिसिस का बटन दबाना पड़ रहा है"):
+   AUTO = HAR MINUTE, 1-min candle band hone ke AUTO_SEC baad (Data Feed EA naya bar ~10 sec me bhejta). 🧠 1m par chalta hai.
+   MT5 feed band ho to har minute TwelveData credit na jale: tab sirf 5m ke 2:30 wala ANALYSIS. */
+const AUTO_SEC = 15e3, AUTO_LATE = 55e3;
+const autoNext = (now = Date.now()) => { const m = Math.floor(now / 60e3) * 60e3; return now - m < AUTO_SEC ? m + AUTO_SEC : m + 60e3 + AUTO_SEC };
+const toneNext = (now = Date.now()) => { const t0 = Math.floor(now / 300e3) * 300e3; return now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT };
+const AU = {on: false, lock: null, last: 0, res: '', planNx: 0, feedOk: true, y: null};
 /* v1.0.24 (user 21 Dec 2026): screen band hone par bhi TONE. AUTO + TONE dono chalu = peeche bahut dheemi (sunai na de) awaaz
    + notification bar me "SAMU FX PRIME चालू" -> Chrome page ko nahi sulata, timer + beep chalte rehte. Koi ek band = ye bhi band.
    Notification ka ⏸ = TONE बंद. Battery thodi zyada lagti hai. */
@@ -465,7 +476,7 @@ async function wake(){
 }
 function autoSet(on){
   AU.on = on;
-  if(on){ unlockAudio(); AU.last = Math.floor(Date.now() / 300e3) * 300e3 - (Date.now() % 300e3 >= AUTO_AT ? 0 : 300e3); wake(); toast('🤖 AUTO चालू — हर candle के 2:30 पर ANALYSIS') }
+  if(on){ unlockAudio(); const n0 = Date.now(), m0 = Math.floor(n0 / 60e3) * 60e3; AU.last = n0 - m0 >= AUTO_SEC ? m0 : m0 - 60e3; wake(); toast('🤖 AUTO चालू — हर मिनट अपने आप ANALYSIS') }
   else{ try{ if(AU.lock) AU.lock.release() }catch(e){} AU.lock = null; toneReset(); toast('🤖 AUTO बंद') }
   bgSync(); autoUI();
 }
@@ -473,18 +484,20 @@ function autoUI(){
   const b = $('autoBtn'), n = $('autoNote'); if(!b) return;
   b.classList.toggle('on', AU.on);
   b.textContent = AU.on ? '🤖 AUTO चालू' : '🤖 AUTO बंद';
-  const inC = $('p5Auto'), cardOn = !!(inC && $('p5Box') && $('p5Box').style.display !== 'none');   /* v1.0.14 user: timer ⚡ card ke andar, upar se hata */
-  if(inC) inC.style.display = AU.on && cardOn ? '' : 'none';
-  if(!AU.on){ n.style.display = ''; n.textContent = 'चालू करें तो screen जागती रहेगी और हर 5 मिनट candle के 2:30 पर ANALYSIS अपने आप चलेगा।'; return }
-  const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3, nx = now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT;
+  /* v1.0.14 user: timer card ke andar · v1.0.32: 🧠 card me bhi (ab wahi sabse upar) */
+  const inC = $('brAuto') || $('p5Auto'), cardOn = !!(inC && inC.closest('.card') && inC.closest('.card').style.display !== 'none');
+  [$('brAuto'), $('p5Auto')].forEach(x => { if(x) x.style.display = AU.on && x === inC && cardOn ? '' : 'none' });
+  if(!AU.on){ n.style.display = ''; n.textContent = 'चालू करें तो screen जागती रहेगी और हर मिनट ANALYSIS अपने आप चलेगा।'; return }
+  const now = Date.now(), nx = autoNext(now);
   /* v1.0.15 user: timer chhota/fika tha — ab bada, bold, gold mirror dabba (pehli nazar me dikhe); aakhri 10 sec chamakta
      v1.0.16 user: isi dabbe me 🔔 TONE चालू / बंद (yaad rehta). Dabba ek baar banta hai, har second sirf ankde badalte — taaki button ka tap na chhoote */
   const left = nx - now, locked = !!(S.lock && S.lock.locked);
   /* v1.0.17 user: "Screen जागती रहेगी" line hatao — sab theek ho to line nahi; sirf ⚠ screen-on na mile ya 🔒 news lock tab dikhe */
   const bg = bgState(), bgw = S.cfg.tone && bg.on && bg.why ? '⚠ screen बंद वाली tone रुकी — app पर एक बार tap करें' : '';
   const st = [AU.lock || document.visibilityState !== 'visible' ? '' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं', bgw, locked ? '🔒 news lock, रुका' : ''].filter(Boolean).join(' · ');
-  const ringing = S.cfg.tone && !locked && left <= 30e3;
-  for(const el of [n, inC]){ if(!el) continue; atmFill(el, st, left, locked, ringing) }
+  const ringing = S.cfg.tone && !locked && toneNext(now) - now <= 30e3;
+  const st2 = [st, !AU.feedOk ? '⚠ MT5 feed बंद — अभी सिर्फ़ 5 मिनट वाला ANALYSIS (TwelveData credit बचत)' : ''].filter(Boolean).join(' · ');
+  for(const el of [n, inC]){ if(!el) continue; atmFill(el, st2, left, locked, ringing) }
   n.style.display = cardOn ? 'none' : '';
 }
 const styName = () => (TONES.find(x => x[0] === S.cfg.toneStyle) || TONES[0])[1];
@@ -505,7 +518,7 @@ function atmFill(el, st, left, locked, ringing){
    theek samay par laga di jaati hain (tonePlan); TONE / AUTO band ya news lock = turant cancel. */
 function autoTone(){
   if(!AU.on || !S.cfg.tone || (S.lock && S.lock.locked)){ if(AU.planNx) toneReset(); return }
-  const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3, nx = now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT;
+  const now = Date.now(), nx = toneNext(now);
   if(nx - now > 35e3 || AU.planNx === nx) return;
   AU.planNx = nx;
   for(const b of tonePlan(nx, now)) ring(S.cfg.toneStyle, b.lvl, (b.at - now) / 1000);
@@ -522,20 +535,29 @@ document.addEventListener('click', e => {
 });
 function autoTick(){
   if(!AU.on) return;
-  const now = Date.now(), t0 = Math.floor(now / 300e3) * 300e3;
-  if(now - t0 >= AUTO_AT && now - t0 < 285e3 && AU.last < t0 && !S.busy){
-    AU.last = t0;
+  const now = Date.now(), m = Math.floor(now / 60e3) * 60e3;
+  if(now - m >= AUTO_SEC && now - m < AUTO_LATE && AU.last < m && !S.busy){
+    AU.last = m;
     if(S.lock && S.lock.locked) AU.res = `${hm(now)} · 🔒 news lock, नहीं चला`;
-    else{ AU.res = `${hm(now)} · चल रहा है…`; run(null, true) }
+    else autoRun(now);
   }
   autoTone();
   autoUI();
+}
+/* v1.0.32: har minute — par MT5 feed band ho to sirf 5m ke 2:30 wala (TwelveData credit) */
+async function autoRun(now){
+  let ok = true; try{ ok = !!(await feedStatus(keys())).ok }catch(e){ ok = false }
+  AU.feedOk = ok;
+  const t0 = Math.floor(now / 300e3) * 300e3, slot5 = now - t0 >= AUTO_AT && now - t0 < AUTO_AT + 60e3;
+  if(!ok && !slot5){ AU.res = `${hm(now)} · MT5 feed बंद, अगला 5 मिनट वाला ANALYSIS ${hm(toneNext(now))} पर`; autoUI(); return }
+  AU.res = `${hm(now)} · चल रहा है…`; autoUI();
+  run(null, true);
 }
 /* v1.0.31: AUTO alert ab 🧠 ke faisle par — sirf BUY / SELL par awaaz; WAIT = chupchaap */
 function autoAlert(B, sym){
   const go = B.final !== 'WAIT';
   AU.res = `${hm(Date.now())} · 🧠 ${go ? B.final + ' ' + B.type + ' ' + fx(sym, B.levels.entry) : 'WAIT · ' + (B.why[0] || '')}`;
-  if(go){ notify({title: `🤖 ${short(sym)} ${B.final} ${B.type} ${fx(sym, B.levels.entry)}`, body: `🧠 3/3 agent साथ। App खोलकर देखें, MT5 पर भेजना आपके बटन से।${B.sess === 'weak' ? ' (कमज़ोर समय)' : ''}`, tag: 'sfp-auto'}, toast); const bx = $('brBox'); if(bx) bx.scrollIntoView({behavior: 'smooth', block: 'start'}) }
+  if(go){ notify({title: `🤖 ${short(sym)} ${B.final} ${B.type} ${fx(sym, B.levels.entry)}`, body: `🧠 3/3 agent साथ। App खोलकर देखें, MT5 पर भेजना आपके बटन से।${B.sess === 'weak' ? ' (कमज़ोर समय)' : ''}`, tag: 'sfp-auto'}, toast); AU.y = null; const bx = $('brBox'); if(bx) bx.scrollIntoView({behavior: 'smooth', block: 'start'}) }
   autoUI();
 }
 $('autoBtn').onclick = () => autoSet(!AU.on);

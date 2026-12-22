@@ -1,5 +1,15 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.32 — 🤖 AUTO चालू = हर मिनट अपने आप ANALYSIS (22 Dec 2026, user)
+- User: "ऑटो ऑन है तो हर मिनट में ऑटो एनालिसिस स्टार्ट होना चाहिए। यहाँ पे मुझे बार बार एनालिसिस का बटन दबाना पड़ रहा है और टोन का ऑप्शन, इसको हम बाद में देखेंगे, पहले ये प्रॉब्लम सॉल्व करना।"
+- Pehle: AUTO sirf har 5m candle ke 2:30 par chalta tha, aur 🧠 WAIT card "अब फिर ANALYSIS दबाएँ" bolta tha.
+- Ab: AUTO चालू ho to har minute, 1m candle band hone ke 15 sec baad (`AUTO_SEC`), ANALYSIS apne aap (`autoNext`, `autoTick`). App busy ho to us minute chhod deta hai. MT5 Data Feed band ho to sirf 5m ke 2:30 wala (TwelveData credit bachat) — card par "⚠ MT5 feed बंद" line.
+- 🧠 card me AUTO timer (`#brAuto`, agli jaanch + pichhla nateeja). WAIT par "🤖 अगली auto जाँच m:ss में"; trade ka samay khatam ho to "समय खत्म — 🤖 अगली जाँच …". AUTO band ho to purana text.
+- Auto ANALYSIS par page upar-neeche nahi kudta (scroll wapas wahin). 🧠 BUY / SELL alert par card tak le jaata hai (pehle jaisa).
+- TONE ko nahi chhua: abhi bhi purane 5m 2:30 samay par (`toneNext`) — user: "टोन का ऑप्शन ... बाद में". Purana ⚡ card bhi waisa hi (faisla baad me).
+- Tests 148 pass. jsdom (AUTO dabaya, 150 sec, asli US OIL candles + feed mock): har minute 1-min fetch + 🧠 card ka samay 11:57 → 11:58 → 11:59 badla, brLeft "🤖 अगली auto जाँच 0:56 में", koi error nahi.
+- SACH: asli phone par nahi dekha. Phone screen band / Chrome background me ho to browser timer rok sakta hai — tab AUTO bhi rukega (app khula rakhein).
+
 ## v1.0.31 — 🧠 MASTER AI BRAIN: 9 agent गोले में, strict फ़ैसला + Chart नंबर 2 abhi band (22 Dec 2026, user)
 - User: "8 card ... MASTER AI BRAIN (सभी आठ एजेंट का निर्णय, विरोधाभास और Confidence)" + "डेल्टा ... 9th" + "ऑर्डर फ्लो भी रखेंगे" + "स्कैल्पिंग के हिसाब से" + "मिनिमम 0.25 ... 0.25 को लॉक ... हर 0.10 पे आगे" + "$2 के बाद अपोजिट साइड की ट्रेड ... मैन्युअली" + "टिपिकल स्ट्रक्ट नेम (strict niyam) के साथ फाइनल करो। सारे जो ट्रेडिंग एजेंट एक सर्कल में और उसके पीछे बाय या वेट, और जो फाइनल डिसीजन होगा वेट वाला वो शो होगा" + "चार्ट नंबर 2 ... निकाल देना ... बाद में हम अलग से पेज पे देखेंगे".
 - Naya `src/brain.js` (pure, tests/brain.test.mjs 10 test). 9 agent: 01 Trend (5m EMA50 dhalaan + bhaav us taraf + 15m EMA20), 02 Momentum (1m RSI 9 BUY 50–70 / SELL 30–50; 5m RSI 14 ≥75 / ≤25 = rok), 03 Volatility (1m ATR / 60 min ausat: suust = ATR·√5 < target + spread, 3 guna = tez, 2 bar me 2×5m ATR candle = WAIT), 04 Smart Money (pichhle ghante ka high/low sweep > 30 min BOS), 05 Volume (Binance 1m volume / 20 ausat + VWAP — sirf jaankari), 06 News (30 min pehle se 15 min baad WAIT), 07 Regime (5m ADX ≥20 trend, kam = LIMIT), 08 Execution (1m EMA20 se doori ATR me, aakhri 1m candle, live spread), 09 Order Flow (⚡ wali Binance / andaaza line).
