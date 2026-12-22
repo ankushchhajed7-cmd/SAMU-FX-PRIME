@@ -1,4 +1,4 @@
-/* SAMU FX PRIME — app (UI). v1.0.27: 📊 chart नंबर 2 (src/chart2.js + src/regime.js). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
+/* SAMU FX PRIME — app (UI). v1.0.31: 🧠 MASTER AI BRAIN (src/brain.js) — 9 agent गोले में, strict faisla; Chart 2 abhi band (C2_ON). v1.0.27: 📊 chart नंबर 2 (src/chart2.js + src/regime.js). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
    v1.0.6 (user 17 Dec 2026): 🚀 MT5 पर भेजो chalu — sirf button + confirm par, PERSONAL FX EA (Firebase /personalfx/orders), src/mt5.js. */
 import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS, brokerName, binanceKlines} from './data.js';
 import {SPECS, fromName, pipUsd, FEED_ONLY} from './symbols.js';
@@ -13,10 +13,12 @@ import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify, ring, TONES, unlockAudio, cancelRings, tonePlan, bgStart, bgStop, bgState, bgResume} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 import {trainUI, trainBoot} from './trainui.js';   /* v1.0.26 🎓 रोज़ का अभ्यास */
-import {c2Mount, c2Boot, c2Redraw} from './chart2.js';   /* v1.0.27 📊 chart नंबर 2: रंग वाला BUY / SELL */
+import {c2Mount, c2Boot, c2Redraw} from './chart2.js';   /* v1.0.27 📊 chart नंबर 2: रंग वाला BUY / SELL — v1.0.31: band (C2_ON), code bacha hai */
+import {brain, spreadOf, volumeAgent, addBrain, feedBrain, brainStats, LIMIT_MIN} from './brain.js';   /* v1.0.31 🧠 */
+import {usdPer} from './train.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.30';
+export const VERSION = '1.0.31';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -35,9 +37,12 @@ const TVI = {'5min': '5', '15min': '15', '1h': '60'};
 const UI_PAIRS = [...MKTS, 'USOIL'];   /* v1.0.13 (user 17 Dec): US30 hataya (broker min lot 0.05, user ko 0.05 nahi chahiye), USOIL joda. US30 ka purana record waisa hi */
 const SPR = {US30: 2, USOIL: 0.04};                 /* v1.0.3: US30 (sirf MT5 feed se) */
 const spread = sym => SPR[sym] != null ? SPR[sym] : spOf(sym);
+/* v1.0.31 (user 22 Dec: "चार्ट नंबर 2 ... निकाल देना ... बाद में हम अलग से पेज पे देखेंगे"): band, code waisa hi. true = wapas */
+const C2_ON = false;
 const S = {sym: LS.get('sym', 'XAU/USD'), tf: LS.get('tf', '15min'), busy: false, res: null, bars: null, live: 0,
   news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', alert: false, tone: false, toneStyle: 'alarm'}, LS.get('cfg', {})), ledger: LS.get('ledger', []), mt5: {accts: [], pick: LS.get('mt5pick', []), at: 0},
-  trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null};
+  trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null, brain: null, brainL: LS.get('brainL', [])};
+const saveBrain = () => LS.set('brainL', S.brainL);
 if(!UI_PAIRS.includes(S.sym)) S.sym = 'XAU/USD';
 if(!TFMS[S.tf] || S.tf === '1min') S.tf = '15min';
 const saveTrades = () => { LS.set('paper', S.trades.paper.slice(0, 300)); LS.set('mine', S.trades.mine.slice(0, 300)) };
@@ -57,7 +62,7 @@ function clearRes(){ S.res = null; S.bars = null; clearInterval(S.timer); $('pip
 const TV30 = {OANDA: 'OANDA:US30USD', FOREXCOM: 'FOREXCOM:DJI', PEPPERSTONE: 'PEPPERSTONE:US30'};
 const tvSym = sym => sym === 'US30' ? TV30[S.cfg.tvSrc || 'OANDA'] || 'OANDA:US30USD' : sym === 'USOIL' ? 'TVC:USOIL' : (S.cfg.tvSrc || 'OANDA') + ':' + SPECS[sym].n;
 function mountTV(force){
-  c2Mount(S.sym, S.tf, force);   /* v1.0.27: chart नंबर 2 bhi usi pair / TF par */
+  if(C2_ON) c2Mount(S.sym, S.tf, force);   /* v1.0.27: chart नंबर 2 bhi usi pair / TF par · v1.0.31: abhi band */
   const key = S.sym + '|' + S.tf + '|' + S.cfg.tvSrc; if(!force && S.tvKey === key) return; S.tvKey = key;
   const box = $('tvBox');
   box.innerHTML = '<div class="msg">TradingView chart खुल रहा है…</div><div class="tradingview-widget-container" style="height:100%;width:100%;position:relative"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>';
@@ -127,7 +132,7 @@ setInterval(() => refreshNews(false), 5 * 60e3);
 /* ---------- 🔍 ANALYSIS (8 kadam) ---------- */
 const STEPS = [['📡', 'Data'], ['⚡', '5 मिनट: BUY या SELL'], ['🌦', 'बाज़ार की हालत'], ['⚠', 'ख़तरा जाँच'], ['🗳', '10 engine वोट'], ['🧩', 'Pattern'], ['📐', 'Entry ज़ोन'], ['🎯', 'Order type'], ['🧠', 'AI जज']];
 function stepsUI(){
-  $('pipe').innerHTML = `<div class="card final" id="p5Box" style="display:none"></div><div class="card"><b id="pTitle">जाँच चल रही है…</b><ul class="steps">${STEPS.map((x, i) => `<li id="st${i}"><span class="ic">${x[0]}</span><div><b>${x[1]}</b><span id="sd${i}">—</span></div></li>`).join('')}</ul></div>`;
+  $('pipe').innerHTML = `<div class="card brain" id="brBox" style="display:none"></div><div class="card final" id="p5Box" style="display:none"></div><div class="card"><b id="pTitle">जाँच चल रही है…</b><ul class="steps">${STEPS.map((x, i) => `<li id="st${i}"><span class="ic">${x[0]}</span><div><b>${x[1]}</b><span id="sd${i}">—</span></div></li>`).join('')}</ul></div>`;
 }
 function step(i, cls, txt){ const li = $('st' + i); if(!li) return; li.className = cls; li.querySelector('.ic').textContent = cls === 'done' ? '✓' : cls === 'bad' ? '✗' : cls === 'run' ? '' : STEPS[i][0]; $('sd' + i).textContent = txt }
 
@@ -178,7 +183,7 @@ function p5UI(p){
     p.even ? `<span class="p5f p5-grey">⚖ बराबर · दबाव साफ़ नहीं</span>` : '',
     p.m < 2 ? `<span class="p5f p5-amber blink">⏳ ${p.m}/5 मिनट बीते · candle अभी नई, पक्का नहीं</span>` : `<span class="p5f p5-sky">⏱ ${p.m}/5 मिनट बीते</span>`,
     !p.even ? `<span class="p5f" style="--c:${dcol}">${withN}/${p.parts.length} point ${p.dir} की तरफ़</span>` : ''].join('');
-  box.innerHTML = `${pairTag(S.p5c ? S.p5c.sym : S.sym)}<div class="lbl">⚡ पहला जवाब · अभी की 5 मिनट candle</div><div class="p5auto" id="p5Auto"></div>
+  box.innerHTML = `${pairTag(S.p5c ? S.p5c.sym : S.sym)}<div class="lbl">⚡ पुराना 5m card · सिर्फ़ जानकारी (फ़ैसला ऊपर 🧠 से)</div><div class="p5auto" id="p5Auto"></div>
     <div class="p5top"><div class="p5dir ${strong ? 'glow' : ''}" style="--c:${dcol}">${p.even ? 'बराबर' : p.dir}</div>
       <div class="p5conf ${strong ? 'glow' : ''}" style="--c:${strong ? 'var(--gold)' : dcol}"><b>${p.conf}%</b><span>confidence</span></div></div>
     ${sixHtml(p)}
@@ -190,11 +195,63 @@ function p5UI(p){
     ${p.parts.map(x => { const [c, ic] = P5C[x.k] || ['#aaa', '•'], sd = side(x.v), opp = !p.even && sd !== '–' && sd !== p.dir;
       return `<div class="p5pt${opp ? ' opp blink' : ''}" style="--c:${c}"><div class="p5h"><span>${ic} ${esc(x.n)}</span><b class="${sd === 'BUY' ? 'pos' : sd === 'SELL' ? 'neg' : ''}">${sd}${opp ? ' · उल्टा' : ''}</b></div>
         <div class="p5b"><i style="width:${Math.round(Math.abs(x.v) * 100)}%"></i></div><div class="p5t">${esc(x.t)} · वज़न ${Math.round(x.w * 100)}%</div></div>` }).join('')}
-    <div class="acts"><button class="mt5 on" id="p5Mt5">${p5BtnTxt()}</button><div id="p5Box2">${p5SendHtml()}</div></div>`;
-  $('p5Mt5').onclick = () => sendP5();
+    `;
   autoUI();
   clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
   if(!p.even && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && S.p5c && !S.p5c.sent) b.innerHTML = p5SendHtml() });
+}
+/* ---------- v1.0.31 🧠 MASTER AI BRAIN: 9 agent ek gole me, har ek ke neeche uska faisla, beech me final ---------- */
+const BRC = {BUY: 'var(--up)', SELL: 'var(--dn)', WAIT: 'var(--warn)', MARKET: 'var(--gold)', LIMIT: 'var(--gold)', OK: '#c9ced3', TREND: '#c9ced3', RANGE: '#c9ced3', '—': '#6b6f74'};
+const BRN = {trend: ['Trend'], mom: ['Momentum'], vol: ['Volatility'], smc: ['Smart', 'Money'], volu: ['Volume'], news: ['News'], reg: ['Regime'], exe: ['Execution'], of: ['Order', 'Flow']};
+const BRV = v => ({OK: 'ठीक', TREND: 'TREND', RANGE: 'RANGE', '—': '—'}[v] || v);
+function brainSvg(B){
+  const W = 340, C = 170, R = 126, n = B.agents.length, fin = B.final, fc = BRC[fin];
+  const nodes = B.agents.map((a, i) => {
+    const ang = -Math.PI / 2 + i * 2 * Math.PI / n, x = C + R * Math.cos(ang), y = C + R * Math.sin(ang), col = BRC[a.v] || '#6b6f74';
+    const nm = BRN[a.k] || [a.n], opp = a.opp || (a.vote && fin !== 'WAIT' && (a.v === 'BUY' || a.v === 'SELL') && a.v !== fin);
+    return `<line x1="${C}" y1="${C}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col}" stroke-opacity="${a.v === '—' ? .25 : .55}" stroke-width="${a.vote ? 2 : 1.2}" ${a.vote ? '' : 'stroke-dasharray="3 3"'}/>
+      <g class="brn${opp ? ' blink' : ''}" data-k="${a.k}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="31" fill="#0d0c0a" stroke="${col}" stroke-width="${a.vote ? 2.6 : 1.6}"/>
+      <text x="${x.toFixed(1)}" y="${(y - 15).toFixed(1)}" class="brno">${a.no}</text>
+      ${nm.map((t, j) => `<text x="${x.toFixed(1)}" y="${(y - (nm.length > 1 ? 4 : 0) + j * 9).toFixed(1)}" class="brnm">${esc(t)}</text>`).join('')}
+      <text x="${x.toFixed(1)}" y="${(y + 19).toFixed(1)}" class="brv" fill="${col}">${esc(BRV(a.v))}</text></g>`;
+  }).join('');
+  const sub = fin === 'WAIT' ? `${B.waitMin} मिनट रुकें` : `${B.type} ${fx(B.sym, B.levels.entry)}`;
+  return `<svg viewBox="0 0 ${W} ${W}" class="brsvg" role="img" aria-label="MASTER AI BRAIN: ${fin}">
+    <defs><linearGradient id="brg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a5a17"/><stop offset=".25" stop-color="#f7e29a"/><stop offset=".5" stop-color="#c8962e"/><stop offset=".65" stop-color="#fff3c4"/><stop offset="1" stop-color="#b07f22"/></linearGradient>
+    <linearGradient id="brs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f7378"/><stop offset=".3" stop-color="#f4f6f8"/><stop offset=".55" stop-color="#9ca2a8"/><stop offset=".7" stop-color="#ffffff"/><stop offset="1" stop-color="#878c92"/></linearGradient></defs>
+    <circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="url(#brs)" stroke-opacity=".35" stroke-width="1"/>
+    ${nodes}
+    <circle cx="${C}" cy="${C}" r="62" fill="#0b0a08" stroke="url(#brg)" stroke-width="3.5"/>
+    <circle cx="${C}" cy="${C}" r="55" fill="none" stroke="${fc}" stroke-opacity=".5" stroke-width="1.5"/>
+    <text x="${C}" y="${C - 24}" class="brcap">MASTER AI BRAIN</text>
+    <text x="${C}" y="${C + 7}" class="brfin" fill="${fc}">${fin}</text>
+    <text x="${C}" y="${C + 27}" class="brsub">${esc(sub)}</text></svg>`;
+}
+function brainUI(B){
+  const box = $('brBox'); if(!box) return; box.style.display = '';
+  const sym = B.sym, L = B.levels, st = brainStats(S.brainL.filter(e => e.sym === sym)), s = B.final === 'BUY' ? 1 : -1;
+  const lv = L ? `<div class="brlv">
+      <div><span>Entry (${B.type})</span><b style="color:var(--gold)">${fx(sym, L.entry)}</b></div>
+      <div><span>+$0.35 पहुँचे तो stop</span><b class="pos">${fx(sym, L.lock)} (+$0.25)</b></div>
+      <div><span>फिर हर +$0.10</span><b>stop ${s > 0 ? 'ऊपर' : 'नीचे'} ${(+L.step).toFixed(SPECS[sym].d + 1)} भाव</b></div>
+      <div><span>−$2 पर उल्टा trade</span><b class="neg">${fx(sym, L.hedge)}</b></div></div>
+      <div class="note" style="margin:4px 0 0">$0.50 की सीमा नहीं — trailing चलने दें (backtest में सीमा से नुकसान)।${B.type === 'LIMIT' ? ` LIMIT ${LIMIT_MIN} मिनट में न भरे तो रद्द।` : ''}</div>` : '';
+  const why = B.final === 'WAIT' ? `<ul class="brwhy">${B.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
+  const spn = B.sp && B.sp.v != null ? `Spread ${fx(sym, B.sp.v)} (live)` : 'Spread पता नहीं — MT5 में देखें, oil में 0.02 / gold में 0.20 से ज़्यादा हो तो trade न लें';
+  const sess = B.sess === 'weak' ? ' · ⚠ US OIL का कमज़ोर समय (शाम 6:30 – रात 12:30 IST सबसे अच्छा)' : B.sess === 'best' ? ' · ✓ US OIL का सबसे अच्छा समय' : '';
+  box.innerHTML = `${pairTag(sym)}<div class="lbl">🧠 MASTER AI BRAIN · ${hm(B.at)} · 9 agent, scalping ($0.25)</div>
+    ${brainSvg(B)}
+    <div class="brfinal" style="--c:${BRC[B.final]}"><b>${B.final === 'WAIT' ? '⏸ WAIT' : (B.final === 'BUY' ? '🟢 ' : '🔴 ') + B.final + ' ' + B.type}</b><span id="brLeft"></span></div>
+    ${why}${lv}
+    <div class="note" style="margin:6px 0 0">${spn}${sess}</div>
+    <div class="acts"><button class="mt5 on" id="p5Mt5">${p5BtnTxt()}</button><div id="p5Box2">${p5SendHtml()}</div></div>
+    <details class="brdet"><summary>हर agent की वजह (दबाकर देखें)</summary>${B.agents.map(a => `<div class="bra"><span>${a.ic} ${a.no} ${esc(a.n)}${a.vote ? '' : a.k === 'volu' ? ' <small>(जानकारी)</small>' : ' <small>(हालत)</small>'}</span><b style="color:${BRC[a.v] || '#6b6f74'}">${esc(BRV(a.v))}</b><small>${esc(a.t || '')}</small></div>`).join('')}
+      <div class="note">दिशा: Trend + Momentum + Smart Money तीनों साथ (3/3)। Order Flow उल्टा = WAIT। Volume सिर्फ़ जानकारी। Volatility, News, Regime, Execution = हालत और order type।</div></details>
+    <div class="rec">🧠 Brain का record (${esc(SPECS[sym].n)}): ${st.n} बंद · ${st.win} जीते · ${st.lock} बार −$2 · कुल ${st.sum >= 0 ? '+' : '−'}$${Math.abs(st.sum).toFixed(2)}${st.nofill ? ` · ${st.nofill} LIMIT नहीं भरे` : ''}${st.open || st.pend ? ` · ${st.open} चालू, ${st.pend} इंतज़ार` : ''}${st.n < 30 ? ' (30 से कम, अभी भरोसा मत करें)' : ''}</div>`;
+  $('p5Mt5').onclick = () => sendP5();
+  box.querySelectorAll('.brn').forEach(g => g.addEventListener('click', () => { const d = box.querySelector('.brdet'); if(d){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'nearest'}) } }));
+  clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
+  if(B.final !== 'WAIT' && B.type === 'MARKET' && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && !(S.p5c && S.p5c.sent)) b.innerHTML = p5SendHtml() });
 }
 /* v1.0.20: XAU/USD aur USOIL par Binance ka asli taker data line me; na mile to andaaza (chupchaap, record me wajah) */
 async function addRealFlow(p, sym, now){
@@ -230,32 +287,36 @@ function readyHtml(p){
   return `<div class="rdy" style="--c:${c}"><div class="rdyh"><span>🎯 trade लेने लायक</span><b>${r.pct}%</b></div>
     <div class="rdyb"><i style="width:${r.pct}%"></i></div><div class="rdyt"><b>${lbl}</b> · ${esc(r.why)} <span id="p5Left"></span></div></div>`;
 }
-const p5Live = () => { const c = S.p5c; return c && Date.now() < c.p.t0 + 300e3 };
-function p5BtnTxt(){ const c = S.p5c; if(!c) return '';
-  if(c.sent) return `🚀 ${SPECS[c.sym].n} MT5 पर भेजा ✓`;
-  if(c.p.even) return '⚖ दबाव बराबर — MT5 नहीं';
-  return p5Live() ? `🚀 ${SPECS[c.sym].n} ${c.p.dir} (MARKET) → MT5 · PERSONAL FX` : '⏱ candle बदल गई — फिर ANALYSIS';
+/* v1.0.31: MT5 button ab 🧠 ke faisle par: sirf MARKET, faisle ke 2 मिनट तक. LIMIT = MT5 me khud lagaayein (EA LIMIT nahi leta, pakka nahi). WAIT = button band */
+const BR_LIVE = 2 * 60e3;
+const p5Live = () => { const B = S.brain; return !!(B && B.final !== 'WAIT' && B.type === 'MARKET' && Date.now() < B.at + BR_LIVE) };
+function p5BtnTxt(){ const c = S.p5c, B = S.brain; if(!B) return '';
+  if(c && c.sent) return `🚀 ${SPECS[c.sym].n} MT5 पर भेजा ✓`;
+  if(B.final === 'WAIT') return '⏸ 🧠 WAIT — MT5 नहीं';
+  if(B.type === 'LIMIT') return `📌 ${B.final} LIMIT ${fx(B.sym, B.levels.entry)} — MT5 में ख़ुद लगाएँ`;
+  return p5Live() ? `🚀 ${SPECS[B.sym].n} ${B.final} (MARKET) → MT5 · PERSONAL FX` : '⏱ 2 मिनट बीते — फिर ANALYSIS';
 }
 function p5Tick(){
-  const c = S.p5c, el = $('p5Left'), b = $('p5Mt5'); if(!c || !el){ clearInterval(S.p5timer); return }
-  const left = c.p.t0 + 300e3 - Date.now();
-  el.textContent = left > 0 ? `· इस candle के ${mmss(left)} बाकी` : '· candle बंद हो गई';
-  if(b){ b.textContent = p5BtnTxt(); b.disabled = !!(c.sent || c.p.even || !p5Live()) }
-  if(left <= 0) clearInterval(S.p5timer);
+  const c = S.p5c, el = $('p5Left'), b = $('p5Mt5');
+  if(c && el){ const left = c.p.t0 + 300e3 - Date.now(); el.textContent = left > 0 ? `· इस candle के ${mmss(left)} बाकी` : '· candle बंद हो गई' }
+  if(b){ b.textContent = p5BtnTxt(); b.disabled = !!((c && c.sent) || !p5Live()) }
+  const bt = $('brLeft'), B = S.brain;
+  if(bt && B){ const L = B.levels && B.levels.exp ? B.levels.exp - Date.now() : (B.final === 'WAIT' ? B.at + B.waitMin * 60e3 - Date.now() : B.at + BR_LIVE - Date.now());
+    bt.textContent = L > 0 ? (B.final === 'WAIT' ? `अगली जाँच ${mmss(L)} में` : B.type === 'LIMIT' ? `LIMIT ${mmss(L)} तक, फिर रद्द` : `MARKET ${mmss(L)} तक मान्य`) : (B.final === 'WAIT' ? 'अब फिर ANALYSIS दबाएँ' : 'समय खत्म — फिर ANALYSIS') }
 }
 function p5SendHtml(){
   const c = S.p5c, x = c && c.sent;
-  if(!x) return c && !c.p.even ? acctLine() : '';
+  if(!x) return p5Live() ? acctLine() : '';
   return `<div class="note" style="margin:0">🚀 ${esc(x.txt)}<br>${x.keys.map(k => { const o = x.st[k.key] || {}, st = ORDER_ST[o.status] || ['भेज रहे हैं…', 'gold'];
     const h = o.status ? hintOf(Object.assign({at: x.at}, o), S.mt5.accts) : '';
     return `${esc(k.acct || 'कोई account नहीं')}: <b class="${st[1] === 'pos' ? 'pos' : st[1] === 'neg' ? 'neg' : ''}">${st[0]}</b>${o.msg ? ' · ' + esc(String(o.msg).slice(0, 90)) : ''}${h ? `<br><span class="neg">👉 ${esc(h)}</span>` : ''}` }).join('<br>')}${x.slow ? '<br>⌛ EA ने अभी जवाब नहीं दिया — ☰ और → 🚀 MT5 account में "पिछले order" देखें।' : ''}</div>`;
 }
 /* ⚡ card se seedha MT5: disha = 5m dabaav, MARKET, sirf usi 5m candle ke andar. Lot / SL / TP = PERSONAL FX ke niyam */
 async function sendP5(){
-  const c = S.p5c; if(!c || c.sent || c.p.even) return;
-  if(!p5Live()){ toast('Candle बदल गई — फिर ANALYSIS दबाएँ'); return }
+  const c = S.p5c, B = S.brain; if(!c || c.sent) return;
+  if(!p5Live()){ toast('🧠 अभी MARKET फ़ैसला नहीं — फिर ANALYSIS दबाएँ'); return }
   if(S.lock && S.lock.locked){ toast('🔒 News का समय — अभी MT5 पर नहीं भेजते'); return }
-  const sym = c.sym, sp = SPECS[sym], s = keys(), now = Date.now(), p = c.p;
+  const sym = B.sym, sp = SPECS[sym], s = keys(), now = Date.now(), p = Object.assign({}, c.p, {dir: B.final});
   await loadAccts();
   const A = S.mt5.accts, chosen = A.length ? chosenAccts(A, S.mt5.pick) : [], real = chosen.some(a => a.real);
   const bigLot = chosen.filter(a => a.lot != null && +a.lot > 0.01 + 1e-9);
@@ -264,8 +325,7 @@ async function sendP5(){
   const sg = p.dir === 'BUY' ? 1 : -1, a = p.atr || Math.abs(px) * 0.0005;
   const fin = {dir: p.dir, type: 'MARKET', entry: px, sl: px - sg * a, tp1: px + sg * a, q: p.conf >= 75 ? 'ok' : 'weak'};
   const r = p.ready || {pct: 0, why: ''};
-  const msg = `🚀 ⚡ 5m दबाव से PERSONAL FX को trade\n\n📍 PAIR: ${sp.n} — ${sp.title}\n(MT5 पर यही pair लगेगा: ${brokerName(sym)})\n\n${sp.n} ${p.dir} MARKET\nअभी का भाव ${fx(sym, px)}\nconfidence ${p.conf}% · 🎯 trade लेने लायक ${r.pct}% (${r.why})` +
-    (r.pct < 70 ? '\n⚠ अभी समय सही नहीं दिख रहा' : '') +
+  const msg = `🚀 🧠 MASTER AI BRAIN से PERSONAL FX को trade\n\n📍 PAIR: ${sp.n} — ${sp.title}\n(MT5 पर यही pair लगेगा: ${brokerName(sym)})\n\n${sp.n} ${p.dir} MARKET\nअभी का भाव ${fx(sym, px)}\n🧠 ${B.votes.buy + B.votes.sell}/3 agent साथ · lock +$0.25 पर ${fx(sym, B.levels.lock)} · −$2 पर ${fx(sym, B.levels.hedge)}` + (B.sess === 'weak' ? '\n⚠ US OIL का कमज़ोर समय (शाम 6:30 – रात 12:30 IST सबसे अच्छा)' : '') +
     '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') + (lotNote(chosen) ? '\n' + lotNote(chosen) : '') +
     (real ? '\n\n🔴🔴 REAL ACCOUNT — असली पैसा! पक्का?' : '') +
     '\n\nLot (ऊपर लिखा), SL / TP और बाकी नियम PERSONAL FX EA के अपने होंगे। उस pair पर trade पहले से हो तो EA नहीं लगाएगा।\n\nभेजें?';
@@ -273,13 +333,13 @@ async function sendP5(){
   const sent = [];
   try{
     for(const ac of (chosen.length ? chosen : [null])){
-      const key = orderKey(now + sent.length), o = buildOrder({fin, name: brokerName(sym), d: sp.d, px, now, acct: ac, n: sent.length, src: 'SAMU FX PRIME ⚡5m'});
-      o.body.conf = p.conf; o.body.ready = r.pct; if(p.of){ o.body.ofl = p.of.side; o.body.ofs = p.of.src || 'est'; if(p.of.realBuy != null) o.body.ofrb = p.of.realBuy } if(p.rsi && p.rsi.v != null) o.body.rsi = p.rsi.v; o.body.n6 = sixCount(p).n
+      const key = orderKey(now + sent.length), o = buildOrder({fin, name: brokerName(sym), d: sp.d, px, now, acct: ac, n: sent.length, src: 'SAMU FX PRIME 🧠'});
+      o.body.conf = p.conf; o.body.ready = r.pct; if(p.of){ o.body.ofl = p.of.side; o.body.ofs = p.of.src || 'est'; if(p.of.realBuy != null) o.body.ofrb = p.of.realBuy } if(p.rsi && p.rsi.v != null) o.body.rsi = p.rsi.v; o.body.n6 = sixCount(c.p).n; o.body.brain = B.agents.map(a => a.no + a.v[0]).join('')
       await putOrder(s, key, o.body);
       sent.push({key, acct: ac ? acctName(ac) : ''});
     }
   }catch(e){ if(!sent.length){ alert('Order नहीं गया — ' + e.message); return } toast('कुछ account पर नहीं गया: ' + e.message) }
-  c.sent = {keys: sent, st: {}, at: now, txt: `${sp.n} ${p.dir} MARKET (⚡ 5m)`};
+  c.sent = {keys: sent, st: {}, at: now, txt: `${sp.n} ${p.dir} MARKET (🧠)`};
   toast(`🚀 गया — ${sp.n} ${p.dir} MARKET`); p5Tick();
   const draw2 = () => { const box = $('p5Box2'); if(box && S.p5c === c) box.innerHTML = p5SendHtml() };
   draw2();
@@ -308,9 +368,9 @@ async function run(shot, auto){
     await feedStatus(s, true);
     const g15 = await ser(s, sym, '15min', 300, true), g1h = await ser(s, sym, '1h', 300, true);
     const gtf = tf === '15min' ? g15 : await ser(s, sym, tf, 300, true);
-    const g5 = tf === '5min' ? gtf : await ser(s, sym, '5min', 120, true);
-    let g1 = null; try{ g1 = await ser(s, sym, '1min', 60, false) }catch(e){ g1 = null }
-    let live = 0; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0) live = q.p }catch(e){}
+    const g5 = tf === '5min' ? gtf : await ser(s, sym, '5min', 300, true);   /* v1.0.31: 🧠 EMA50 ke liye zyada */
+    let g1 = null; try{ g1 = await ser(s, sym, '1min', 150, false) }catch(e){ g1 = null }   /* v1.0.31: 🧠 ko 70+ chahiye */
+    let live = 0, qsp = 0; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0){ live = q.p; qsp = q.sp || 0 } }catch(e){}
     if(!(live > 0)) live = gtf.bars[gtf.bars.length - 1].c;
     S.live = live; $('px').textContent = fx(sym, live);
     const b15 = closed(g15.bars, '15min', now), b1h = closed(g1h.bars, '1h', now), btf = closed(gtf.bars, tf, now);
@@ -319,8 +379,17 @@ async function run(shot, auto){
     /* 2 ⚡ 5 min dabaav (user: pehla diagnosis) */
     step(1, 'run', 'अभी की 5m candle देख रहे हैं…');
     let p5 = null;
-    try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); await addRealFlow(p5, sym, now); S.p5c = {p: p5, sym, at: now, sent: null}; p5UI(p5); step(1, 'done', `${p5.even ? 'बराबर' : p5.dir} · confidence ${p5.conf}%`); if(auto) autoAlert(p5, sym) }
+    try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); await addRealFlow(p5, sym, now); S.p5c = {p: p5, sym, at: now, sent: null}; p5UI(p5); step(1, 'done', `${p5.even ? 'बराबर' : p5.dir} · confidence ${p5.conf}%`) }
     catch(e){ step(1, 'bad', '5m दबाव नहीं निकला: ' + e.message) }
+    /* v1.0.31 🧠 MASTER AI BRAIN: 9 agent, strict faisla (MARKET / LIMIT / WAIT) */
+    try{
+      let rows = null; const bs = BN_SYM[sym]; if(bs){ try{ rows = await binanceKlines(bs) }catch(e){ rows = null } }
+      const nxx = S.lock && S.lock.next, B = brain({b1: g1 ? g1.bars : [], b5: g5.bars, b15: g15.bars, live, now, per: usdPer(sym), d: sp.d,
+        sp: spreadOf(qsp, spread(sym)), spDef: spread(sym), of: p5 ? p5.of : null, vol: bs ? volumeAgent(rows, now) : {v: '—', t: 'इस pair का Binance volume नहीं'},
+        news: {ok: !!S.news.ok, locked: !!(S.lock && S.lock.locked), nextMin: nxx ? Math.round((nxx.t - now) / 60e3) : null}, sym});
+      S.brain = B; const be = addBrain(S.brainL, B, {name: sp.n, per: usdPer(sym), d: sp.d, spDef: spread(sym)}); if(be) saveBrain();
+      brainUI(B); if(auto) autoAlert(B, sym);
+    }catch(e){ const bx = $('brBox'); if(bx){ bx.style.display = ''; bx.innerHTML = `<div class="err">🧠 Brain नहीं चला: ${esc(e.message)}</div>` } }
     /* 3 haalat — Fib engine */
     step(2, 'run', '…');
     const eng = analyze({b15, b1h, live, spec: sp, now});
@@ -356,7 +425,7 @@ async function run(shot, auto){
       catch(e){ S.res.ai = {err: e.message}; step(8, 'bad', 'AI नहीं मिला: ' + String(e.message).slice(0, 80)) }
       if(S.res && S.res.fin === fin) verdict();
     }else step(8, 'bad', S.cfg.ai ? 'Gemini key नहीं — छोड़ा' : 'Settings में बंद');
-    $('pTitle').textContent = `✓ ${hm(now)} · 9 कदम पूरे`;
+    $('pTitle').textContent = `✓ ${hm(now)} · पुरानी जाँच के 9 कदम (सिर्फ़ जानकारी)`;
   }catch(e){
     /* v1.0.4: spinner roko — chalta kadam ✗, baaki "रुका" */
     let hit = false;
@@ -462,10 +531,11 @@ function autoTick(){
   autoTone();
   autoUI();
 }
-function autoAlert(p, sym){
-  const strong = !p.even && p.conf >= 75, r = p.ready || {pct: 0}, x = sixCount(p), n6 = p.even ? '' : ` · ${x.n}/6`;
-  AU.res = `${hm(Date.now())} · ${p.even ? 'बराबर' : p.dir} ${p.conf}%${n6} · 🎯 ${r.pct}% · ${strong ? '🔔 मज़बूत, trade देखें' : 'छोड़ें'}`;
-  if(strong){ notify({title: `🤖 ${short(sym)} ${p.dir} ${p.conf}%${n6} · 🎯 ${r.pct}%`, body: '⚡ 5m दबाव मज़बूत। App खोलकर देखें, MT5 पर भेजना आपके बटन से।', tag: 'sfp-auto'}, toast); const bx = $('p5Box'); if(bx) bx.scrollIntoView({behavior: 'smooth', block: 'start'}) }
+/* v1.0.31: AUTO alert ab 🧠 ke faisle par — sirf BUY / SELL par awaaz; WAIT = chupchaap */
+function autoAlert(B, sym){
+  const go = B.final !== 'WAIT';
+  AU.res = `${hm(Date.now())} · 🧠 ${go ? B.final + ' ' + B.type + ' ' + fx(sym, B.levels.entry) : 'WAIT · ' + (B.why[0] || '')}`;
+  if(go){ notify({title: `🤖 ${short(sym)} ${B.final} ${B.type} ${fx(sym, B.levels.entry)}`, body: `🧠 3/3 agent साथ। App खोलकर देखें, MT5 पर भेजना आपके बटन से।${B.sess === 'weak' ? ' (कमज़ोर समय)' : ''}`, tag: 'sfp-auto'}, toast); const bx = $('brBox'); if(bx) bx.scrollIntoView({behavior: 'smooth', block: 'start'}) }
   autoUI();
 }
 $('autoBtn').onclick = () => autoSet(!AU.on);
@@ -484,7 +554,7 @@ function verdict(){
   const engRows = ag && !ag.err ? ag.eng.map(e => `<div class="vote"><span>${esc(engName(e.k))}</span><div class="bar"><i style="width:${e.acc || 4}%;background:${e.v === 0 ? '#555' : (e.v > 0) === (d === 'BUY') ? 'var(--gold)' : '#777'}"></i></div><span>${e.v > 0 ? 'BUY' : e.v < 0 ? 'SELL' : 'चुप'}</span></div><div class="note" style="margin:-2px 0 4px 118px">${e.acc !== null ? e.acc + '% सही' : 'कम data'} · वज़न ${e.w}${e.w === 0 ? ' (वोट बंद)' : ''}</div>`).join('') : '';
   const L5 = ledgerStats(S.ledger), lg = R.log || {};
   $('res').innerHTML = `<div class="card final">${pairTag(sym)}
-    <div class="fh"><div><div class="lbl">फ़ाइनल फ़ैसला · ${short(sym)} ${TFS.find(x => x[0] === tf)[1]}${R.shot ? ' · 📸 screenshot के साथ' : ''}</div><div class="dir ${d}">${d} ${fin.type}</div><span class="ot">${fin.type === 'LIMIT' ? 'भाव लौटे तो भरेगा' : fin.type === 'STOP' ? 'भाव टूटे तो भरेगा' : 'अभी के भाव पर'}</span></div>
+    <div class="fh"><div><div class="lbl">पुरानी राय (Fib + 10 engine + pattern) · सिर्फ़ जानकारी · ${short(sym)} ${TFS.find(x => x[0] === tf)[1]}${R.shot ? ' · 📸 screenshot के साथ' : ''}</div><div class="dir ${d}">${d} ${fin.type}</div><span class="ot">${fin.type === 'LIMIT' ? 'भाव लौटे तो भरेगा' : fin.type === 'STOP' ? 'भाव टूटे तो भरेगा' : 'अभी के भाव पर'}</span></div>
     <span class="badge ${fin.q === 'ok' ? 'b-ok' : 'b-wk'}">${fin.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'}</span></div>
     <div class="lv"><div><span class="lbl">Entry</span><b style="color:var(--gold)">${fx(sym, fin.entry)}</b></div><div><span class="lbl">SL</span><b class="neg">${fx(sym, fin.sl)}</b></div><div><span class="lbl">TP1 (1R)</span><b class="pos">${fx(sym, fin.tp1)}</b></div><div><span class="lbl">TP2 (2R)</span><b class="pos">${fx(sym, fin.tp2)}</b></div></div>
     <div class="chart mini"><svg id="svg"></svg></div>
@@ -494,13 +564,11 @@ function verdict(){
     <ul class="chk">${fin.checks.map(c => `<li class="${c.ok ? '' : 'x'}">${esc(c.t)}</li>`).join('')}</ul>
     <div class="rec">📊 असली record: 10 engine नियम ${ag && !ag.err ? `${ag.rec.n} trade · ${ag.rec.pct}% · ${ag.rec.R >= 0 ? '+' : ''}${ag.rec.R}R` : '—'}${pt && pt.best && pt.best.rec ? ` · Pattern ${pt.best.rec.n} trade · ${pt.best.rec.pct}% · ${pt.best.rec.R >= 0 ? '+' : ''}${pt.best.rec.R}R` : ''}<br>📜 SAMU FX PRIME का सच्चा record: ${L5.n} बंद${L5.n ? ` · ${L5.pct}% जीत · औसत ${L5.avg >= 0 ? '+' : ''}${L5.avg}R (TP1) · सबसे बड़ी गिरावट ${L5.dd}R` : ''}${L5.n < 25 ? ' (25 से कम, अभी भरोसा मत करें)' : ''}<br>${lg.entry ? `✓ ये फ़ैसला record में दर्ज (#${S.ledger.length})${lg.why ? ` · <span class="neg">⚠ ${esc(lg.why)}</span>` : ''}` : `○ record में नहीं जोड़ा: ${esc(lg.why || '—')}`}</div>
     <details><summary>क्यों? ${fin.agree}/${fin.of} राय साथ</summary>${fin.votes.map(voteRow).join('')}${engRows ? '<div class="lbl" style="margin-top:8px">10 engine</div>' + engRows : ''}</details>
-    <div class="acts"><button class="mt5 on" id="mt5Btn">${R.sent ? `🚀 ${short(sym)} MT5 पर भेजा ✓` : `🚀 ${short(sym)} ${d} → MT5 · PERSONAL FX`}</button><div id="mt5Box">${mt5Html()}</div><button class="took" id="tookBtn">✋ मैंने ट्रेड लिया</button>
+    <div class="acts"><div class="note" style="margin:0">🚀 MT5 पर भेजना अब ऊपर 🧠 MASTER AI BRAIN से (v1.0.31)।</div><button class="took" id="tookBtn">✋ मैंने ट्रेड लिया</button>
     <button class="ppr" id="pprBtn">${R.paper ? '📝 Paper में जुड़ गया ✓' : '📝 Paper में डालो'}</button></div></div>`;
   chartRO.disconnect(); chartRO.observe($('svg')); draw();
   const tick = () => { const el = $('tm'); if(!el) return; const left = fin.expiresAt - Date.now(); el.textContent = left > 0 ? `⏱ ये फ़ैसला ${mmss(left)} तक मान्य (${hm(fin.expiresAt)})` : '⏱ समय खत्म — फिर ANALYSIS दबाएँ' };
   tick(); clearInterval(S.timer); S.timer = setInterval(tick, 1000);
-  $('mt5Btn').onclick = () => sendMt5();
-  if(!S.mt5.at || Date.now() - S.mt5.at > 60e3) loadAccts();
   $('tookBtn').onclick = () => tookSheet();
   $('pprBtn').onclick = () => { if(!R.paper){ addTrade('paper', fin, sym, tf); verdict() } };
 }
@@ -613,17 +681,18 @@ function tookSheet(){
 
 /* nateeja: khule trade ke pair ki 1-min candles (feed ho to 0 credit; TwelveData par ek baar me 2 pair tak) */
 async function updateTrades(){
-  const s = keys(), all = [...S.trades.paper, ...S.trades.mine].filter(t => !t.done), led = S.ledger.filter(e => !e.done);
-  if(!all.length && !led.length) return;
+  const s = keys(), all = [...S.trades.paper, ...S.trades.mine].filter(t => !t.done), led = S.ledger.filter(e => !e.done), brn = S.brainL.filter(e => !e.done);
+  if(!all.length && !led.length && !brn.length) return;
   const before = new Map(S.trades.mine.filter(t => !t.done).map(t => [t.id, t.status]));
-  const syms = [...new Set([...led.map(e => e.sym), ...all.map(t => t.sym)])].slice(0, (await feedStatus(s)).ok ? 8 : 2);
+  const syms = [...new Set([...brn.map(e => e.sym), ...led.map(e => e.sym), ...all.map(t => t.sym)])].slice(0, (await feedStatus(s)).ok ? 8 : 2);
   const ev = [];
   for(const sym of syms){
     try{ const got = await series(s, sym, '1min', 300);
       all.filter(t => t.sym === sym).forEach(t => feedTrade(t, got.bars, 60e3));
-      ev.push(...feedLedger(S.ledger, sym, got.bars, 60e3)) }catch(e){}
+      ev.push(...feedLedger(S.ledger, sym, got.bars, 60e3));
+      feedBrain(S.brainL, sym, got.bars) }catch(e){}
   }
-  saveTrades(); saveLedger();
+  saveTrades(); saveLedger(); saveBrain();
   /* 🔔 alert: har entry ka sirf aakhri event (purani candles ek saath aayein to bhi ek hi alert); 26 ghante se purani entry par nahi */
   if(S.cfg.alert){
     const now = Date.now(), last = new Map();
@@ -709,7 +778,7 @@ $('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
-  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); c2Redraw() } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invUI(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw() } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invUI(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
 trainBoot({toast});   /* v1.0.26: chalu abhyaas ki jaanch app khulte hi (tab koi bhi ho) */
 function sw(id, k){ const b = $(id); b.classList.toggle('off', !S.cfg[k]); b.onclick = () => { S.cfg[k] = !S.cfg[k]; LS.set('cfg', S.cfg); b.classList.toggle('off', !S.cfg[k]) } }
 sw('swAuto', 'auto'); sw('swAi', 'ai');
@@ -888,5 +957,5 @@ $('refBtn').onclick = async () => {
 
 /* ---------- start ---------- */
 $('ver').textContent = 'v' + VERSION;
-chips(); c2Boot(); mountTV(); lockUI(); refreshNews(true); peek(); updateTrades(); autoUI();
+chips(); if(C2_ON) c2Boot(); mountTV(); lockUI(); refreshNews(true); peek(); updateTrades(); autoUI();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

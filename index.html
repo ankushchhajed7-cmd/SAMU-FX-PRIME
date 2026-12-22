@@ -37,6 +37,25 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .chart.mini{height:200px;margin-top:12px}
 .tv{height:430px;background:var(--card);border:2px solid #b8860b;box-shadow:0 0 0 1px rgba(184,134,11,.35);border-radius:14px;overflow:hidden;position:relative}
 .tv .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:14px;text-align:center;padding:20px}
+/* v1.0.31 🧠 MASTER AI BRAIN */
+.brain{border:2px solid transparent;background:linear-gradient(#0f0e0c,#0f0e0c) padding-box,var(--goldm) border-box}
+.brsvg{width:100%;max-width:360px;display:block;margin:4px auto 0}
+.brsvg .brno{font:700 9px Hind,sans-serif;fill:#a39c8c;text-anchor:middle}
+.brsvg .brnm{font:700 9.5px Hind,sans-serif;fill:#f3efe6;text-anchor:middle}
+.brsvg .brv{font:800 10.5px Hind,sans-serif;text-anchor:middle}
+.brsvg .brcap{font:800 8.5px Cinzel,serif;fill:#e9c46a;text-anchor:middle;letter-spacing:.4px}
+.brsvg .brfin{font:800 30px Cinzel,serif;text-anchor:middle}
+.brsvg .brsub{font:700 11.5px Hind,sans-serif;fill:#dfe3e6;text-anchor:middle}
+.brsvg .brn{cursor:pointer}
+.brfinal{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px;padding:10px 12px;border-radius:12px;border:2px solid var(--c);background:#0b0a08}
+.brfinal b{font:800 20px Cinzel,serif;color:var(--c)}.brfinal span{font-size:13px;color:var(--mu)}
+.brwhy{margin:4px 0 0;padding-left:20px;font-size:14px;color:var(--warn)}
+.brlv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.brlv div{background:#141310;border:1px solid var(--line);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column}
+.brlv span{font-size:12px;color:var(--mu)}.brlv b{font-size:15px}
+.brdet{margin-top:8px}.brdet summary{cursor:pointer;color:var(--gold);font-weight:600;min-height:40px;display:flex;align-items:center}
+.bra{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.bra small{grid-column:1 / -1;color:var(--mu);font-size:12.5px}
 /* v1.0.27 📊 chart नंबर 2 */
 .chh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 2px 6px;font-size:14px}.chh b{font:700 14.5px Cinzel,serif;background:var(--goldm);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.3px}.chh span{font-size:13.5px;color:var(--mu)}
 .c2{height:300px;background:#0b0b0b;border:2px solid #b8860b;box-shadow:0 0 0 1px rgba(184,134,11,.35);border-radius:14px;overflow:hidden;position:relative}
@@ -237,6 +256,8 @@ nav button.on{color:var(--gold)}
   <div class="chh"><b>📈 Chart नंबर 1 · TradingView</b></div>
   <div class="tv" id="tvBox"></div>
   <div class="note" style="margin-top:6px">ऊपर TradingView chart में zoom / indicator जो चाहें लगाएँ। ANALYSIS ऊपर चुने pair और TF पर चलता है (भाव MT5 feed / TwelveData से)।</div>
+  <!-- v1.0.31 (user 22 Dec): Chart नंबर 2 abhi band — baad me alag page par. Code (src/chart2.js, src/regime.js) bacha hai, app.js me C2_ON = false -->
+  <div id="c2Wrap" hidden>
   <div class="chh"><b>📊 Chart नंबर 2 · रंग वाला BUY / SELL</b><span id="c2Now"></span></div>
   <div class="c2" id="c2Box"></div>
   <div class="note" id="c2Note"></div>
@@ -244,6 +265,7 @@ nav button.on{color:var(--gold)}
   <div class="c2acct" id="c2Acct"></div>
   <div class="c2trades" id="c2Trades"></div>
   <details class="c2list" id="c2List"></details>
+  </div>
   <button class="big" id="goBtn">🔍 ANALYSIS</button>
   <button class="auto" id="autoBtn">🤖 AUTO बंद</button>
   <div class="note" id="autoNote"></div>
