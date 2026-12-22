@@ -1,5 +1,14 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.29 — 💰 Chart नंबर 2: $100 का virtual खाता, saare trade (22 Dec 2026, user)
+- User: "$100 का एक वर्चुअल अकाउंट भी वहाँ पे ऐड करना ... 6ठे ट्रेड में अगर प्रॉफिट हुआ तो वो $100 में ऐड होते जाएंगे। सिर्फ 5 ट्रेड मुझे दिखाते रहेंगे, लेकिन वर्चुअल बैलेंस में सारे ट्रेड का ... हिसाब".
+- Har pair + TF ka alag khata, phone me `sfp_c2acct` (`{"USOIL|5min": {start, from, bal0: 100, tr: [...]}}`, 2000 trade tak). Trade = wahi jo 📒 table me (signal close se agle ulte signal close tak, 0.01 lot).
+- Gintee (saral raasta): pehli baar khulne par chart par dikh rahe saare band trade (~250 candle) jud jaate hain, phir har 30 sec ke taaze par sirf NAYE band trade (entry >= aakhri jude trade ka exit) — ek trade do baar nahi, juda trade badalta nahi. App band raha to beech ke trade tabhi judenge jab wo khulne par chart ki 250 candle me hon.
+- `regime.js acctMerge` / `acctStats` (pure): balance (spread ke bina), spread ke baad balance, kamaai, n trade, jeete / haare, sabse neeche gaya balance, sabse badi girawat (peak se). `lastTrades` ab `all` bhi deta hai.
+- UI (📒 table ke upar): "💰 Virtual खाता · USOIL 5m  $112.77", $100 से शुरू · कमाई · spread के बाद बैलेंस, n trade · जीते · हारे · सबसे नीचे · सबसे बड़ी गिरावट, gintee kahan se + pehla trade, "↺ $100 से नया शुरू" (confirm ke baad; reset ke baad sirf aage shuru hone wale trade).
+- Kuch nahi badla: rang ka niyam, 📒 5 trade, chart 1, ANALYSIS, AUTO, record.
+- Tests 135 pass (2 naye: pehli baar sab + phir sirf naye + chalu nahi + 12 trade sab gine; reset ke baad ke trade + HTML). jsdom USOIL 5m: 9 trade, $112.77, koi error nahi.
+
 ## v1.0.28 — 📒 Chart नंबर 2 के नीचे पिछले 5 trade (22 Dec 2026, user)
 - User: "पिछले 5 ट्रेड का डिसीजन ... बाय का ट्रेड मिला और उसके बाद सेल का ट्रेड मिला तो कितने डॉलर का प्रॉफिट हुआ या लॉस ... साइडवेज मार्केट में बाय सेल इमीडिएट आ जाते हैं तो ... $1 प्रॉफिट में रहा होगा या लॉस में" + "नए चार्ट में सिर्फ" (chart 1 nahi badla).
 - Har rang wala signal = ek trade: signal candle ke close par entry, agle ULTE signal candle ke close par exit, 0.01 lot ($ = `train.js usdPer`: USOIL $0.10 = $1, gold $1 = $1).

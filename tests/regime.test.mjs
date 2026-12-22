@@ -103,3 +103,28 @@ test('पिछले 5 ही, नया पहले, जल्दी पल�
   assert.equal(c2Spread('USOIL'), 0.04);
   assert.equal(tradesHtml(lastTrades({sigs: []}, b, {}), 'USOIL'), '');
 });
+
+/* v1.0.29 (user 22 Dec 2026): $100 virtual खाता — सारे trade जुड़ते रहें, table में सिर्फ़ 5 */
+import {acctMerge, acctStats, ACCT_START} from '../src/regime.js';
+import {acctHtml} from '../src/chart2.js';
+const TR = (i, usd, dir = 'BUY') => ({t: T0 + i * M5, exitT: T0 + (i + 5) * M5, dir, px: 80, exitPx: 80, bars: 5, usd, usdSp: usd - 0.4, open: false});
+test('virtual खाता: पहली बार सारे दिखे trade, फिर सिर्फ़ नए, एक trade दो बार नहीं', () => {
+  const a1 = acctMerge(null, [TR(0, 2), TR(5, -1), TR(10, 3)]);
+  assert.equal(a1.added, 3); assert.equal(a1.acc.bal0, ACCT_START);
+  let st = acctStats(a1.acc); assert.equal(st.bal, 104); assert.equal(st.n, 3); assert.equal(st.win, 2); assert.equal(st.loss, 1); assert.equal(st.balSp, 102.8);
+  /* chart खिसका: पुराना trade गायब, वही trade फिर, एक नया */
+  const a2 = acctMerge(a1.acc, [TR(5, -1), TR(10, 3), TR(15, -2.5), {...TR(20, 9), open: true, exitT: null}]);
+  assert.equal(a2.added, 1, 'सिर्फ़ नया बंद trade, चालू नहीं');
+  st = acctStats(a2.acc); assert.equal(st.bal, 101.5); assert.equal(st.n, 4); assert.equal(st.dd, 2.5); assert.equal(st.low, 100, "कभी $100 से नीचे नहीं गया");
+  /* 5 से ज़्यादा trade: सब गिने */
+  let a = a2.acc; for(let k = 4; k < 12; k++) a = acctMerge(a, [TR(k * 5, 1)]).acc;
+  assert.equal(acctStats(a).n, 12); assert.equal(acctStats(a).bal, 109.5);
+});
+test('reset: $100 से, सिर्फ़ reset के बाद शुरू हुए trade', () => {
+  const r = {start: T0 + 50 * M5, from: T0 + 50 * M5, bal0: 100, tr: []};
+  const m = acctMerge(r, [TR(40, 5), TR(50, 2), TR(55, -1)]);
+  assert.equal(m.added, 2); assert.equal(acctStats(m.acc).bal, 101);
+  const h = acctHtml(acctStats(m.acc), m.acc, 'USOIL', '5min');
+  assert.match(h, /Virtual खाता · USOIL 5m/); assert.match(h, /\$101\.00/); assert.match(h, /नया शुरू किया/); assert.match(h, /\$100 से नया शुरू/);
+  assert.match(acctHtml(acctStats(acctMerge(null, []).acc), null, 'USOIL', '5min'), /अभी कोई trade बंद नहीं/);
+});
