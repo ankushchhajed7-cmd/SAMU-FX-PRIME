@@ -157,6 +157,16 @@ async function tdBars(s, sym, tf, n, critical){
   TD.cache[ck] = {t: Date.now(), bars};
   return bars;
 }
+/* v1.0.30: chart नंबर 2 ka gap bharna — ek samay se doosre samay tak (UTC) ki candles, max 5000, 1 credit, critical nahi (limit ho to chhod do) */
+export async function tdRange(s, sym, tf, fromMs, toMs){
+  if(!s.tdKey) throw new Error('TwelveData key नहीं');
+  await tdGate(1, false);
+  const f = d => new Date(d).toISOString().slice(0, 19).replace('T', ' ');
+  const u = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sym)}&interval=${tf}&start_date=${encodeURIComponent(f(fromMs))}&end_date=${encodeURIComponent(f(toMs))}&outputsize=5000&order=ASC&timezone=UTC&apikey=${encodeURIComponent(s.tdKey)}`;
+  const r = await fetch(u), j = await r.json().catch(() => ({}));
+  if(!j.values) throw tdErr(j, r, s);
+  return j.values.map(v => ({t: Date.parse(v.datetime.replace(' ', 'T') + 'Z'), o: +v.open, h: +v.high, l: +v.low, c: +v.close})).filter(b => isFinite(b.c));
+}
 const useFeed = () => LS.get('src', 'auto') !== 'td';
 export {feedLive};
 /* v1.48.2 AGENT v1.1: lamba record — chune pair ki 5000 band candle TwelveData se (1 credit), 6 ghante tak localStorage me (har TF ka ek pair) */

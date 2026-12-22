@@ -1,5 +1,15 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.30 — 📦 Chart नंबर 2: app band ho tab ke BUY / SELL bhi asli samay par (22 Dec 2026, user)
+- User: "सपोज ऐप बंद भी था और उस टाइम अगर बाय का ट्रेड लगा तो वो बाय का ट्रेड वहाँ पे प्लेस होना चाहिए ... सेल का ट्रेड ... वहाँ टाइम पे उसका एग्ज़िट ... भले वो मुझे ऐप खुलने के बाद दिखेगा ... लाइव के हिसाब से".
+- Har pair + TF ki BAND candles phone me jama: `sfp_c2h_<pair>|<tf>` ("t,o,h,l,c;…", aakhri `HIST_MAX` 1500 = 5m ~5 din, 15m ~15 din, 1H ~2 mahine). App khulte hi feed ki candles (~250) jama history se jodi jaati hain (`regime.js histMerge`, jama band candle kabhi nahi badalti).
+- Rang ka niyam + 📒 trade + 💰 khata ab POORI jama history par chalte hain (chart par sirf aakhri 300 candle, `viewOf`). Isliye app band raha aur feed me beech ki candles mil gayin, to us samay ke BUY entry / SELL exit apne asli samay + bhaav par bante hain — bilkul waise jaise app khula rehta (test: lagatar vs band-khula = same signals).
+- Kitni der band reh sakta hai bina gap: jitna feed peeche deta hai — 5m ~250 candle ≈ 20 ghante, 15m ≈ 2.5 din, 1H ≈ 10 din.
+- Usse zyada band = gap (`{from, to}`, `sfp_c2gaps`, aakhri 20). Gold / forex: TwelveData key ho to beech ka samay `data.js tdRange` (start_date/end_date, 1 credit) se bhara jaata hai. USOIL TwelveData me nahi (FEED_ONLY), to gap rehta hai. Khate me saaf likha: "⚠ इस समय का data नहीं मिला … X से Y तक" + kitne trade adhoore ho sakte; 📒 trade par "⚠ बीच में data नहीं". Bhar jaane par gap apne-aap hat jaata (`gapsClean`). Weekend / bazaar band bhi gap dikh sakta hai.
+- Khate me "📦 phone में N candle जमा (… से)".
+- Pakka raasta (aage, user chahe to): Data Feed EA (VPS) har TF ki zyada candles (1500+) bheje, ya GitHub Actions har 5–15 min feed padhkar trade record likhe — tab phone band hone se fark nahi.
+- Tests 138 pass (3 naye: jama + feed = lagatar wale signal, gap + gapHit + bharne par hatna + jama candle nahi badalti + HIST_MAX, viewOf). jsdom: 599 candle jama → 24 trade khate me; gap wala case → ⚠ line, koi error nahi.
+
 ## v1.0.29 — 💰 Chart नंबर 2: $100 का virtual खाता, saare trade (22 Dec 2026, user)
 - User: "$100 का एक वर्चुअल अकाउंट भी वहाँ पे ऐड करना ... 6ठे ट्रेड में अगर प्रॉफिट हुआ तो वो $100 में ऐड होते जाएंगे। सिर्फ 5 ट्रेड मुझे दिखाते रहेंगे, लेकिन वर्चुअल बैलेंस में सारे ट्रेड का ... हिसाब".
 - Har pair + TF ka alag khata, phone me `sfp_c2acct` (`{"USOIL|5min": {start, from, bal0: 100, tr: [...]}}`, 2000 trade tak). Trade = wahi jo 📒 table me (signal close se agle ulte signal close tak, 0.01 lot).

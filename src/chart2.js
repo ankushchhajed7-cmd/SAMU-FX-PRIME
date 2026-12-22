@@ -1,10 +1,10 @@
-/* SAMU FX PRIME v1.0.27 — 📊 Chart नंबर 2 (UI). v1.0.28: 📒 पिछले 5 trade · v1.0.29: 💰 $100 virtual खाता (saare trade) (signal -> agla ulta signal, $ 0.01 lot) + nishaan ek-doosre par nahi: Analysis पन्ने पर TradingView (chart नंबर 1) के नीचे, app की अपनी candles से.
+/* SAMU FX PRIME v1.0.27 — 📊 Chart नंबर 2 (UI). v1.0.28: 📒 पिछले 5 trade · v1.0.29: 💰 $100 virtual खाता (saare trade) · v1.0.30: candles phone me jama, app band ho tab ke trade bhi asli samay par (signal -> agla ulta signal, $ 0.01 lot) + nishaan ek-doosre par nahi: Analysis पन्ने पर TradingView (chart नंबर 1) के नीचे, app की अपनी candles से.
    Trend रहने तक candles एक रंग की (BUY = हरी, SELL = लाल), जहाँ रंग पलटा वहाँ BUY ▲ / SELL ▼. Logic: src/regime.js (6 एजेंट + 4/6 × 2 candle).
    Sirf dekhne / samajhne ke liye: entry, SL, TP abhi nahi (user: "एंट्री SLTP का हम बाद में करेंगे"). Signal / AUTO / record / अभ्यास — kuch nahi badla.
    Data: MT5 feed (0 credit). Feed band ho to pair / TF badalne par sirf ek baar TwelveData (credit bachat), har 30 sec wala taaza sirf feed se. */
-import {LS, keys, series, feedStatus} from './data.js';
-import {SPECS} from './symbols.js';
-import {regime, flipLine, AGENTS, HTF_NAME, RG_NEED, RG_CONFIRM, lastTrades, QUICK_BARS, acctMerge, acctStats, ACCT_START} from './regime.js';
+import {LS, keys, series, feedStatus, tdRange} from './data.js';
+import {SPECS, FEED_ONLY} from './symbols.js';
+import {regime, flipLine, AGENTS, HTF_NAME, RG_NEED, RG_CONFIRM, lastTrades, QUICK_BARS, acctMerge, acctStats, ACCT_START, histMerge, gapsClean, gapHit, barsToStr, strToBars} from './regime.js';
 import {usdPer} from './train.js';
 import {spOf} from './agentrules.js';
 
@@ -18,12 +18,13 @@ const fx = (sym, v) => isFinite(v) ? (+v).toFixed(SPECS[sym] ? SPECS[sym].d : 5)
 const TFMS = {'5min': 300e3, '15min': 900e3, '1h': 3600e3};
 const TFL = {'5min': '5m', '15min': '15m', '1h': '1H'};
 const COL = {BUY: '#3ddc84', SELL: '#ff5d5d', '': '#6b6f75'};
-const CW = 8;
+const CW = 8;   /* har candle ki chaudai (px) — purani candles ke liye chart ko baayen khiskao */
+const VIEW = 300;   /* v1.0.30: chart par aakhri itni band candle; hisaab poori jama history par */
 /* v1.0.28: record jaisa tay spread (bhaav me) — app.js ke SPR jaisa */
 export const c2Spread = sym => sym === 'USOIL' ? 0.04 : sym === 'US30' ? 2 : spOf(sym);
-const usd = v => (v > 0.004 ? '+' : v < -0.004 ? '−' : '') + '$' + Math.abs(v || 0).toFixed(2);   /* har candle ki chaudai (px) — purani candles ke liye chart ko baayen khiskao */
+const usd = v => (v > 0.004 ? '+' : v < -0.004 ? '−' : '') + '$' + Math.abs(v || 0).toFixed(2);
 
-export const C2 = {sym: '', tf: '', key: '', bars: null, closed: null, cur: null, r: null, src: '', err: '', at: 0, busy: false, pick: -1, timer: null};
+export const C2 = {sym: '', tf: '', key: '', bars: null, closed: null, cur: null, r: null, full: null, rFull: null, off: 0, gaps: [], fill: '', src: '', err: '', at: 0, busy: false, pick: -1, timer: null};
 
 /* bars -> band + chal rahi alag (pure, tests) */
 export function splitBars(bars, tf, now = Date.now()){
@@ -32,19 +33,42 @@ export function splitBars(bars, tf, now = Date.now()){
   return {closed, cur};
 }
 
+/* v1.0.30: poori regime ka chart wala hissa (aakhri VIEW candle) — index chart ke hisaab se */
+export function viewOf(r, off){
+  const sigs = r.sigs.filter(x => x.i >= off).map(x => ({...x, i: x.i - off})), rows = r.rows.slice(off), n = rows.length, f = sigs.length;
+  return {...r, rows, sigs, n, flips: f, buyN: sigs.filter(x => x.dir === 'BUY').length, sellN: sigs.filter(x => x.dir === 'SELL').length,
+    avg: f > 1 ? Math.round((sigs[f - 1].i - sigs[0].i) / (f - 1) * 10) / 10 : 0};
+}
+
 async function load(force){
   if(C2.busy) return; C2.busy = true;
-  const sym = C2.sym, tf = C2.tf, key = sym + '|' + tf, first = C2.key !== key;
+  const sym = C2.sym, tf = C2.tf, key = sym + '|' + tf, first = C2.key !== key, ms = TFMS[tf] || 300e3;
   try{
     const s = keys(), st = await feedStatus(s);
     if(!st.ok && !first && !force){ C2.busy = false; return }   /* feed band: TwelveData sirf pair / TF badalne par */
     const g = await series(s, sym, tf, 250, false);
     if(sym !== C2.sym || tf !== C2.tf){ C2.busy = false; return }
     const sp = splitBars(g.bars, tf);
-    C2.key = key; C2.bars = g.bars; C2.closed = sp.closed; C2.cur = sp.cur; C2.src = g.src; C2.err = ''; C2.at = Date.now();
-    C2.r = regime(sp.closed, tf);
+    /* v1.0.30: jama history + nayi candles; beech ka khaali samay bharne ki koshish */
+    const m = histMerge(strToBars(LS.get('c2h_' + key, '')), sp.closed, ms);
+    let bars = m.bars, gaps = (LS.get('c2gaps', {})[key] || []).slice(), fill = '';
+    if(m.gap){
+      gaps.push(m.gap);
+      if(s.tdKey && !FEED_ONLY.includes(sym)){
+        try{ const add = (await tdRange(s, sym, tf, m.gap.from, m.gap.to - 1)).filter(x => x.t >= m.gap.from && x.t < m.gap.to);
+          if(add.length){ bars = histMerge(bars, add, ms).bars; fill = `बीच की ${add.length} candle TwelveData से भरीं` } }
+        catch(e){ fill = 'बीच का समय TwelveData से नहीं भरा: ' + ((e && e.message) || '') }
+      }
+    }
+    gaps = gapsClean(gaps, bars, ms);
+    if(sym !== C2.sym || tf !== C2.tf){ C2.busy = false; return }
+    LS.set('c2h_' + key, barsToStr(bars));
+    const G = LS.get('c2gaps', {}); if(gaps.length) G[key] = gaps; else delete G[key]; LS.set('c2gaps', G);
+    C2.key = key; C2.bars = g.bars; C2.full = bars; C2.cur = sp.cur; C2.src = g.src; C2.err = ''; C2.at = Date.now(); C2.gaps = gaps; if(fill) C2.fill = fill; else if(first) C2.fill = '';
+    C2.rFull = regime(bars, tf);
+    C2.off = Math.max(0, bars.length - VIEW); C2.closed = bars.slice(C2.off); C2.r = viewOf(C2.rFull, C2.off);
     if(first) C2.pick = -1;
-  }catch(e){ if(first){ C2.key = key; C2.r = null; C2.closed = null; C2.cur = null } C2.err = (e && e.message) || 'data नहीं मिला' }
+  }catch(e){ if(first){ C2.key = key; C2.r = null; C2.closed = null; C2.cur = null; C2.full = null; C2.rFull = null } C2.err = (e && e.message) || 'data नहीं मिला' }
   C2.busy = false; render(first);
 }
 
@@ -90,12 +114,12 @@ export function svgOf(closed, cur, r, sym, W0 = 400, H = 300, pick = -1){
 }
 
 /* v1.0.28: 📒 पिछले 5 trade — signal par entry, agle ulte signal par exit (0.01 lot) */
-export function tradesHtml(T, sym){
+export function tradesHtml(T, sym, gaps = []){
   if(!T || (!T.done.length && !T.open)) return '';
   const tm = t => `${dmy(t)} ${hm(t)}`, cls = v => v > 0.004 ? 'pos' : v < -0.004 ? 'neg' : '';
   const side = d => `<b class="${d === 'BUY' ? 'pos' : 'neg'}">${d === 'BUY' ? '🟢 BUY' : '🔴 SELL'}</b>`;
   const row = (x, k) => `<div class="c2t${x.quick ? ' q' : ''}">
-    <div class="c2th"><span>${k}. ${side(x.dir)} · ${x.bars} candle${x.quick ? ' · <b class="warn">⚡ जल्दी पलटा</b>' : ''}</span><b class="${cls(x.usd)}">${usd(x.usd)}</b></div>
+    <div class="c2th"><span>${k}. ${side(x.dir)} · ${x.bars} candle${x.quick ? ' · <b class="warn">⚡ जल्दी पलटा</b>' : ''}${gapHit(x, gaps) ? ' · <b class="warn">⚠ बीच में data नहीं</b>' : ''}</span><b class="${cls(x.usd)}">${usd(x.usd)}</b></div>
     <div class="c2tl">Entry ${esc(tm(x.t))} · ${fx(sym, x.px)}</div>
     <div class="c2tl">Exit ${x.open ? '— अभी चालू · भाव ' + fx(sym, x.exitPx) : esc(tm(x.exitT)) + ' · ' + fx(sym, x.exitPx) + ' (' + (x.dir === 'BUY' ? 'SELL' : 'BUY') + ' संकेत)'}</div>
     <div class="c2tl">बीच में: सबसे ज़्यादा <b class="pos">${usd(x.best)}</b> · सबसे बुरा <b class="neg">${usd(x.worst)}</b> · $1 छुआ? ${x.hit1 ? '<b class="pos">✓ हाँ</b>' : '<b class="neg">✗ नहीं</b>'}</div>
@@ -107,7 +131,7 @@ export function tradesHtml(T, sym){
 }
 
 /* v1.0.29: 💰 $100 virtual खाता (har pair + TF alag, localStorage sfp_c2acct) */
-export function acctHtml(A, acc, sym, tf){
+export function acctHtml(A, acc, sym, tf, gaps = [], fill = '', full = null){
   if(!A) return '';
   const cls = v => v > 0.004 ? 'pos' : v < -0.004 ? 'neg' : '';
   const from = acc && acc.from ? `${dmy(acc.from)} ${hm(acc.from)} के बाद के trade (नया शुरू किया)` : 'chart पर दिखे पुराने trade से';
@@ -115,6 +139,9 @@ export function acctHtml(A, acc, sym, tf){
     <div class="c2al">$${A.bal0} से शुरू · कमाई <b class="${cls(A.pnl)}">${usd(A.pnl)}</b> · spread के बाद बैलेंस <b class="${cls(A.balSp - A.bal0)}">$${A.balSp.toFixed(2)}</b></div>
     <div class="c2al">${A.n} trade · <b class="pos">${A.win} जीते</b> · <b class="neg">${A.loss} हारे</b> · सबसे नीचे $${A.low.toFixed(2)} · सबसे बड़ी गिरावट $${A.dd.toFixed(2)}</div>
     <div class="c2al">गिनती: ${from}${A.first ? ` · पहला trade ${dmy(A.first)} ${hm(A.first)}` : ' · अभी कोई trade बंद नहीं हुआ'}। हर नया बंद trade अपने-आप जुड़ता है (0.01 lot)।</div>
+    ${full && full.length ? `<div class="c2al">📦 phone में ${full.length} candle जमा (${dmy(full[0].t)} ${hm(full[0].t)} से) · app बंद रहे तब के BUY / SELL भी खुलने पर अपने असली समय और भाव पर जुड़ते हैं।</div>` : ''}
+    ${fill ? `<div class="c2al">${esc(fill)}</div>` : ''}
+    ${gaps.length ? `<div class="c2gap">⚠ इस समय का data नहीं मिला (app बंद था और feed में इतनी पुरानी candle नहीं थीं, या बाज़ार बंद था):<br>${gaps.slice(-3).reverse().map(g => `${esc(dmy(g.from))} ${esc(hm(g.from))} से ${esc(dmy(g.to))} ${esc(hm(g.to))} तक`).join('<br>')}${acc && acc.tr ? ` · इस बीच से गुज़रे ${acc.tr.filter(x => gapHit(x, gaps)).length} trade का हिसाब अधूरा हो सकता है` : ''}</div>` : ''}
     <button class="c2rst" id="c2Reset">↺ $${ACCT_START} से नया शुरू</button></div>`;
 }
 
@@ -148,10 +175,10 @@ function render(scrollEnd){
   });
   now.innerHTML = r.now ? `अभी: <b class="${r.now === 'BUY' ? 'pos' : 'neg'}">${r.now === 'BUY' ? '🟢 BUY' : '🔴 SELL'}</b>` : 'अभी: तय नहीं';
   note.innerHTML = `${esc(flipLine(r, TFL[tf]))}<br>${C2.src === 'mt5' ? 'MT5 feed' : 'TwelveData'} · ${hm(C2.at)} · किसी candle को दबाएँ तो उसके 6 एजेंट दिखेंगे।`;
-  const tb = $('c2Trades'); if(tb){ const T = lastTrades(r, C2.closed, {per: usdPer(sym), sp: c2Spread(sym), n: 5, last: C2.cur ? C2.cur.c : 0}); tb.innerHTML = tradesHtml(T, sym)
+  const tb = $('c2Trades'); if(tb){ const T = lastTrades(C2.rFull || r, C2.full || C2.closed, {per: usdPer(sym), sp: c2Spread(sym), n: 5, last: C2.cur ? C2.cur.c : 0}); tb.innerHTML = tradesHtml(T, sym, C2.gaps)
     const ab = $('c2Acct'); if(ab){ const key = sym + '|' + tf, all = LS.get('c2acct', {}), m = acctMerge(all[key], T.all);
       if(m.added || !all[key]){ all[key] = m.acc; LS.set('c2acct', all) }
-      ab.innerHTML = acctHtml(acctStats(m.acc), m.acc, sym, tf);
+      ab.innerHTML = acctHtml(acctStats(m.acc), m.acc, sym, tf, C2.gaps, C2.fill, C2.full);
       const rb = $('c2Reset'); if(rb) rb.onclick = () => {
         if(!confirm(`${SPECS[sym] ? SPECS[sym].n : sym} ${TFL[tf] || tf} का virtual खाता फिर से $${ACCT_START} से शुरू करें? पुराना हिसाब मिट जाएगा, अब से आगे के trade ही जुड़ेंगे।`)) return;
         const A2 = LS.get('c2acct', {}); A2[key] = {start: Date.now(), from: Date.now(), bal0: ACCT_START, tr: []}; LS.set('c2acct', A2); render(false) } } }
