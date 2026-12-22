@@ -83,7 +83,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--gold);font-weight:600
 .steps li.stop{opacity:.45}.steps li.stop span{color:var(--mu)}
 .helpc{border-color:#5a2a2a}.helpc b{color:var(--gold)}ol.help{margin:6px 0 10px;padding-left:20px;line-height:1.55;font-size:14px}ol.help li{margin:4px 0}
 .code{font-family:ui-monospace,monospace;font-size:12px;background:#0c0b09;border:1px solid #2a251c;border-radius:8px;padding:8px;word-break:break-all;user-select:all;color:#e9e2cf}
-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(5,1fr);background:#0a0907;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(6,1fr);background:#0a0907;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
 nav button{min-height:62px;border:0;background:none;font-size:12px;color:var(--mu);display:grid;place-items:center;padding:6px 0}
 nav button i{font-style:normal;font-size:20px}
 nav button.on{color:var(--gold)}
@@ -179,6 +179,26 @@ nav button.on{color:var(--gold)}
 #ivMsg a,#ivRep a{color:var(--gold)}
 .ivbad{color:var(--warn)}
 .ivwarn{border-color:var(--warn)!important}.ivdw{margin-top:8px;font-size:14.5px;line-height:1.55}.ivdw div{padding:3px 0}
+/* v1.0.26 🎓 रोज़ का अभ्यास */
+.trtg{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;font-weight:700;color:var(--gold);font-size:14px}
+.trtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.trtop b{font:800 24px Cinzel,serif;color:var(--gold)}
+.trsvg{height:260px;background:#090807;border:2px solid #b8860b;border-radius:12px;overflow:hidden}.trsvg svg{width:100%;height:100%;display:block}
+.trbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.trb{min-height:66px;border-radius:16px;border:2px solid transparent;font:900 24px Cinzel,serif;letter-spacing:1px;color:#fff;background-clip:padding-box}
+.trb.buy{background:linear-gradient(135deg,#0d5c33,#2fd07a 45%,#0f7a43);box-shadow:0 0 0 2px #c9ced3,0 6px 18px #3ddc8433}
+.trb.sell{background:linear-gradient(135deg,#6e1414,#ff6b6b 45%,#8f1d1d);box-shadow:0 0 0 2px #c9ced3,0 6px 18px #ff5d5d33}
+.trb:disabled{filter:grayscale(.8) brightness(.45);cursor:not-allowed}
+.trgoal{height:9px;border-radius:5px;background:#222;margin-top:8px;overflow:hidden}.trgoal i{display:block;height:100%;background:var(--goldm)}
+.trbig{font:900 22px/1.1 system-ui,sans-serif;padding:6px 10px;border-radius:12px;background:#0a0908;border:1.5px solid currentColor;flex:none}
+.trres.RIGHT::before{background:linear-gradient(135deg,#0f5132,#7dffb6,#1f8a55)}.trres.WRONG::before{background:linear-gradient(135deg,#6e1414,#ffb0b0,#8f1d1d)}
+.trhd{margin-top:8px;font-weight:700;font-size:15.5px}
+.trapp{margin-top:8px;padding:8px 11px;border-radius:11px;background:var(--silm);color:#111;font-weight:600;font-size:14px}.trapp b.pos{color:#0b6b37}.trapp b.neg{color:#a11}
+.trles{margin-top:10px;padding:9px 11px;border-radius:11px;border:1.5px solid var(--gold);background:#14110b;font-size:14.5px;line-height:1.5}.trles b{color:var(--gold)}
+.trpts{margin-top:10px}.trpt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #1d1a15;font-size:14px}
+.trpt:last-child{border:0}.trpt div b{display:block;font-size:14px}.trpt div span{color:var(--mu);font-size:13px}.trpt>b{flex:none;font-size:13px}
+.trrow{border-bottom:1px solid #1d1a15;margin:0}.trrow summary{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 0;font-size:14px;min-height:44px}
+.trrow summary small{grid-column:1/-1;color:var(--mu);font-size:12px}.trrow .card{margin-top:4px}
+.trsixt{display:grid;gap:0;margin-top:8px;font-size:14px}.trsixt div{display:grid;grid-template-columns:1.4fr 1fr 1fr;padding:6px 0;border-bottom:1px solid #1d1a15}.trsixt .h{color:var(--mu);font-size:12.5px}
 @media (prefers-reduced-motion:reduce){.glow,.blink{animation:none}}
 </style>
 </head>
@@ -243,6 +263,8 @@ nav button.on{color:var(--gold)}
   <div class="card"><b>📡 Data</b><div class="note" id="dataInfo">—</div></div>
  </section>
 
+ <section class="scr" id="s-train"></section>
+
  <section class="scr" id="s-inv">
   <div class="card"><b>🕵 Investor ID से EA की पूरी जाँच</b>
    <div class="note">सिर्फ़ investor login, password और server डालें। जाँच GitHub की मुफ़्त Windows machine पर चलती है — VPS पर login नहीं करना। Password phone में ही encrypt होकर जाता है, कहीं save नहीं होता। कोई trade नहीं होता (investor login सिर्फ़ देख सकता है)।</div>
@@ -263,7 +285,7 @@ nav button.on{color:var(--gold)}
   <div class="card" id="ivSetup"></div>
  </section>
 
- <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-tr"><i>📒</i>Trades</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-inv"><i>🕵</i>EA जाँच</button><button data-s="s-more"><i>☰</i>और</button></nav>
+ <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-train"><i>🎓</i>अभ्यास</button><button data-s="s-tr"><i>📒</i>Trades</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-inv"><i>🕵</i>EA जाँच</button><button data-s="s-more"><i>☰</i>और</button></nav>
 </div>
 <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>

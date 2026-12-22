@@ -1,5 +1,22 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.26 — 🎓 रोज़ का अभ्यास: chart dekh ke BUY / SELL, 15 मिनट me सही / गलत (22 Dec 2026, user)
+- User: "लाइव कैंडल देख के मैं एनालिसिस कर सकूँ ... मेरी आँखें इतनी परफेक्ट हो जाए" + "एनालिसिस बटन दबाऊंगा, आप मुझे एक चार्ट देंगे ... मैं बाय या सेल ... 10-15 मिनट के बाद ... सही था या गलत" + "टारगेट 25 या 50 हिट होते ही राइट ... अपोज गया $1 तो रॉन्ग" + "स्प्रेड ... बाद में".
+- Naya nav tab **🎓 अभ्यास** (`#s-train`, nav ab 6 button: Analysis · अभ्यास · Trades · Gold · EA जाँच · और). Logic `src/train.js` (pure, tests), screen `src/trainui.js`.
+- Do tarah: **🔴 Live chart** (MT5 feed ka abhi ka 5m chart, har 5 sec taaza) aur **⚡ पुराना chart (तुरंत)** (feed ki pichhli 1-min candles me se koi ek pal; BUY / SELL dabate hi agli 15 one-min candle chart par khulti hain, intezaar nahi).
+- Pair chips: USOIL (default) + XAU + 7 major. Target chip $0.25 / $0.50 (yaad rehta, `sfp_trtgt`). Rok hamesha ulta $1. Hisaab 0.01 lot: USOIL $0.10 bhaav = $1, gold $1 = $1 (`usdPer` = pipUsd / pip). **Spread nahi** (user).
+- Chart (SVG, apna): pichhli 36 five-min candle + EMA20 (teal) + abhi ka bhaav; faisle ke baad ENTRY (gold), TARGET (hara), −$1 (laal) lines + "फ़ैसला" lakeer; replay me baad wali candles khokhli (outline).
+- Faisle se pehle app ki apni raay **nahi dikhti** (aankh khud seekhe). Faisle ke pal: pressure5 (⚡ card wala) + Binance order flow (live, XAU / USOIL) → `teach()` snapshot.
+- Jaanch (`judge`): 1-min candles jo faisle ke BAAD shuru huin (faisle wale minute ki candle nahi — uska high/low pehle ka ho sakta) + app khula ho to har 2.5 sec ka bhaav (tick). Har candle uske band hone ke samay ginti. Ek candle me target + $1 dono = गलत (ledger jaisa saavdhaan). 15 मिनट me kuch nahi = ⏱ समय खत्म (aakhri bhaav + $). Aakhri minute ki candle ka 90 sec intezaar, phir band.
+- App band kar sakte hain: `sfp_trpend` me faisla, khulte hi (koi bhi tab) MT5 ki 1-min candles se jaanch poori. Feed 1-min ~60 candle maangta hai — 1 ghante se zyada band raha to "candles नहीं मिलीं" ke saath समय खत्म.
+- Nateeja card: ✅ सही / ❌ गलत / ⏱ समय खत्म, kitne मिनट me, entry, sabse zyada aapki taraf / ulta ($); "⚡ App का 5m: BUY 71% → सही/गलत" (app ki raay bhi usi niyam se jaanchi); **📝 सबक** (chart saath / ulta, kaun se hisse ulte the, target ke kareeb se palta, der se ghuse >2 ATR, candle nayi <1 min, app ki raay alag); **faisle ke samay chart**: aakhri band 5m candle ki banawat (hammer / upar wick / doji / badi hari-laal), chal rahi 5m candle, 1-min दबाव, pichhli 3 candle, EMA20, high/low टूटा, order flow, RSI — har ek ✓ साथ / ✗ उल्टा / – बराबर + "6 वाला नियम n/6 साथ".
+- Record `sfp_train` (1000 tak, ledger / paper se alag): aaj n/20 (lakshya 20, progress bar), aaj सही % (सही / (सही + गलत), समय खत्म alag), 🔥 लगातार सही + sabse zyada, kul / Live / पुराना chart %, table "6 में से साथ (0–2 / 3–4 / 5–6) → फ़ैसले, सही %". 📜 पिछले 20 फ़ैसले, dabao = poori jaanch + सबक.
+- Alert: Settings ka 🔔 Alert chalu ho to nateeja par notification, warna toast.
+- Kuch nahi badla: ANALYSIS, ⚡ card, AUTO / TONE, सच्चा record, paper, MT5 order, EA जाँच.
+- Tests 124 pass (11 naye `tests/train.test.mjs`: $ hisaab, सही / गलत / dono ek candle / tick pehle / समय खत्म / faisle wali candle nahi, candle banawat, high-low, teach + सबक, record + streak + 6 table, replay me future candle nahi). jsdom: tab → chart (37 rect) → BUY $0.25 → nakli bhaav +0.03 → ✅ सही 0:04 + सबक + record; ⚡ पुराना chart → SELL → candles khuli → ⏱ नतीजा; band app ka faisla khulte hi 1-min candles se ✅; koi error nahi.
+- SACH: asli phone / asli feed par nahi jaancha. Replay feed ki jitni 1-min candles (pichhle kuch ghante) utne hi pal deta hai.
+- Aage (user ke kehne par): spread jodna, 1m chart chip, roz ke 20 sawaal ka "daily test", AI (Gemini) se chart ki likhit jaanch.
+
 ## v1.0.25 — 📈 5m RSI(14): 6th confirmation (21 Dec 2026, user)
 - User: "5 मिनट की कैंडल पे ही ... 6 बाय के कन्फर्मेशन हो तो ही ऑर्डर हम ले" → 2 sujhav (RSI / VWAP) me se "RSI जोड़ो".
 - Pehle user ka niyam: ⚡ card ke 4 hisse + order flow = 5/5 saath (+ confidence 75%+). Ab 6th = RSI.
