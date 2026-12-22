@@ -1,5 +1,18 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.27 — 📊 Chart नंबर 2: रंग वाला BUY / SELL + tools patti hatayi (22 Dec 2026, user)
+- User: "इस तरह से एक इंडिकेटर बनाना है ... जब तक मार्केट में ... सेल की तब तक ... रेड कैंडल ... बाय का हो तो सिर्फ ग्रीन" + "करंट चार्ट ... चार्ट नंबर 1 और ... चार्ट नंबर 2 में डालना। अभी सिर्फ मुझे बाय और सेल का सिग्नल देना है। एंट्री SLTP का हम बाद में" + "दोनों चार्ट में ... टूल्स वाला स्क्रीन ... हटा देना"। Dikhawat LuxSignals ke ad jaisi (screenshot).
+- Analysis par: "📈 Chart नंबर 1 · TradingView" (pehle jaisa, ab `hide_side_toolbar: true` — baayen drawing tools ki patti nahi; upar ki TF patti wahi) aur uske neeche "📊 Chart नंबर 2 · रंग वाला BUY / SELL" (apna SVG, gold border, koi tools patti nahi).
+- Chart 2 data: wahi pair + TF chips (5m / 15m / 1H), `series(…, 250)` — MT5 feed (0 credit), har 30 sec taaza (sirf Analysis khula ho). Feed band = pair / TF badalne par ek baar TwelveData, 30 sec wala taaza nahi (credit bachat).
+- Logic `src/regime.js` (pure, LLM nahi). Har BAND candle par 6 एजेंट vote (+1 BUY / −1 SELL / 0): 1) यह candle (body > 0.15 ATR) 2) दबाव (pichhli 3 candle me close kahan band: Σ(2c−h−l)/Σ(h−l), ±0.2 — purani candles ka 1-min data nahi milta, isliye isi TF par) 3) पिछली 3 candle (⚡ card jaisa wazan) 4) EMA20 (⚡ card wala formula) 5) RSI(14) 50 ke upar / neeche 6) बड़ा TF trend (5m→15m, 15m→1H, 1H→4H, isi data ko jod kar EMA20 + dhalaan). Order flow nahi (purana data nahi).
+- Rang ka niyam: 6 me se 4+ ek taraf, LAGATAAR 2 band candle → rang palta, us candle par BUY ▲ (hara, candle ke neeche) / SELL ▼ (laal, upar). Warna rang wahi. Pehli 25 candle grey (garam hone me). Chal rahi candle halki (gini nahi). Repaint nahi (har candle ka rang sirf usi tak ki candles se).
+- Candles ka rang = us samay ka haal (khud hari / laal nahi). Chart chauda (8 px / candle), shuru me sabse nayi dikhe, baayen khiskao = purani. Candle dabao = uske 6 एजेंट ✓/✗/– + BUY n/6 · SELL n/6. Upar "अभी: 🟢 BUY / 🔴 SELL". Neeche line "N candle में X बार रंग बदला · BUY · SELL · औसत हर K candle"; "📍 संकेत कहाँ मिले" (aakhri 20: samay, close, "रंग बदलने तक" chaal — sirf dekhne ke liye, TP nahi).
+- US OIL (Dukascopy M1, 28 Sep–19 Dec) par jaancha: 250 candle me median ~10 palat (5m), ~8 (15m), ~12 (1H); 5m me har ~26 candle par ek palat. Agle ulte signal ke close tak chaal sirf ~30% baar plus me (5m 30%, 15m 35%, 1H 27%) — rang badalne par TP der se aata hai; SL/TP tay karte samay dhyan.
+- Kuch nahi badla: ANALYSIS, ⚡ card, AUTO / TONE, सच्चा record, paper, MT5 order, अभ्यास, EA जाँच.
+- Tests 131 pass (7 naye `tests/regime.test.mjs`: chadhai 6/6 BUY / girawat 6/6 SELL, grey warm-up + BUY/SELL nishaan, 2 ulti candle se nahi palta, repaint nahi, bada TF, khaali data + flip line, SVG + candle dabao). jsdom: USOIL 5m 249 candle → 10 palat, svg + BUY ▲ / SELL ▼, candle dabao = 6 एजेंट, 15m badla, TradingView me hide_side_toolbar true, koi error nahi.
+- SACH: asli phone par nahi dekha; feed kitni candle deta hai (250 maangte hain) phone par pata chalega.
+- Aage (user ke kehne par): Entry / SL (swing / $2 / ATR) / TP (rang badalne par?) tay karna.
+
 ## v1.0.26 — 🎓 रोज़ का अभ्यास: chart dekh ke BUY / SELL, 15 मिनट me सही / गलत (22 Dec 2026, user)
 - User: "लाइव कैंडल देख के मैं एनालिसिस कर सकूँ ... मेरी आँखें इतनी परफेक्ट हो जाए" + "एनालिसिस बटन दबाऊंगा, आप मुझे एक चार्ट देंगे ... मैं बाय या सेल ... 10-15 मिनट के बाद ... सही था या गलत" + "टारगेट 25 या 50 हिट होते ही राइट ... अपोज गया $1 तो रॉन्ग" + "स्प्रेड ... बाद में".
 - Naya nav tab **🎓 अभ्यास** (`#s-train`, nav ab 6 button: Analysis · अभ्यास · Trades · Gold · EA जाँच · और). Logic `src/train.js` (pure, tests), screen `src/trainui.js`.

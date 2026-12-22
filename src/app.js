@@ -1,4 +1,4 @@
-/* SAMU FX PRIME — app (UI). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
+/* SAMU FX PRIME — app (UI). v1.0.27: 📊 chart नंबर 2 (src/chart2.js + src/regime.js). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
    v1.0.6 (user 17 Dec 2026): 🚀 MT5 पर भेजो chalu — sirf button + confirm par, PERSONAL FX EA (Firebase /personalfx/orders), src/mt5.js. */
 import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS, brokerName, binanceKlines} from './data.js';
 import {SPECS, fromName, pipUsd, FEED_ONLY} from './symbols.js';
@@ -13,9 +13,10 @@ import {addEntry, feedLedger, ledgerStats, verify, toCSV} from './ledger.js';
 import {msgOf, notify, askPerm, permOf, canNotify, ring, TONES, unlockAudio, cancelRings, tonePlan, bgStart, bgStop, bgState, bgResume} from './alerts.js';
 import {accounts, chosenAccts, acctName, buildOrder, orderKey, putOrder, getOrder, ORDER_ST, myOrders, hintOf, lotNote } from './mt5.js';
 import {trainUI, trainBoot} from './trainui.js';   /* v1.0.26 🎓 रोज़ का अभ्यास */
+import {c2Mount, c2Boot, c2Redraw} from './chart2.js';   /* v1.0.27 📊 chart नंबर 2: रंग वाला BUY / SELL */
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.26';
+export const VERSION = '1.0.27';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -56,13 +57,15 @@ function clearRes(){ S.res = null; S.bars = null; clearInterval(S.timer); $('pip
 const TV30 = {OANDA: 'OANDA:US30USD', FOREXCOM: 'FOREXCOM:DJI', PEPPERSTONE: 'PEPPERSTONE:US30'};
 const tvSym = sym => sym === 'US30' ? TV30[S.cfg.tvSrc || 'OANDA'] || 'OANDA:US30USD' : sym === 'USOIL' ? 'TVC:USOIL' : (S.cfg.tvSrc || 'OANDA') + ':' + SPECS[sym].n;
 function mountTV(force){
+  c2Mount(S.sym, S.tf, force);   /* v1.0.27: chart नंबर 2 bhi usi pair / TF par */
   const key = S.sym + '|' + S.tf + '|' + S.cfg.tvSrc; if(!force && S.tvKey === key) return; S.tvKey = key;
   const box = $('tvBox');
   box.innerHTML = '<div class="msg">TradingView chart खुल रहा है…</div><div class="tradingview-widget-container" style="height:100%;width:100%;position:relative"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>';
   const sc = document.createElement('script');
   sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js'; sc.async = true;
   sc.innerHTML = JSON.stringify({autosize: true, symbol: tvSym(S.sym), interval: TVI[S.tf], timezone: 'Asia/Kolkata', theme: 'dark', style: '1', locale: 'in',
-    backgroundColor: '#0b0b0b', gridColor: 'rgba(255,255,255,0.04)', hide_side_toolbar: false, allow_symbol_change: false, save_image: false, calendar: false,
+    backgroundColor: '#0b0b0b', gridColor: 'rgba(255,255,255,0.04)', hide_side_toolbar: true,   /* v1.0.27 (user): baayen tools wali patti hatao */
+    allow_symbol_change: false, save_image: false, calendar: false,
     support_host: 'https://www.tradingview.com'});
   sc.onerror = () => { const m = box.querySelector('.msg'); if(m) m.textContent = 'TradingView नहीं खुला — internet देखें' };
   box.lastChild.appendChild(sc);
@@ -706,7 +709,7 @@ $('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
-  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an') draw(); if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invUI(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); c2Redraw() } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invUI(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
 trainBoot({toast});   /* v1.0.26: chalu abhyaas ki jaanch app khulte hi (tab koi bhi ho) */
 function sw(id, k){ const b = $(id); b.classList.toggle('off', !S.cfg[k]); b.onclick = () => { S.cfg[k] = !S.cfg[k]; LS.set('cfg', S.cfg); b.classList.toggle('off', !S.cfg[k]) } }
 sw('swAuto', 'auto'); sw('swAi', 'ai');
@@ -885,5 +888,5 @@ $('refBtn').onclick = async () => {
 
 /* ---------- start ---------- */
 $('ver').textContent = 'v' + VERSION;
-chips(); mountTV(); lockUI(); refreshNews(true); peek(); updateTrades(); autoUI();
+chips(); c2Boot(); mountTV(); lockUI(); refreshNews(true); peek(); updateTrades(); autoUI();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
