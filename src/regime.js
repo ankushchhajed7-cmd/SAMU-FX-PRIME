@@ -1,0 +1,102 @@
+/* SAMU FX PRIME v1.0.27 — 📊 chart नंबर 2: रंग वाला BUY / SELL (user 22 Dec 2026).
+   User: "जब तक मार्केट में जो कंडीशन है सेल की तब तक सेल का ही कैंडल दिखती रहे ... बाय का हो तो सिर्फ ग्रीन" +
+         "चार्ट नंबर 2 में बाय पॉइंट और सेल पॉइंट ... कहाँ से मुझे बाय का सिग्नल मिला और कहाँ से सेल का" + "एंट्री SLTP का हम बाद में".
+   Pure logic (tests/regime.test.mjs). Har BAND candle par 6 "एजेंट" (niyam wali jaanch, LLM nahi) vote dete hain: +1 BUY, −1 SELL, 0 = साफ़ नहीं.
+     1) यह candle      : body (close − open) ATR ke 0.15 se badi -> uski disha
+     2) दबाव           : pichhli 3 candle (yeh wali bhi) me close kahan band hua high-low ke beech: Σ(2c − h − l) / Σ(h − l), ±0.2
+                         (⚡ card ke "1-min दबाव" / order flow andaaze jaisa; purani candles ke liye 1-min data nahi milta, isliye isi TF par)
+     3) पिछली 3 candle : is candle se pehle ki 3 band candle hari / laal, nayi ko zyada wazan (⚡ card jaisa, ±0.05)
+     4) EMA20          : bhaav EMA20 ke upar / neeche + EMA ki dhalaan (⚡ card jaisa formula, ±0.05)
+     5) RSI(14)        : 50 se upar BUY, 50 se neeche SELL (Wilder, band candles)
+     6) बड़ा TF trend  : 5m -> 15m, 15m -> 1H, 1H -> 4H. Isi data ko bade TF me jod kar EMA20: bhaav upar + EMA chadh rahi = BUY, ulta = SELL
+   Rang ka niyam (hysteresis): 6 me se kam se kam 4 ek taraf, aur ye LAGATAAR 2 band candle par -> rang palta, us candle par BUY ▲ / SELL ▼.
+   Warna rang wahi rehta hai (ek-do ulti candle se nahi palta). Shuru me jab tak pehli baar 4/6 × 2 na mile, candle grey.
+   Har candle ka rang sirf usi tak ki candles se banta hai — baad me peeche ka rang nahi badalta (repaint nahi). Chal rahi candle gini nahi jaati. */
+export const RG_VERSION = '1.0.0';
+export const RG_NEED = 4, RG_CONFIRM = 2, RG_WARM = 25;
+export const HTF = {'5min': 900e3, '15min': 3600e3, '1h': 14400e3};
+export const HTF_NAME = {'5min': '15m', '15min': '1H', '1h': '4H'};
+export const AGENTS = [
+  ['cand', 'यह candle'], ['press', 'दबाव (close कहाँ बंद)'], ['l3', 'पिछली 3 candle'], ['ema', 'EMA20'], ['rsi', 'RSI(14)'], ['htf', 'बड़ा TF trend']
+];
+const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+const sg = (v, th) => v > th ? 1 : v < -th ? -1 : 0;
+
+function emaArr(v, n){ const k = 2 / (n + 1); let e = v[0]; return v.map(x => (e = x * k + e * (1 - k))) }
+function atrArr(b, n = 14){
+  const out = new Array(b.length).fill(0); let s = 0; const tr = [];
+  for(let i = 0; i < b.length; i++){
+    const t = i ? Math.max(b[i].h - b[i].l, Math.abs(b[i].h - b[i - 1].c), Math.abs(b[i].l - b[i - 1].c)) : b[i].h - b[i].l;
+    tr.push(t); s += t; if(tr.length > n) s -= tr[tr.length - n - 1];
+    out[i] = s / Math.min(tr.length, n);
+  }
+  return out;
+}
+/* Wilder RSI har candle tak (pehle n candle = null) */
+function rsiArr(c, n = 14){
+  const out = new Array(c.length).fill(null); if(c.length < n + 1) return out;
+  let g = 0, l = 0;
+  for(let i = 1; i <= n; i++){ const d = c[i] - c[i - 1]; if(d > 0) g += d; else l -= d }
+  g /= n; l /= n;
+  const val = () => l === 0 ? (g === 0 ? 50 : 100) : 100 - 100 / (1 + g / l);
+  out[n] = val();
+  for(let i = n + 1; i < c.length; i++){ const d = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; out[i] = val() }
+  return out;
+}
+/* bada TF: har candle i ke liye — band ho chuke bade-TF groups ka EMA20 + chal rahe group ka close = c_i (bade chart par jaisa dikhta) */
+function htfVotes(b, tfMs, hMs, n = 20){
+  const k = 2 / (n + 1), out = new Array(b.length).fill(0);
+  let gid = null, gClose = 0, done = 0, ema = null, emaPrev = null;
+  for(let i = 0; i < b.length; i++){
+    const id = Math.floor(b[i].t / hMs);
+    if(gid !== null && id !== gid){ emaPrev = ema; ema = ema === null ? gClose : gClose * k + ema * (1 - k); done++ }
+    gid = id; gClose = b[i].c;
+    if(done < 5 || ema === null || emaPrev === null) continue;
+    const e = b[i].c * k + ema * (1 - k), slope = ema - emaPrev;
+    out[i] = b[i].c > e && slope > 0 ? 1 : b[i].c < e && slope < 0 ? -1 : 0;
+  }
+  return out;
+}
+
+/* bars = band candles (purani se nayi), tf = '5min' | '15min' | '1h'.
+   -> {rows: [{t, votes[6], buy, sell, cand ('BUY'|'SELL'|''), reg ('BUY'|'SELL'|''), sig ('BUY'|'SELL'|'')}], sigs: [{i, t, dir, px}], flips, ...} */
+export function regime(bars, tf = '5min', opt = {}){
+  const need = opt.need || RG_NEED, conf = opt.confirm || RG_CONFIRM, warm = opt.warm != null ? opt.warm : RG_WARM;
+  const b = (bars || []).filter(x => x && isFinite(x.c) && isFinite(x.o) && isFinite(x.h) && isFinite(x.l));
+  const N = b.length, C = b.map(x => x.c);
+  const E = N ? emaArr(C, 20) : [], A = atrArr(b), R = rsiArr(C), H = htfVotes(b, 0, HTF[tf] || 900e3);
+  const rows = [], sigs = [];
+  let reg = '', run = '', runN = 0;
+  for(let i = 0; i < N; i++){
+    const x = b[i], a = A[i] || Math.abs(x.c) * 0.0005 || 1;
+    const v = [0, 0, 0, 0, 0, 0];
+    v[0] = sg((x.c - x.o) / a, 0.15);
+    let bd = 0, rg = 0; for(let j = Math.max(0, i - 2); j <= i; j++){ const r = b[j].h - b[j].l; if(r > 0){ bd += 2 * b[j].c - b[j].h - b[j].l; rg += r } }
+    v[1] = rg > 0 ? sg(bd / rg, 0.2) : 0;
+    if(i >= 3){ const l3 = [b[i - 3], b[i - 2], b[i - 1]]; v[2] = sg(l3.reduce((p, y, k) => p + Math.sign(y.c - y.o) * (k + 1), 0) / 6, 0.05) }
+    if(i >= 3){ const e = E[i], e0 = E[i - 3]; v[3] = sg(cl(((x.c - e) / a) * 0.5 + Math.sign(e - e0) * 0.5, -1, 1), 0.05) }
+    v[4] = R[i] == null ? 0 : sg(R[i] - 50, 0);
+    v[5] = H[i];
+    const buy = v.filter(z => z > 0).length, sell = v.filter(z => z < 0).length;
+    const cand = i < warm ? '' : buy >= need && buy > sell ? 'BUY' : sell >= need && sell > buy ? 'SELL' : '';
+    if(cand && cand === run) runN++; else { run = cand; runN = cand ? 1 : 0 }
+    let sig = '';
+    if(cand && runN >= conf && cand !== reg){ reg = cand; sig = cand; sigs.push({i, t: x.t, dir: cand, px: x.c}) }
+    rows.push({t: x.t, votes: v, buy, sell, cand, reg, sig});
+  }
+  /* har signal se agle signal (ya aakhri candle) tak chaal — sirf dekhne ke liye, TP abhi nahi */
+  sigs.forEach((s, k) => { const nx = sigs[k + 1], endI = nx ? nx.i : N - 1, endPx = b[endI].c;
+    s.move = (s.dir === 'BUY' ? 1 : -1) * (endPx - s.px); s.bars = endI - s.i; s.open = !nx });
+  const flips = sigs.length;
+  const counted = rows.filter(r => r.reg).length;
+  return {rows, sigs, flips, buyN: sigs.filter(s => s.dir === 'BUY').length, sellN: sigs.filter(s => s.dir === 'SELL').length,
+    n: N, counted, avg: flips > 1 ? Math.round((sigs[flips - 1].i - sigs[0].i) / (flips - 1) * 10) / 10 : 0,
+    now: rows.length ? rows[rows.length - 1].reg : ''};
+}
+
+/* ek line: kitni baar rang palta (user ko pata chale bahut zyada to nahi) */
+export function flipLine(r, tfLabel = ''){
+  if(!r || !r.n) return 'candles नहीं मिलीं';
+  if(!r.flips) return `${r.n} candle में अभी कोई BUY / SELL संकेत नहीं (पहली ${RG_WARM} candle गिनती गरम होने में)`;
+  return `${r.n} candle${tfLabel ? ' (' + tfLabel + ')' : ''} में ${r.flips} बार रंग बदला · BUY ${r.buyN} · SELL ${r.sellN}` + (r.avg ? ` · औसत हर ${r.avg} candle पर` : '');
+}
