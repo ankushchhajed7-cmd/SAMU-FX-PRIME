@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {tonePlan, silentWav} from '../src/alerts.js';
+import {tonePlan, silentWav, sigPlan, sigFresh, SIG_SECS, SIG_GAP} from '../src/alerts.js';
 
 /* v1.0.24: screen band hone par bhi TONE */
 test('v1.0.24: tonePlan — 30 beep, sahi samay aur tezi', () => {
@@ -34,7 +34,23 @@ test('v1.0.24: AUTO / TONE ke saath peeche wali awaaz chalu-band', () => {
   assert.match(fn('autoSet'), /bgSync\(\)/);
   assert.match(fn('autoSet'), /toneReset\(\)/);
   assert.match(fn('bgStopped'), /S\.cfg\.tone = false/);
-  assert.match(fn('autoTone'), /tonePlan\(nx, now\)/);
+  assert.match(fn('sigRing'), /sigPlan\(\)/);   /* v1.0.33: tone ab 🧠 BUY / SELL par */
+  assert.match(fn('autoAlert'), /S\.cfg\.tone[\s\S]{0,200}sigFresh[\s\S]{0,120}sigRing/);
   assert.match(a, /addEventListener\('pagehide'[^\n]*bgStop\(\)/);
   assert.match(a, /data-tone[\s\S]{0,600}bgSync\(\)/);
+});
+
+test('v1.0.33: sigPlan — 3 agent saath par 60 sec, har second, dheere se tez', () => {
+  const L = sigPlan();
+  assert.equal(L.length, SIG_SECS);
+  assert.deepEqual(L[0], {off: 0, lvl: 0});
+  assert.equal(L[9].lvl, 0); assert.equal(L[10].lvl, 1); assert.equal(L[20].lvl, 2); assert.equal(L[59].off, 59);
+});
+test('v1.0.33: sigFresh — usi disha ka alert 5 min me dobara nahi, disha badli = naya', () => {
+  const t = 1_000_000_000, prev = {USOIL: {dir: 'BUY', at: t}};
+  assert.equal(sigFresh({}, 'USOIL', 'BUY', t), true);
+  assert.equal(sigFresh(prev, 'USOIL', 'BUY', t + 60e3), false);
+  assert.equal(sigFresh(prev, 'USOIL', 'BUY', t + SIG_GAP), true);
+  assert.equal(sigFresh(prev, 'USOIL', 'SELL', t + 60e3), true);
+  assert.equal(sigFresh(prev, 'XAUUSD', 'BUY', t + 60e3), true);
 });

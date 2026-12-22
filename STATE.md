@@ -1,5 +1,16 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.33 — 🔔 TONE ab 🧠 3 agent saath (BUY / SELL) aate hi (22 Dec 2026, user)
+- User: "3 AI एजेंट एग्री होना ज़रूरी है ... जब 3 एजेंट प्लस में आएंगे तब टोन बजते ही मैं उसे एनालिसिस करूँगा" + "ऐप चालू है और मोबाइल बंद है तो टोन बज रहा है, तो वो सेम वैसे रखना है ... जब 3 एजेंट साथ में हो और MT5 का बटन ओपन हो जाए, उस टाइम मुझे टोन बजना चालू होना चाहिए ... शायद इसके लिए VPS में जाने की ज़रूरत नहीं है।"
+- Pehle: 🔔 TONE har 5m candle ke 2:30 se 30 sec pehle ulti ginti me bajti thi (faisle se koi lena-dena nahi).
+- Ab: AUTO + TONE chalu ho aur har minute wale auto ANALYSIS me 🧠 MASTER AI BRAIN ka final BUY / SELL aaye (Trend + Momentum + Smart Money 3/3 + saare filter), tab tone 60 sec bajti hai (pehle 10 sec dheemi, phir tez, aakhri 40 sec sabse tez) + notification. MARKET (MT5 button khula) aur LIMIT ("MT5 में ख़ुद लगाएँ") dono par. WAIT par chup.
+- Rokna: app par kahin bhi tap, ya timer dabbe me "🔔 USOIL SELL · tone रोकें". TONE / AUTO band ya news lock = turant band.
+- Usi pair + usi disha par 5 min tak dobara nahi bajti (`sigFresh`); disha badli = turant nayi tone.
+- Screen band wala tareeka (v1.0.24: chup awaaz loop + notification bar "SAMU FX PRIME चालू") waisa hi; saari 60 tone Web Audio ki ghadi par pehle se lag jaati hain.
+- Purani ulti ginti wali tone hata di (`tonePlan` alerts.js me test ke liye bacha, app me use nahi). Tone ki awaaz (🚨 Alarm / Siren / घंटी / Gold / Beep) waisi hi.
+- VPS / server nahi (user). Seema: Chrome / app poora band ho ya phone ne Chrome band kar diya to tone nahi.
+- Tests 150 pass (sigPlan, sigFresh naye). jsdom (asli US OIL candles, spread 0.014, AUTO + TONE): 🧠 SELL LIMIT 57.310 par tone shuru + "tone रोकें" button; button dabate hi band; agle minute phir SELL LIMIT aaya to dobara nahi baji (5 min niyam); WAIT (spread 0.05) par nahi; koi error nahi.
+
 ## v1.0.32 — 🤖 AUTO चालू = हर मिनट अपने आप ANALYSIS (22 Dec 2026, user)
 - User: "ऑटो ऑन है तो हर मिनट में ऑटो एनालिसिस स्टार्ट होना चाहिए। यहाँ पे मुझे बार बार एनालिसिस का बटन दबाना पड़ रहा है और टोन का ऑप्शन, इसको हम बाद में देखेंगे, पहले ये प्रॉब्लम सॉल्व करना।"
 - Pehle: AUTO sirf har 5m candle ke 2:30 par chalta tha, aur 🧠 WAIT card "अब फिर ANALYSIS दबाएँ" bolta tha.
