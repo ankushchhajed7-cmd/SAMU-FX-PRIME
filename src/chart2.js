@@ -1,10 +1,10 @@
-/* SAMU FX PRIME v1.0.27 — 📊 Chart नंबर 2 (UI). v1.0.28: 📒 पिछले 5 trade (signal -> agla ulta signal, $ 0.01 lot) + nishaan ek-doosre par nahi: Analysis पन्ने पर TradingView (chart नंबर 1) के नीचे, app की अपनी candles से.
+/* SAMU FX PRIME v1.0.27 — 📊 Chart नंबर 2 (UI). v1.0.28: 📒 पिछले 5 trade · v1.0.29: 💰 $100 virtual खाता (saare trade) (signal -> agla ulta signal, $ 0.01 lot) + nishaan ek-doosre par nahi: Analysis पन्ने पर TradingView (chart नंबर 1) के नीचे, app की अपनी candles से.
    Trend रहने तक candles एक रंग की (BUY = हरी, SELL = लाल), जहाँ रंग पलटा वहाँ BUY ▲ / SELL ▼. Logic: src/regime.js (6 एजेंट + 4/6 × 2 candle).
    Sirf dekhne / samajhne ke liye: entry, SL, TP abhi nahi (user: "एंट्री SLTP का हम बाद में करेंगे"). Signal / AUTO / record / अभ्यास — kuch nahi badla.
    Data: MT5 feed (0 credit). Feed band ho to pair / TF badalne par sirf ek baar TwelveData (credit bachat), har 30 sec wala taaza sirf feed se. */
-import {keys, series, feedStatus} from './data.js';
+import {LS, keys, series, feedStatus} from './data.js';
 import {SPECS} from './symbols.js';
-import {regime, flipLine, AGENTS, HTF_NAME, RG_NEED, RG_CONFIRM, lastTrades, QUICK_BARS} from './regime.js';
+import {regime, flipLine, AGENTS, HTF_NAME, RG_NEED, RG_CONFIRM, lastTrades, QUICK_BARS, acctMerge, acctStats, ACCT_START} from './regime.js';
 import {usdPer} from './train.js';
 import {spOf} from './agentrules.js';
 
@@ -106,6 +106,18 @@ export function tradesHtml(T, sym){
     `<div class="note">हिसाब: संकेत वाली candle के close पर entry, अगले उल्टे संकेत की candle के close पर exit। "spread के बाद" = ${fx(sym, c2Spread(sym))} का spread घटाकर। ⚡ जल्दी पलटा = ${QUICK_BARS} या कम candle में उल्टा संकेत (sideways बाज़ार)। "बीच में" = trade चलते समय candles के high / low से।</div>`;
 }
 
+/* v1.0.29: 💰 $100 virtual खाता (har pair + TF alag, localStorage sfp_c2acct) */
+export function acctHtml(A, acc, sym, tf){
+  if(!A) return '';
+  const cls = v => v > 0.004 ? 'pos' : v < -0.004 ? 'neg' : '';
+  const from = acc && acc.from ? `${dmy(acc.from)} ${hm(acc.from)} के बाद के trade (नया शुरू किया)` : 'chart पर दिखे पुराने trade से';
+  return `<div class="c2acc"><div class="c2ah"><span>💰 Virtual खाता · ${esc(SPECS[sym] ? SPECS[sym].n : sym)} ${esc(TFL[tf] || tf)}</span><b>$${A.bal.toFixed(2)}</b></div>
+    <div class="c2al">$${A.bal0} से शुरू · कमाई <b class="${cls(A.pnl)}">${usd(A.pnl)}</b> · spread के बाद बैलेंस <b class="${cls(A.balSp - A.bal0)}">$${A.balSp.toFixed(2)}</b></div>
+    <div class="c2al">${A.n} trade · <b class="pos">${A.win} जीते</b> · <b class="neg">${A.loss} हारे</b> · सबसे नीचे $${A.low.toFixed(2)} · सबसे बड़ी गिरावट $${A.dd.toFixed(2)}</div>
+    <div class="c2al">गिनती: ${from}${A.first ? ` · पहला trade ${dmy(A.first)} ${hm(A.first)}` : ' · अभी कोई trade बंद नहीं हुआ'}। हर नया बंद trade अपने-आप जुड़ता है (0.01 lot)।</div>
+    <button class="c2rst" id="c2Reset">↺ $${ACCT_START} से नया शुरू</button></div>`;
+}
+
 /* ek candle ke 6 एजेंट (dabao to) */
 export function pickHtml(r, closed, cur, i, sym, tf){
   const n = closed.length;
@@ -124,7 +136,7 @@ function render(scrollEnd){
   const r = C2.r, sym = C2.sym, tf = C2.tf;
   if(!r || !C2.closed){
     box.innerHTML = `<div class="msg">${C2.err ? '⚠ ' + esc(C2.err) : 'Chart नंबर 2 बन रहा है…'}</div>`;
-    note.textContent = ''; now.textContent = ''; if(list) list.innerHTML = ''; const tb = $('c2Trades'); if(tb) tb.innerHTML = ''; return;
+    note.textContent = ''; now.textContent = ''; if(list) list.innerHTML = ''; const tb = $('c2Trades'); if(tb) tb.innerHTML = ''; const ab = $('c2Acct'); if(ab) ab.innerHTML = ''; return;
   }
   const W0 = box.clientWidth || 400, H = box.clientHeight || 300, sc = box.querySelector('.c2s'), keep = sc && !scrollEnd ? sc.scrollLeft : null;
   const o = svgOf(C2.closed, C2.cur, r, sym, W0, H, C2.pick);
@@ -136,7 +148,13 @@ function render(scrollEnd){
   });
   now.innerHTML = r.now ? `अभी: <b class="${r.now === 'BUY' ? 'pos' : 'neg'}">${r.now === 'BUY' ? '🟢 BUY' : '🔴 SELL'}</b>` : 'अभी: तय नहीं';
   note.innerHTML = `${esc(flipLine(r, TFL[tf]))}<br>${C2.src === 'mt5' ? 'MT5 feed' : 'TwelveData'} · ${hm(C2.at)} · किसी candle को दबाएँ तो उसके 6 एजेंट दिखेंगे।`;
-  const tb = $('c2Trades'); if(tb){ const T = lastTrades(r, C2.closed, {per: usdPer(sym), sp: c2Spread(sym), n: 5, last: C2.cur ? C2.cur.c : 0}); tb.innerHTML = tradesHtml(T, sym) }
+  const tb = $('c2Trades'); if(tb){ const T = lastTrades(r, C2.closed, {per: usdPer(sym), sp: c2Spread(sym), n: 5, last: C2.cur ? C2.cur.c : 0}); tb.innerHTML = tradesHtml(T, sym)
+    const ab = $('c2Acct'); if(ab){ const key = sym + '|' + tf, all = LS.get('c2acct', {}), m = acctMerge(all[key], T.all);
+      if(m.added || !all[key]){ all[key] = m.acc; LS.set('c2acct', all) }
+      ab.innerHTML = acctHtml(acctStats(m.acc), m.acc, sym, tf);
+      const rb = $('c2Reset'); if(rb) rb.onclick = () => {
+        if(!confirm(`${SPECS[sym] ? SPECS[sym].n : sym} ${TFL[tf] || tf} का virtual खाता फिर से $${ACCT_START} से शुरू करें? पुराना हिसाब मिट जाएगा, अब से आगे के trade ही जुड़ेंगे।`)) return;
+        const A2 = LS.get('c2acct', {}); A2[key] = {start: Date.now(), from: Date.now(), bal0: ACCT_START, tr: []}; LS.set('c2acct', A2); render(false) } } }
   const pk = $('c2Pick'); if(pk) pk.innerHTML = C2.pick >= 0 ? pickHtml(r, C2.closed, C2.cur, C2.pick, sym, tf) : '';
   if(list){
     const L = r.sigs.slice(-20).reverse();

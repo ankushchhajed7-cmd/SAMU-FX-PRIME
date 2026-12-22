@@ -12,7 +12,7 @@
    Rang ka niyam (hysteresis): 6 me se kam se kam 4 ek taraf, aur ye LAGATAAR 2 band candle par -> rang palta, us candle par BUY ▲ / SELL ▼.
    Warna rang wahi rehta hai (ek-do ulti candle se nahi palta). Shuru me jab tak pehli baar 4/6 × 2 na mile, candle grey.
    Har candle ka rang sirf usi tak ki candles se banta hai — baad me peeche ka rang nahi badalta (repaint nahi). Chal rahi candle gini nahi jaati. */
-export const RG_VERSION = '1.1.0';   /* v1.0.28: lastTrades (पिछले 5 trade) */
+export const RG_VERSION = '1.2.0';   /* v1.0.28: lastTrades (पिछले 5 trade) · v1.0.29: acctMerge / acctStats ($100 virtual खाता) */
 export const RG_NEED = 4, RG_CONFIRM = 2, RG_WARM = 25;
 export const HTF = {'5min': 900e3, '15min': 3600e3, '1h': 14400e3};
 export const HTF_NAME = {'5min': '15m', '15min': '1H', '1h': '4H'};
@@ -128,6 +128,34 @@ export function lastTrades(r, closed, {per = 1, sp = 0, n = 5, last = null} = {}
   let open = null;
   if(S.length){ const s = S[S.length - 1], lp = last > 0 ? last : (B.length ? B[B.length - 1].c : s.px); open = mk(s, B.length - 1, lp, true) }
   const tot = done.reduce((p, x) => p + x.usd, 0), totSp = done.reduce((p, x) => p + x.usdSp, 0);
-  return {done, open, tot, totSp, win: done.filter(x => x.usd > 0).length, loss: done.filter(x => x.usd < 0).length,
+  return {all, done, open, tot, totSp, win: done.filter(x => x.usd > 0).length, loss: done.filter(x => x.usd < 0).length,
     winSp: done.filter(x => x.usdSp > 0).length, quick: done.filter(x => x.quick).length};
+}
+
+/* v1.0.29 (user 22 Dec 2026: "$100 का एक वर्चुअल अकाउंट ... सिर्फ 5 ट्रेड मुझे दिखाते रहेंगे, लेकिन वर्चुअल बैलेंस में सारे ट्रेड का ... हिसाब"):
+   har pair + TF ka alag khata. acc = {start (ms), from (ms: is samay ke baad shuru hue trade hi), bal0: 100, tr: [{t, dir, px, exitT, exitPx, bars, usd, usdSp}]}.
+   Pehli baar: chart par dikh rahe saare band trade (from = 0). Phir har baar sirf naye band trade judte hain — jinki entry aakhri jude trade ke
+   exit ke baad / barabar ho (agla trade wahin shuru hota hai), taaki ek trade do baar na jude. Juda trade badalta nahi. Reset = $100 se naya, sirf aage ke trade.
+   -> {acc (naya), added} */
+export const ACCT_START = 100;
+export function acctMerge(acc, all, now = Date.now()){
+  const a = acc && Array.isArray(acc.tr) ? {...acc, tr: acc.tr.slice()} : {start: now, from: 0, bal0: ACCT_START, tr: []};
+  const lastExit = a.tr.length ? a.tr[a.tr.length - 1].exitT : -Infinity;
+  let added = 0;
+  (all || []).filter(x => x && !x.open && x.exitT != null).sort((p, q) => p.t - q.t).forEach(x => {
+    if(x.t < a.from || x.t < lastExit || a.tr.some(y => y.t === x.t)) return;
+    a.tr.push({t: x.t, dir: x.dir, px: x.px, exitT: x.exitT, exitPx: x.exitPx, bars: x.bars, usd: Math.round(x.usd * 100) / 100, usdSp: Math.round(x.usdSp * 100) / 100});
+    added++;
+  });
+  a.tr = a.tr.slice(-2000);
+  return {acc: a, added};
+}
+/* khate ka haal: balance (spread ke bina / baad), jeet-haar, sabse neeche gaya balance */
+export function acctStats(acc){
+  const tr = (acc && acc.tr) || [], b0 = acc && acc.bal0 > 0 ? acc.bal0 : ACCT_START;
+  let bal = b0, balSp = b0, low = b0, peak = b0, dd = 0;
+  tr.forEach(x => { bal += x.usd; balSp += x.usdSp; low = Math.min(low, bal); peak = Math.max(peak, bal); dd = Math.max(dd, peak - bal) });
+  const r2 = v => Math.round(v * 100) / 100;
+  return {bal0: b0, bal: r2(bal), balSp: r2(balSp), pnl: r2(bal - b0), n: tr.length, win: tr.filter(x => x.usd > 0).length, loss: tr.filter(x => x.usd < 0).length,
+    low: r2(low), dd: r2(dd), first: tr.length ? tr[0].t : null, last: tr.length ? tr[tr.length - 1].exitT : null};
 }
