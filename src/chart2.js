@@ -1,10 +1,12 @@
-/* SAMU FX PRIME v1.0.27 — 📊 Chart नंबर 2 (UI): Analysis पन्ने पर TradingView (chart नंबर 1) के नीचे, app की अपनी candles से.
+/* SAMU FX PRIME v1.0.27 — 📊 Chart नंबर 2 (UI). v1.0.28: 📒 पिछले 5 trade (signal -> agla ulta signal, $ 0.01 lot) + nishaan ek-doosre par nahi: Analysis पन्ने पर TradingView (chart नंबर 1) के नीचे, app की अपनी candles से.
    Trend रहने तक candles एक रंग की (BUY = हरी, SELL = लाल), जहाँ रंग पलटा वहाँ BUY ▲ / SELL ▼. Logic: src/regime.js (6 एजेंट + 4/6 × 2 candle).
    Sirf dekhne / samajhne ke liye: entry, SL, TP abhi nahi (user: "एंट्री SLTP का हम बाद में करेंगे"). Signal / AUTO / record / अभ्यास — kuch nahi badla.
    Data: MT5 feed (0 credit). Feed band ho to pair / TF badalne par sirf ek baar TwelveData (credit bachat), har 30 sec wala taaza sirf feed se. */
 import {keys, series, feedStatus} from './data.js';
 import {SPECS} from './symbols.js';
-import {regime, flipLine, AGENTS, HTF_NAME, RG_NEED, RG_CONFIRM} from './regime.js';
+import {regime, flipLine, AGENTS, HTF_NAME, RG_NEED, RG_CONFIRM, lastTrades, QUICK_BARS} from './regime.js';
+import {usdPer} from './train.js';
+import {spOf} from './agentrules.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -16,7 +18,10 @@ const fx = (sym, v) => isFinite(v) ? (+v).toFixed(SPECS[sym] ? SPECS[sym].d : 5)
 const TFMS = {'5min': 300e3, '15min': 900e3, '1h': 3600e3};
 const TFL = {'5min': '5m', '15min': '15m', '1h': '1H'};
 const COL = {BUY: '#3ddc84', SELL: '#ff5d5d', '': '#6b6f75'};
-const CW = 8;   /* har candle ki chaudai (px) — purani candles ke liye chart ko baayen khiskao */
+const CW = 8;
+/* v1.0.28: record jaisa tay spread (bhaav me) — app.js ke SPR jaisa */
+export const c2Spread = sym => sym === 'USOIL' ? 0.04 : sym === 'US30' ? 2 : spOf(sym);
+const usd = v => (v > 0.004 ? '+' : v < -0.004 ? '−' : '') + '$' + Math.abs(v || 0).toFixed(2);   /* har candle ki chaudai (px) — purani candles ke liye chart ko baayen khiskao */
 
 export const C2 = {sym: '', tf: '', key: '', bars: null, closed: null, cur: null, r: null, src: '', err: '', at: 0, busy: false, pick: -1, timer: null};
 
@@ -68,9 +73,13 @@ export function svgOf(closed, cur, r, sym, W0 = 400, H = 300, pick = -1){
   /* chuni hui candle */
   if(pick >= 0 && pick < n) g += `<rect x="${X(pick) - CW / 2}" y="${T - 4}" width="${CW}" height="${ph + 8}" fill="none" stroke="#e9c46a" stroke-width="1" stroke-dasharray="3 2"/>`;
   /* BUY ▲ / SELL ▼ nishaan */
+  const placed = [];   /* v1.0.28: paas-paas ke nishaan ek-doosre par na chadhen (sideways me turant palat) */
+  const hit = (lx, yy, w, h) => placed.some(p => lx < p.x + p.w + 2 && lx + w + 2 > p.x && yy < p.y + p.h + 2 && yy + h + 2 > p.y);
   (r ? r.sigs : []).forEach(s => {
     const x = all[s.i]; if(!x) return; const cx = X(s.i), buy = s.dir === 'BUY', w = 40, h = 16;
-    const yy = buy ? Math.min(H - B - h, y(x.l) + 8) : Math.max(2, y(x.h) - 8 - h), lx = Math.max(1, Math.min(W - w - 1, cx - w / 2));
+    let yy = buy ? Math.min(H - B - h, y(x.l) + 8) : Math.max(2, y(x.h) - 8 - h); const lx = Math.max(1, Math.min(W - w - 1, cx - w / 2));
+    for(let k = 0; k < 6 && hit(lx, yy, w, h); k++) yy = buy ? Math.min(H - B - h, yy + h + 3) : Math.max(2, yy - h - 3);
+    placed.push({x: lx, y: yy, w, h});
     const ty = buy ? yy - 1 : yy + h + 1, tip = buy ? `${cx - 4},${yy} ${cx + 4},${yy} ${cx},${ty - 4}` : `${cx - 4},${yy + h} ${cx + 4},${yy + h} ${cx},${ty + 4}`;
     g += `<polygon points="${tip}" fill="${buy ? '#3ddc84' : '#ff5d5d'}"/><rect x="${lx.toFixed(1)}" y="${yy.toFixed(1)}" width="${w}" height="${h}" rx="4" fill="${buy ? '#3ddc84' : '#ff5d5d'}"/><text x="${(lx + w / 2).toFixed(1)}" y="${(yy + 12).toFixed(1)}" fill="#0b0b0b" font-size="10.5" font-weight="700" text-anchor="middle">${buy ? 'BUY ▲' : 'SELL ▼'}</text>`;
   });
@@ -78,6 +87,23 @@ export function svgOf(closed, cur, r, sym, W0 = 400, H = 300, pick = -1){
   const lp = all[n - 1].c;
   g += `<line x1="0" x2="${W}" y1="${y(lp).toFixed(1)}" y2="${y(lp).toFixed(1)}" stroke="#c0c4c8" stroke-width=".6" stroke-dasharray="2 3"/>`;
   return {svg: g, W};
+}
+
+/* v1.0.28: 📒 पिछले 5 trade — signal par entry, agle ulte signal par exit (0.01 lot) */
+export function tradesHtml(T, sym){
+  if(!T || (!T.done.length && !T.open)) return '';
+  const tm = t => `${dmy(t)} ${hm(t)}`, cls = v => v > 0.004 ? 'pos' : v < -0.004 ? 'neg' : '';
+  const side = d => `<b class="${d === 'BUY' ? 'pos' : 'neg'}">${d === 'BUY' ? '🟢 BUY' : '🔴 SELL'}</b>`;
+  const row = (x, k) => `<div class="c2t${x.quick ? ' q' : ''}">
+    <div class="c2th"><span>${k}. ${side(x.dir)} · ${x.bars} candle${x.quick ? ' · <b class="warn">⚡ जल्दी पलटा</b>' : ''}</span><b class="${cls(x.usd)}">${usd(x.usd)}</b></div>
+    <div class="c2tl">Entry ${esc(tm(x.t))} · ${fx(sym, x.px)}</div>
+    <div class="c2tl">Exit ${x.open ? '— अभी चालू · भाव ' + fx(sym, x.exitPx) : esc(tm(x.exitT)) + ' · ' + fx(sym, x.exitPx) + ' (' + (x.dir === 'BUY' ? 'SELL' : 'BUY') + ' संकेत)'}</div>
+    <div class="c2tl">बीच में: सबसे ज़्यादा <b class="pos">${usd(x.best)}</b> · सबसे बुरा <b class="neg">${usd(x.worst)}</b> · $1 छुआ? ${x.hit1 ? '<b class="pos">✓ हाँ</b>' : '<b class="neg">✗ नहीं</b>'}</div>
+    <div class="c2tl">spread के बाद: <b class="${cls(x.usdSp)}">${usd(x.usdSp)}</b></div></div>`;
+  return `<div class="c2tt">📒 पिछले ${T.done.length} trade (0.01 lot)</div>` +
+    (T.open ? `<div class="c2tlab">चालू trade</div>` + row(T.open, '▶') : '') +
+    (T.done.length ? `<div class="c2tsum">${T.done.length} trade: <b class="pos">${T.win} जीते</b> · <b class="neg">${T.loss} हारे</b> · कुल <b class="${cls(T.tot)}">${usd(T.tot)}</b> · spread के बाद <b class="${cls(T.totSp)}">${usd(T.totSp)}</b>${T.quick ? ` · ⚡ ${T.quick} जल्दी पलटे` : ''}</div>` + T.done.map((x, k) => row(x, k + 1)).join('') : '') +
+    `<div class="note">हिसाब: संकेत वाली candle के close पर entry, अगले उल्टे संकेत की candle के close पर exit। "spread के बाद" = ${fx(sym, c2Spread(sym))} का spread घटाकर। ⚡ जल्दी पलटा = ${QUICK_BARS} या कम candle में उल्टा संकेत (sideways बाज़ार)। "बीच में" = trade चलते समय candles के high / low से।</div>`;
 }
 
 /* ek candle ke 6 एजेंट (dabao to) */
@@ -98,7 +124,7 @@ function render(scrollEnd){
   const r = C2.r, sym = C2.sym, tf = C2.tf;
   if(!r || !C2.closed){
     box.innerHTML = `<div class="msg">${C2.err ? '⚠ ' + esc(C2.err) : 'Chart नंबर 2 बन रहा है…'}</div>`;
-    note.textContent = ''; now.textContent = ''; if(list) list.innerHTML = ''; return;
+    note.textContent = ''; now.textContent = ''; if(list) list.innerHTML = ''; const tb = $('c2Trades'); if(tb) tb.innerHTML = ''; return;
   }
   const W0 = box.clientWidth || 400, H = box.clientHeight || 300, sc = box.querySelector('.c2s'), keep = sc && !scrollEnd ? sc.scrollLeft : null;
   const o = svgOf(C2.closed, C2.cur, r, sym, W0, H, C2.pick);
@@ -110,6 +136,7 @@ function render(scrollEnd){
   });
   now.innerHTML = r.now ? `अभी: <b class="${r.now === 'BUY' ? 'pos' : 'neg'}">${r.now === 'BUY' ? '🟢 BUY' : '🔴 SELL'}</b>` : 'अभी: तय नहीं';
   note.innerHTML = `${esc(flipLine(r, TFL[tf]))}<br>${C2.src === 'mt5' ? 'MT5 feed' : 'TwelveData'} · ${hm(C2.at)} · किसी candle को दबाएँ तो उसके 6 एजेंट दिखेंगे।`;
+  const tb = $('c2Trades'); if(tb){ const T = lastTrades(r, C2.closed, {per: usdPer(sym), sp: c2Spread(sym), n: 5, last: C2.cur ? C2.cur.c : 0}); tb.innerHTML = tradesHtml(T, sym) }
   const pk = $('c2Pick'); if(pk) pk.innerHTML = C2.pick >= 0 ? pickHtml(r, C2.closed, C2.cur, C2.pick, sym, tf) : '';
   if(list){
     const L = r.sigs.slice(-20).reverse();
