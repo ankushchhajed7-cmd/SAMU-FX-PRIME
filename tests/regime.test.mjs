@@ -75,3 +75,31 @@ test('chart: band / चल रही अलग, SVG में BUY ▲ / SELL ▼
   assert.match(h, /6\. बड़ा TF trend \(15m\)/); assert.match(h, /SELL/);
   assert.match(pickHtml(r, sp.closed, sp.cur, 159, 'USOIL', '5min'), /गिना नहीं/);
 });
+
+/* v1.0.28 (user 22 Dec 2026): पिछले 5 trade — संकेत पर entry, अगले उल्टे संकेत पर exit, $ (0.01 lot) */
+import {lastTrades, QUICK_BARS} from '../src/regime.js';
+import {tradesHtml, c2Spread} from '../src/chart2.js';
+import {usdPer} from '../src/train.js';
+test('पिछले trade: BUY → SELL का $ हिसाब, चालू trade, spread, बीच में best / worst', () => {
+  const b = path([...up(80), ...dn(80)]), r = regime(b, '5min');
+  const per = usdPer('USOIL'); assert.equal(Math.round(per * 0.1 * 100) / 100, 1, 'USOIL $0.10 = $1 (0.01 lot)');
+  const T = lastTrades(r, b, {per, sp: 0.04, n: 5});
+  assert.equal(T.done.length, 1); const x = T.done[0], s0 = r.sigs[0], s1 = r.sigs[1];
+  assert.equal(x.dir, 'BUY'); assert.equal(x.px, s0.px); assert.equal(x.exitPx, s1.px); assert.equal(x.bars, s1.i - s0.i);
+  assert.ok(Math.abs(x.usd - (s1.px - s0.px) * per) < 1e-9); assert.ok(Math.abs(x.usdSp - (x.usd - 0.04 * per)) < 1e-9, 'spread $0.40');
+  assert.ok(x.best >= x.usd && x.best > 1 && x.hit1); assert.ok(x.worst <= 0);
+  assert.ok(T.open && T.open.dir === 'SELL' && T.open.open); assert.ok(T.open.usd > 0, 'गिरावट में SELL plus में');
+  assert.equal(T.win, 1); assert.equal(T.loss, 0); assert.ok(Math.abs(T.tot - x.usd) < 1e-9);
+});
+test('पिछले 5 ही, नया पहले, जल्दी पलटा (sideways) निशान', () => {
+  const r = {sigs: [0, 10, 12, 30, 33, 50, 52, 70].map((i, k) => ({i, t: T0 + i * M5, dir: k % 2 ? 'SELL' : 'BUY', px: 80 + i * 0.01}))};
+  const b = path(Array(80).fill(0.01));
+  const T = lastTrades(r, b, {per: 10, n: 5});
+  assert.equal(T.done.length, 5); assert.equal(T.done[0].t, r.sigs[6].t, 'सबसे नया पहले');
+  assert.deepEqual(T.done.map(x => x.quick), [false, true, false, true, false]);
+  assert.equal(T.quick, 2); assert.ok(QUICK_BARS === 3);
+  const h = tradesHtml(T, 'USOIL');
+  assert.match(h, /पिछले 5 trade/); assert.match(h, /⚡ जल्दी पलटा/); assert.match(h, /spread के बाद/); assert.match(h, /चालू trade/); assert.match(h, /\$1 छुआ\?/);
+  assert.equal(c2Spread('USOIL'), 0.04);
+  assert.equal(tradesHtml(lastTrades({sigs: []}, b, {}), 'USOIL'), '');
+});

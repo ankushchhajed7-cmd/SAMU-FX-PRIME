@@ -1,5 +1,16 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.28 — 📒 Chart नंबर 2 के नीचे पिछले 5 trade (22 Dec 2026, user)
+- User: "पिछले 5 ट्रेड का डिसीजन ... बाय का ट्रेड मिला और उसके बाद सेल का ट्रेड मिला तो कितने डॉलर का प्रॉफिट हुआ या लॉस ... साइडवेज मार्केट में बाय सेल इमीडिएट आ जाते हैं तो ... $1 प्रॉफिट में रहा होगा या लॉस में" + "नए चार्ट में सिर्फ" (chart 1 nahi badla).
+- Har rang wala signal = ek trade: signal candle ke close par entry, agle ULTE signal candle ke close par exit, 0.01 lot ($ = `train.js usdPer`: USOIL $0.10 = $1, gold $1 = $1).
+- `regime.js lastTrades(r, closed, {per, sp, n, last})` (pure, tests): aakhri 5 band trade (naya pehle) + चालू trade (chal rahi candle ke bhaav tak); har trade: disha, entry / exit samay + bhaav, kitni candle, $ (spread ke bina + spread ke baad), beech me sabse zyada plus / sabse bura minus (entry ke baad ki candles ke high / low), "$1 छुआ?", ⚡ जल्दी पलटा = 3 ya kam candle (sideways). Jod: n जीते · n हारे · कुल $ · spread ke baad $ · kitne जल्दी पलटे.
+- Spread (tay, record jaisa): USOIL 0.04 (= $0.40), gold 0.25, forex `spOf` — `chart2.js c2Spread`.
+- UI: chart 2 ke neeche "📒 पिछले 5 trade (0.01 lot)" — chalu trade upar, silver jod-patti, har trade ek chhota card (जल्दी पलटा = narangi border).
+- Sudhaar: paas-paas ke BUY ▲ / SELL ▼ nishaan ab ek-doosre par nahi chadhte (sideways me turant palat, user screenshot); "अभी: 🟢 BUY" ka emoji ab sunehra nahi (header ki gold chamak span par nahi).
+- Kuch nahi badla: chart 1, rang ka niyam (4/6 × 2), ANALYSIS, AUTO, record, अभ्यास.
+- Tests 133 pass (2 naye: BUY→SELL $ + spread + best/worst + chalu; aakhri 5, naya pehle, जल्दी पलटा + HTML). jsdom (USOIL 5m): 5 trade 2 जीते 3 हारे, kul +$3.88, spread ke baad +$1.88; ek BUY beech me +$14.91 tak gaya par rang badalne par +$3.58 par band — exit der se.
+- Aage (user ke kehne par): Entry / SL / TP ka niyam.
+
 ## v1.0.27 — 📊 Chart नंबर 2: रंग वाला BUY / SELL + tools patti hatayi (22 Dec 2026, user)
 - User: "इस तरह से एक इंडिकेटर बनाना है ... जब तक मार्केट में ... सेल की तब तक ... रेड कैंडल ... बाय का हो तो सिर्फ ग्रीन" + "करंट चार्ट ... चार्ट नंबर 1 और ... चार्ट नंबर 2 में डालना। अभी सिर्फ मुझे बाय और सेल का सिग्नल देना है। एंट्री SLTP का हम बाद में" + "दोनों चार्ट में ... टूल्स वाला स्क्रीन ... हटा देना"। Dikhawat LuxSignals ke ad jaisi (screenshot).
 - Analysis par: "📈 Chart नंबर 1 · TradingView" (pehle jaisa, ab `hide_side_toolbar: true` — baayen drawing tools ki patti nahi; upar ki TF patti wahi) aur uske neeche "📊 Chart नंबर 2 · रंग वाला BUY / SELL" (apna SVG, gold border, koi tools patti nahi).

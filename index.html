@@ -45,6 +45,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .c2pick:empty{display:none}.c2pick{margin-top:8px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--gold);background:#14110b;font-size:14px}
 .c2ph{margin-bottom:4px}.c2pa{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #1d1a15}.c2ps{margin-top:5px;color:var(--mu);font-size:13px}.gold{color:var(--gold)}
 .c2list{margin-top:8px}.c2list summary{min-height:44px;display:flex;align-items:center;font-weight:600;font-size:14.5px;cursor:pointer}
+.chh span b{background:none;-webkit-background-clip:border-box;background-clip:border-box;font:700 14px Hind,sans-serif;letter-spacing:0}.chh span b.pos{color:var(--up)}.chh span b.neg{color:var(--dn)}
+.c2trades:empty{display:none}.c2trades{margin-top:10px}.c2tt{font:700 15px Cinzel,serif;color:var(--gold);margin:4px 2px 6px}
+.c2tlab{font-size:13px;color:var(--mu);margin:6px 2px 3px}.c2tsum{padding:9px 11px;border-radius:11px;background:var(--silm);color:#111;font-weight:600;font-size:14px;margin:8px 0}
+.c2tsum b.pos{color:#0b6b37}.c2tsum b.neg{color:#a11}
+.c2t{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:7px;font-size:13.5px}.c2t.q{border-color:var(--warn)}
+.c2th{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.c2th>b{font-size:16px}.c2tl{color:var(--mu)}.c2tl b{font-weight:600}.warn{color:var(--warn)}
 .c2row{display:grid;grid-template-columns:1.5fr .8fr 1.3fr;gap:6px;padding:6px 0;border-bottom:1px solid #1d1a15;font-size:13.5px}.c2row span:nth-child(3){text-align:right}
 .big{width:100%;min-height:62px;margin-top:12px;border:0;border-radius:16px;background:var(--goldm);color:#1a1205;font:800 20px Cinzel,serif;letter-spacing:1px;box-shadow:0 6px 22px #e9c46a33,inset 0 1px 0 #fff8}
 .big:disabled{filter:grayscale(.7) brightness(.6);cursor:not-allowed}
@@ -230,6 +236,7 @@ nav button.on{color:var(--gold)}
   <div class="c2" id="c2Box"></div>
   <div class="note" id="c2Note"></div>
   <div class="c2pick" id="c2Pick"></div>
+  <div class="c2trades" id="c2Trades"></div>
   <details class="c2list" id="c2List"></details>
   <button class="big" id="goBtn">🔍 ANALYSIS</button>
   <button class="auto" id="autoBtn">🤖 AUTO बंद</button>

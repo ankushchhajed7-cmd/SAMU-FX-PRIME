@@ -12,7 +12,7 @@
    Rang ka niyam (hysteresis): 6 me se kam se kam 4 ek taraf, aur ye LAGATAAR 2 band candle par -> rang palta, us candle par BUY ▲ / SELL ▼.
    Warna rang wahi rehta hai (ek-do ulti candle se nahi palta). Shuru me jab tak pehli baar 4/6 × 2 na mile, candle grey.
    Har candle ka rang sirf usi tak ki candles se banta hai — baad me peeche ka rang nahi badalta (repaint nahi). Chal rahi candle gini nahi jaati. */
-export const RG_VERSION = '1.0.0';
+export const RG_VERSION = '1.1.0';   /* v1.0.28: lastTrades (पिछले 5 trade) */
 export const RG_NEED = 4, RG_CONFIRM = 2, RG_WARM = 25;
 export const HTF = {'5min': 900e3, '15min': 3600e3, '1h': 14400e3};
 export const HTF_NAME = {'5min': '15m', '15min': '1H', '1h': '4H'};
@@ -99,4 +99,35 @@ export function flipLine(r, tfLabel = ''){
   if(!r || !r.n) return 'candles नहीं मिलीं';
   if(!r.flips) return `${r.n} candle में अभी कोई BUY / SELL संकेत नहीं (पहली ${RG_WARM} candle गिनती गरम होने में)`;
   return `${r.n} candle${tfLabel ? ' (' + tfLabel + ')' : ''} में ${r.flips} बार रंग बदला · BUY ${r.buyN} · SELL ${r.sellN}` + (r.avg ? ` · औसत हर ${r.avg} candle पर` : '');
+}
+
+/* v1.0.28 (user 22 Dec 2026: "पिछले 5 ट्रेड का डिसीजन ... बाय का ट्रेड मिला और उसके बाद सेल का ट्रेड मिला तो कितने डॉलर का प्रॉफिट हुआ या लॉस ...
+   साइडवेज मार्केट में बाय सेल इमीडिएट आ जाते हैं तो ... $1 प्रॉफिट में रहा होगा या लॉस में"):
+   har signal = ek trade: signal wali candle ke close par entry, agle ULTE signal wali candle ke close par exit. 0.01 lot.
+   per = $ prati 1.0 bhaav (USOIL 10 -> $0.10 = $1), sp = spread bhaav me (ek baar per trade). Beech ki candles (entry ke baad se exit tak)
+   ke high / low se: sabse zyada plus (best) aur sabse zyada minus (worst); $1 chhua ya nahi. quick = 3 ya kam candle me palta (sideways).
+   -> {done: [aakhri n band trade, nayi pehle], open: chalu trade (ya null), tot, totSp, win, loss} */
+export const QUICK_BARS = 3;
+export function lastTrades(r, closed, {per = 1, sp = 0, n = 5, last = null} = {}){
+  const S = (r && r.sigs) || [], B = closed || [];
+  const mk = (s, endI, exitPx, open) => {
+    const sg = s.dir === 'BUY' ? 1 : -1;
+    let best = 0, worst = 0;
+    for(let j = s.i + 1; j <= Math.min(endI, B.length - 1); j++){
+      const fav = sg > 0 ? B[j].h - s.px : s.px - B[j].l, adv = sg > 0 ? B[j].l - s.px : s.px - B[j].h;
+      best = Math.max(best, fav); worst = Math.min(worst, adv);
+    }
+    if(open && last > 0){ best = Math.max(best, sg * (last - s.px)); worst = Math.min(worst, sg * (last - s.px)) }
+    const mv = sg * (exitPx - s.px), usd = mv * per, usdSp = usd - sp * per, bars = endI - s.i;
+    return {dir: s.dir, t: s.t, px: s.px, exitT: open ? null : B[endI].t, exitPx, bars, usd, usdSp,
+      best: best * per, worst: worst * per, hit1: best * per >= 1, quick: !open && bars <= QUICK_BARS, open};
+  };
+  const all = [];
+  for(let k = 0; k < S.length - 1; k++) all.push(mk(S[k], S[k + 1].i, S[k + 1].px, false));
+  const done = all.slice(-n).reverse();
+  let open = null;
+  if(S.length){ const s = S[S.length - 1], lp = last > 0 ? last : (B.length ? B[B.length - 1].c : s.px); open = mk(s, B.length - 1, lp, true) }
+  const tot = done.reduce((p, x) => p + x.usd, 0), totSp = done.reduce((p, x) => p + x.usdSp, 0);
+  return {done, open, tot, totSp, win: done.filter(x => x.usd > 0).length, loss: done.filter(x => x.usd < 0).length,
+    winSp: done.filter(x => x.usdSp > 0).length, quick: done.filter(x => x.quick).length};
 }
