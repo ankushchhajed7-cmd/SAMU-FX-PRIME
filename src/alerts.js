@@ -98,6 +98,21 @@ export function tonePlan(nx, now){
   for(let sec = 30; sec >= 1; sec--){ const at = nx - sec * 1000; if(at > now - 400) L.push({sec, lvl: sec <= 5 ? 2 : sec <= 10 ? 1 : 0, at}) }
   return L;
 }
+/* v1.0.33 (user 22 Dec 2026: "3 AI एजेंट एग्री ... तब जो टोन है वो बजते रहना चाहिए ... जब 3 एजेंट प्लस में आएंगे तब टोन बजते ही मैं उसे एनालिसिस करूँगा"):
+   🔔 TONE ab ulti ginti par nahi, 🧠 BUY / SELL (3/3 + saare filter) par. sigPlan: agle `secs` sec tak har second ek note,
+   pehle 10 sec lvl 0, agle 10 lvl 1, baaki lvl 2 (sabse tez) -> [{off(sec), lvl}] (pure, test). Saare note Web Audio ki ghadi par
+   pehle se lag jaate (screen band me bhi). App par tap / 🔕 रोकें = turant band.
+   sigFresh: usi pair + disha ka naya alert tabhi jab pichhla `gap` (5 min) se purana ho; disha badli = turant naya. */
+export const SIG_SECS = 60, SIG_GAP = 300e3;
+export function sigPlan(secs = SIG_SECS){
+  const L = [];
+  for(let k = 0; k < secs; k++) L.push({off: k, lvl: k < 10 ? 0 : k < 20 ? 1 : 2});
+  return L;
+}
+export function sigFresh(prev, sym, dir, now, gap = SIG_GAP){
+  const p = prev && prev[sym];
+  return !p || p.dir !== dir || now - p.at >= gap;
+}
 export function silentWav(secs = 10, rate = 8000, hz = 30, amp = 0.003){
   const n = Math.round(secs * rate), b = new Uint8Array(44 + n * 2), v = new DataView(b.buffer);
   const S = (o, t) => { for(let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i) };
