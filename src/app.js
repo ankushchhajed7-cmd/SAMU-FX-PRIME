@@ -20,7 +20,7 @@ import {brainSvg5} from './brainsvg.js';
 import {usdPer} from './train.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.39';
+export const VERSION = '1.0.40';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -490,7 +490,9 @@ const AUTO_AT = 150e3;   /* MT5 feed band ho tab ka 5m 2:30 wala AUTO slot (TONE
    AUTO = HAR MINUTE, 1-min candle band hone ke AUTO_SEC baad (Data Feed EA naya bar ~10 sec me bhejta). 🧠 1m par chalta hai.
    MT5 feed band ho to har minute TwelveData credit na jale: tab sirf 5m ke 2:30 wala ANALYSIS. */
 const AUTO_SEC = 15e3, AUTO_LATE = 55e3;
-const autoNext = (now = Date.now()) => { const m = Math.floor(now / 60e3) * 60e3; return now - m < AUTO_SEC ? m + AUTO_SEC : m + 60e3 + AUTO_SEC };
+/* v1.0.40 (user 23 Dec: "Abhi her minute msi analysis ho raha hai..1 st system mai alag tha" -> "पहले वाला समय"): AUTO fir se pehle jaisa —
+   har 5m candle ke 2:30 par ek ANALYSIS (v1.0.32 se pehle wala). Har-minute wala band. */
+const autoNext = (now = Date.now()) => { const t0 = Math.floor(now / 300e3) * 300e3; return now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT };
 const toneNext = (now = Date.now()) => { const t0 = Math.floor(now / 300e3) * 300e3; return now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT };
 const AU = {on: false, lock: null, last: 0, res: '', planNx: 0, feedOk: true, y: null, sig: null, sigTill: 0, sigLast: {}};
 /* v1.0.24 (user 21 Dec 2026): screen band hone par bhi TONE. AUTO + TONE dono chalu = peeche bahut dheemi (sunai na de) awaaz
@@ -498,7 +500,7 @@ const AU = {on: false, lock: null, last: 0, res: '', planNx: 0, feedOk: true, y:
    Notification ka ⏸ = TONE बंद. Battery thodi zyada lagti hai. */
 function bgSync(){
   const want = AU.on && !!S.cfg.tone, st = bgState();
-  if(want && !st.on) bgStart({title: 'SAMU FX PRIME चालू', artist: '🤖 हर मिनट AUTO · 🔔 3 agent साथ हों तो TONE'}, bgStopped).then(() => autoUI());
+  if(want && !st.on) bgStart({title: 'SAMU FX PRIME चालू', artist: '🤖 AUTO हर 5 मिनट (2:30) · 🔔 ✅ पक्के order पर TONE'}, bgStopped).then(() => autoUI());
   else if(!want && st.on) bgStop();
 }
 function bgStopped(kind){
@@ -512,7 +514,7 @@ async function wake(){
 }
 function autoSet(on){
   AU.on = on;
-  if(on){ unlockAudio(); const n0 = Date.now(), m0 = Math.floor(n0 / 60e3) * 60e3; AU.last = n0 - m0 >= AUTO_SEC ? m0 : m0 - 60e3; wake(); toast('🤖 AUTO चालू — हर मिनट अपने आप ANALYSIS') }
+  if(on){ unlockAudio(); const n0 = Date.now(), t00 = Math.floor(n0 / 300e3) * 300e3; AU.last = n0 - t00 >= AUTO_AT ? t00 : t00 - 300e3; wake(); toast('🤖 AUTO चालू — हर 5 मिनट candle के 2:30 पर ANALYSIS') }
   else{ try{ if(AU.lock) AU.lock.release() }catch(e){} AU.lock = null; toneReset(); toast('🤖 AUTO बंद') }
   bgSync(); autoUI();
 }
@@ -523,7 +525,7 @@ function autoUI(){
   /* v1.0.14 user: timer card ke andar · v1.0.32: 🧠 card me bhi (ab wahi sabse upar) */
   const inC = $('brAuto') || $('p5Auto'), cardOn = !!(inC && inC.closest('.card') && inC.closest('.card').style.display !== 'none');
   [$('brAuto'), $('p5Auto')].forEach(x => { if(x) x.style.display = AU.on && x === inC && cardOn ? '' : 'none' });
-  if(!AU.on){ n.style.display = ''; n.textContent = 'चालू करें तो screen जागती रहेगी, हर मिनट ANALYSIS अपने आप चलेगा, और 🔔 TONE चालू हो तो ✅ पक्का order आते ही tone बजेगी।'; toneSync(); return }
+  if(!AU.on){ n.style.display = ''; n.textContent = 'चालू करें तो screen जागती रहेगी, हर 5 मिनट candle के 2:30 पर ANALYSIS अपने आप चलेगा, और 🔔 TONE चालू हो तो ✅ पक्का order आते ही tone बजेगी।'; toneSync(); return }
   const now = Date.now(), nx = autoNext(now);
   /* v1.0.15 user: timer chhota/fika tha — ab bada, bold, gold mirror dabba (pehli nazar me dikhe); aakhri 10 sec chamakta
      v1.0.16 user: isi dabbe me 🔔 TONE चालू / बंद (yaad rehta). Dabba ek baar banta hai, har second sirf ankde badalte — taaki button ka tap na chhoote */
@@ -532,7 +534,7 @@ function autoUI(){
   const bg = bgState(), bgw = S.cfg.tone && bg.on && bg.why ? '⚠ screen बंद वाली tone रुकी — app पर एक बार tap करें' : '';
   const st = [AU.lock || document.visibilityState !== 'visible' ? '' : navigator.wakeLock ? '⚠ Screen-on नहीं मिला (app सामने खोलें)' : '⚠ इस phone के browser में screen-on नहीं', bgw, locked ? '🔒 news lock, रुका' : ''].filter(Boolean).join(' · ');
   const ringing = S.cfg.tone && AU.sigTill > now;
-  const st2 = [st, !AU.feedOk ? '⚠ MT5 feed बंद — अभी सिर्फ़ 5 मिनट वाला ANALYSIS (TwelveData credit बचत)' : ''].filter(Boolean).join(' · ');
+  const st2 = [st, !AU.feedOk ? '⚠ MT5 feed बंद — TwelveData से' : ''].filter(Boolean).join(' · ');
   for(const el of [n, inC]){ if(!el) continue; atmFill(el, st2, left, locked, ringing) }
   n.style.display = cardOn ? 'none' : '';
   toneSync();
@@ -584,8 +586,8 @@ document.addEventListener('click', e => {
 });
 function autoTick(){
   if(!AU.on) return;
-  const now = Date.now(), m = Math.floor(now / 60e3) * 60e3;
-  if(now - m >= AUTO_SEC && now - m < AUTO_LATE && AU.last < m && !S.busy){
+  const now = Date.now(), m = Math.floor(now / 300e3) * 300e3;   /* v1.0.40: 5m candle ka 2:30 (4:45 tak der chalegi) */
+  if(now - m >= AUTO_AT && now - m < 285e3 && AU.last < m && !S.busy){
     AU.last = m;
     if(S.lock && S.lock.locked) AU.res = `${hm(now)} · 🔒 news lock, नहीं चला`;
     else autoRun(now);
@@ -597,8 +599,6 @@ function autoTick(){
 async function autoRun(now){
   let ok = true; try{ ok = !!(await feedStatus(keys())).ok }catch(e){ ok = false }
   AU.feedOk = ok;
-  const t0 = Math.floor(now / 300e3) * 300e3, slot5 = now - t0 >= AUTO_AT && now - t0 < AUTO_AT + 60e3;
-  if(!ok && !slot5){ AU.res = `${hm(now)} · MT5 feed बंद, अगला 5 मिनट वाला ANALYSIS ${hm(toneNext(now))} पर`; autoUI(); return }
   AU.res = `${hm(now)} · चल रहा है…`; autoUI();
   run(null, true);
 }

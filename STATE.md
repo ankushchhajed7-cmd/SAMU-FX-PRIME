@@ -1,5 +1,11 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.40 — 🤖 AUTO फिर पहले वाले समय पर: हर 5m candle के 2:30 पर (23 Dec 2026, user)
+- User: "Abhi her minute msi analysis ho raha hai..1 st system mai alag tha analysis time" -> poochne par "पहले वाला समय".
+- AUTO ab v1.0.32 se pehle jaisa: har 5 minute candle ke 2:30 par ek ANALYSIS (der ho to 4:45 tak). Har-minute wala band. MT5 feed band ho tab bhi wahi 2:30 (pehle bhi yahi tha).
+- Baaki v1.0.39 jaisa: 🧠 gola, order hamesha (MARKET candle band hone tak = ~2:30, LIMIT / STOP 5 min), tone sirf ✅ पक्के par, ⚖, 📚 STUDY.
+- Tests 162 pass. SACH: asli phone par nahi dekha.
+
 ## v1.0.39 — पुराना 5m card हटा, नए गोले पर 🔔 TONE बटन (23 Dec 2026, user)
 - User (v1.0.38 देखकर, screenshot): "Naya chart bana hai..old ke jarurat nahi abhi..2 jaghe pe ho gaya sab...tone ka button show nahi ho raha naya chart pe".
 - ⚡ purana 5m card (दबाव बराबर · 6 में से गिनती, Order flow / RSI dabbe, "🎯 trade लेने लायक 0% · अभी नहीं · trade नहीं", 4 point bars) ab NAHI dikhta. Uska data (pressure5) waise hi 🧠 gole ko chalata (code `p5UI` bacha).
