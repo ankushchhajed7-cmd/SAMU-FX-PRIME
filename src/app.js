@@ -18,7 +18,7 @@ import {brain, spreadOf, volumeAgent, addBrain, feedBrain, brainStats, LIMIT_MIN
 import {usdPer} from './train.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.34';
+export const VERSION = '1.0.35';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -43,6 +43,15 @@ const S = {sym: LS.get('sym', 'XAU/USD'), tf: LS.get('tf', '15min'), busy: false
   news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', alert: false, tone: false, toneStyle: 'alarm'}, LS.get('cfg', {})), ledger: LS.get('ledger', []), mt5: {accts: [], pick: LS.get('mt5pick', []), at: 0},
   trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null, brain: null, brainL: LS.get('brainL', [])};
 const saveBrain = () => LS.set('brainL', S.brainL);
+/* v1.0.35 (user 23 Dec: "कल रात से ... वेट ही बता रहा है"): har 🧠 jaanch ka chhota record (aakhri 300) — card par "पिछली जाँचें" */
+S.brLog = LS.get('brLog', []);
+function logBrain(B, auto){
+  const vv = ['trend', 'mom', 'smc'].map(k => { const a = B.agents.find(x => x.k === k); return a && a.v === 'BUY' ? '▲' : a && a.v === 'SELL' ? '▼' : '·' }).join('');
+  const bad = (B.gates || []).filter(g => !g.ok).map(g => g.t);
+  S.brLog.unshift({at: B.at, sym: B.sym, f: B.final === 'WAIT' ? 'WAIT' : B.final + ' ' + B.type, v: vv, sp: B.sp && B.sp.v != null ? B.sp.v : null, w: B.final === 'WAIT' ? (B.why[0] || '') : '', g: bad.join(' · '), a: auto ? 1 : 0});
+  if(S.brLog.length > 300) S.brLog.length = 300;
+  LS.set('brLog', S.brLog);
+}
 if(!UI_PAIRS.includes(S.sym)) S.sym = 'XAU/USD';
 if(!TFMS[S.tf] || S.tf === '1min') S.tf = '15min';
 const saveTrades = () => { LS.set('paper', S.trades.paper.slice(0, 300)); LS.set('mine', S.trades.mine.slice(0, 300)) };
@@ -237,17 +246,22 @@ function brainUI(B){
       <div><span>−$2 पर उल्टा trade</span><b class="neg">${fx(sym, L.hedge)}</b></div></div>
       <div class="note" style="margin:4px 0 0">$0.50 की सीमा नहीं — trailing चलने दें (backtest में सीमा से नुकसान)।${B.type === 'LIMIT' ? ` LIMIT ${LIMIT_MIN} मिनट में न भरे तो रद्द।` : ''}</div>` : '';
   const why = B.final === 'WAIT' ? `<ul class="brwhy">${B.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
+  /* v1.0.35: baaki jaanch hamesha dikhe (3/3 na ho tab bhi) */
+  const gts = (B.gates || []).length ? `<div class="brgt">${B.gates.map(g => `<span class="${g.ok ? 'ok' : 'no'}">${g.ok ? '✓' : '✗'} ${esc(g.t)}</span>`).join('')}</div>` : '';
+  const lg = S.brLog.filter(e => e.sym === sym).slice(0, 60), nT = lg.filter(e => e.f !== 'WAIT').length;
+  const logH = lg.length ? `<details class="brdet"><summary>🧠 पिछली जाँचें (${lg.length}, ${nT} trade) · ▲ BUY ▼ SELL · = नहीं (Trend Momentum Smart Money)</summary><div class="brlog">${lg.map(e => `<div><b>${hm(e.at)}</b> <code>${e.v}</code> <span class="${e.f === 'WAIT' ? '' : 'pos'}">${esc(e.f)}</span>${e.sp != null ? ` · sp ${fx(sym, e.sp)}` : ''}${e.w ? ` · ${esc(e.w)}` : ''}${e.g ? ` · <span class="neg">${esc(e.g)}</span>` : ''}${e.a ? '' : ' · हाथ से'}</div>`).join('')}</div></details>` : '';
   const spn = B.sp && B.sp.v != null ? `Spread ${fx(sym, B.sp.v)} (live)` : 'Spread पता नहीं — MT5 में देखें, oil में 0.02 / gold में 0.20 से ज़्यादा हो तो trade न लें';
   const sess = B.sess === 'weak' ? ' · ⚠ US OIL का कमज़ोर समय (शाम 6:30 – रात 12:30 IST सबसे अच्छा)' : B.sess === 'best' ? ' · ✓ US OIL का सबसे अच्छा समय' : '';
   box.innerHTML = `${pairTag(sym)}<div class="lbl">🧠 MASTER AI BRAIN · ${hm(B.at)} · 9 agent, scalping ($0.25)</div>
     ${brainSvg(B)}
     <div class="p5auto" id="brAuto"></div>
     <div class="brfinal" style="--c:${BRC[B.final]}"><b>${B.final === 'WAIT' ? '⏸ WAIT' : (B.final === 'BUY' ? '🟢 ' : '🔴 ') + B.final + ' ' + B.type}</b><span id="brLeft"></span></div>
-    ${why}${lv}
+    ${why}${gts}${lv}
     <div class="note" style="margin:6px 0 0">${spn}${sess}</div>
     <div class="acts"><button class="mt5 on" id="p5Mt5">${p5BtnTxt()}</button><div id="p5Box2">${p5SendHtml()}</div></div>
     <details class="brdet"><summary>हर agent की वजह (दबाकर देखें)</summary>${B.agents.map(a => `<div class="bra"><span>${a.ic} ${a.no} ${esc(a.n)}${a.vote ? '' : a.k === 'volu' ? ' <small>(जानकारी)</small>' : ' <small>(हालत)</small>'}</span><b style="color:${BRC[a.v] || '#6b6f74'}">${esc(BRV(a.v))}</b><small>${esc(a.t || '')}</small></div>`).join('')}
       <div class="note">दिशा: Trend + Momentum + Smart Money तीनों साथ (3/3)। Order Flow उल्टा = WAIT। Volume सिर्फ़ जानकारी। Volatility, News, Regime, Execution = हालत और order type।</div></details>
+    ${logH}
     <div class="rec">🧠 Brain का record (${esc(SPECS[sym].n)}): ${st.n} बंद · ${st.win} जीते · ${st.lock} बार −$2 · कुल ${st.sum >= 0 ? '+' : '−'}$${Math.abs(st.sum).toFixed(2)}${st.nofill ? ` · ${st.nofill} LIMIT नहीं भरे` : ''}${st.open || st.pend ? ` · ${st.open} चालू, ${st.pend} इंतज़ार` : ''}${st.n < 30 ? ' (30 से कम, अभी भरोसा मत करें)' : ''}</div>`;
   $('p5Mt5').onclick = () => sendP5();
   autoUI();
@@ -398,7 +412,7 @@ async function run(shot, auto){
       const nxx = S.lock && S.lock.next, B = brain({b1: g1 ? g1.bars : [], b5: g5.bars, b15: g15.bars, live, now, per: usdPer(sym), d: sp.d,
         sp: spreadOf(qsp, spread(sym)), spDef: spread(sym), of: p5 ? p5.of : null, vol: bs ? volumeAgent(rows, now) : {v: '—', t: 'इस pair का Binance volume नहीं'},
         news: {ok: !!S.news.ok, locked: !!(S.lock && S.lock.locked), nextMin: nxx ? Math.round((nxx.t - now) / 60e3) : null}, sym});
-      S.brain = B; const be = addBrain(S.brainL, B, {name: sp.n, per: usdPer(sym), d: sp.d, spDef: spread(sym)}); if(be) saveBrain();
+      S.brain = B; logBrain(B, auto); const be = addBrain(S.brainL, B, {name: sp.n, per: usdPer(sym), d: sp.d, spDef: spread(sym)}); if(be) saveBrain();
       brainUI(B); if(auto) autoAlert(B, sym);
     }catch(e){ const bx = $('brBox'); if(bx){ bx.style.display = ''; bx.innerHTML = `<div class="err">🧠 Brain नहीं चला: ${esc(e.message)}</div>` } }
     /* 3 haalat — Fib engine */

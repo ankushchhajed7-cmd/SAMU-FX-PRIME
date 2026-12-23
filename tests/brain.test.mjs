@@ -122,3 +122,18 @@ test('5 min ke andar usi pair par doosra record nahi', () => {
   assert.ok(addBrain(L, B(T0))); assert.equal(addBrain(L, B(T0 + 60e3)), null);
   assert.equal(addBrain(L, {final: 'WAIT', at: T0}), null);
 });
+
+test('v1.0.35: WAIT par kaun saath nahi (naam) + baaki jaanch hamesha; faisla wahi', () => {
+  const r = real();
+  const B = brain({...base, ...r, news: {ok: true, nextMin: 999}});
+  assert.equal(B.gates.length, 4);
+  assert.deepEqual(B.gates.map(g => g.k), ['sp', 'of', 'news', 'mkt']);
+  assert.ok(B.gates.find(g => g.k === 'sp').ok);
+  const W = brain({...base, ...r, sp: {v: 0.05, src: 'live'}, news: {ok: true, nextMin: 999}});
+  assert.equal(W.final, 'WAIT'); assert.equal(W.gates.find(g => g.k === 'sp').ok, false);
+  for(let k = 0; k < 20; k++){
+    const p = []; let x = 70; for(let i = 0; i < 1400; i++){ x += Math.sin(i * (k + 3) / 50) * 0.01 + (Math.sin(i * 1.7 + k) * 0.006); p.push(+x.toFixed(4)) }
+    const {b1, b5, b15, now} = mk(p), Q = brain({...base, b1, b5, b15, live: b1.at(-1).c, now});
+    if(Q.final === 'WAIT' && /ही साथ/.test(Q.why[0]) && /के साथ नहीं/.test(Q.why[0])) assert.match(Q.why[0], /Trend|Momentum|Smart Money/);
+  }
+});

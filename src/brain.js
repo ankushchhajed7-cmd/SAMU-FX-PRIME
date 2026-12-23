@@ -126,7 +126,17 @@ export function brain(o){
   const rp = c1[i].h > c1[i].l ? (c1[i].c - c1[i].l) / (c1[i].h - c1[i].l) : 0.5, trig = rp >= 0.7 ? 1 : rp <= 0.3 ? -1 : 0;
   const spBad = sp.v != null && sp.v > SP_MAX * TGT;
   const why = [];
-  if(!dir){ const n = [vT, vM, vS].filter(v => v !== 0); why.push(n.length === 3 ? 'Trend, Momentum, Smart Money आपस में उल्टे' : `3 में से ${Math.max([vT, vM, vS].filter(v => v > 0).length, [vT, vM, vS].filter(v => v < 0).length)} ही साथ (3/3 चाहिए)`) }
+  /* v1.0.35: kaun saath nahi — naam se (user: "हर WAIT पर वजह साफ़") */
+  const nb = [vT, vM, vS].filter(v => v > 0).length, ns = [vT, vM, vS].filter(v => v < 0).length, md = nb > ns ? 1 : ns > nb ? -1 : 0;
+  const NM = ['Trend', 'Momentum', 'Smart Money'], miss = md ? NM.filter((x, k) => [vT, vM, vS][k] !== md) : NM.filter((x, k) => [vT, vM, vS][k] === 0);
+  if(!dir){ const n = [vT, vM, vS].filter(v => v !== 0); why.push(n.length === 3 ? 'Trend, Momentum, Smart Money आपस में उल्टे' : `3 में से ${Math.max(nb, ns)} ही साथ (3/3 चाहिए)${md && miss.length ? ' · ' + dirOf(md) + ' के साथ नहीं: ' + miss.join(', ') : miss.length ? ' · कोई दिशा नहीं: ' + miss.join(', ') : ''}`) }
+  /* v1.0.35: baaki jaanch hamesha (3/3 na ho tab bhi) — faisla nahi badalta, sirf card par dikhe */
+  const gd = dir ? dv : md, gOf = !!(gd && ofs && ofs !== 'EVEN' && ofs !== dirOf(gd));
+  const gates = [
+    {k: 'sp', ok: !spBad, t: sp.v != null ? `Spread ${fx(sp.v)} (${fx(SP_MAX * TGT)} तक ठीक)` : 'Spread पता नहीं'},
+    {k: 'of', ok: !gOf, t: !of ? 'Order flow नहीं मिला' : `Order flow ${ofs === 'EVEN' ? 'बराबर' : ofs + ' ज़्यादा'}${gOf ? ' (उल्टा)' : ''}`},
+    {k: 'news', ok: !nl, t: nl ? 'News का समय' : 'News ठीक'},
+    {k: 'mkt', ok: !(dead || wild || big), t: dead ? 'बाज़ार सुस्त' : wild ? 'बाज़ार बहुत तेज़' : big ? 'अभी बड़ी candle' : 'बाज़ार ठीक'}];
   let type = null, entry = null, waitMin = 1;
   if(dir){
     if(nl){ why.push(A.news.t); waitMin = nm != null && nm >= 0 ? nm + 15 : 15 }
@@ -144,16 +154,16 @@ export function brain(o){
     }
   }
   put('exe', type ? type : 'WAIT', `भाव 1m EMA20 (${fx(e20)}) से ${r2(stretch)} ATR · आख़िरी 1m candle ${trig > 0 ? 'ऊपर बंद' : trig < 0 ? 'नीचे बंद' : 'बीच में'} · spread ${sp.v != null ? fx(sp.v) + ' (live)' : 'पता नहीं'}`);
-  return out(type ? dir : 'WAIT', type, entry, waitMin, why);
+  return out(type ? dir : 'WAIT', type, entry, waitMin, why, gates);
 
-  function out(final, type, entry, waitMin, why){
+  function out(final, type, entry, waitMin, why, gates = []){
     const s = sgn(final), lv = entry != null ? {
       entry: +(+entry).toFixed(d),
       lockAt: +(entry + s * TRAIL_START / per).toFixed(d), lock: +(entry + s * TGT_USD / per).toFixed(d),
       step: +(TRAIL_STEP / per).toFixed(d + 1), hedge: +(entry - s * LOCK_USD / per).toFixed(d),
       exp: type === 'LIMIT' ? now + LIMIT_MIN * 60e3 : null} : null;
     const h = new Date(now).getUTCHours(), oil = sym === 'USOIL';
-    return {v: BR_VERSION, at: now, sym, final, dir: final === 'WAIT' ? (sum3() || '') : final, type, waitMin: final === 'WAIT' ? waitMin : 0, why,
+    return {v: BR_VERSION, at: now, sym, final, gates, dir: final === 'WAIT' ? (sum3() || '') : final, type, waitMin: final === 'WAIT' ? waitMin : 0, why,
       agents: AGENTS.map(([k, no, ic, n]) => ({k, no, ic, n, ...(A[k] || {v: '—', t: ''})})), levels: lv, sp,
       votes: {buy: ['trend', 'mom', 'smc'].filter(k => A[k] && A[k].v === 'BUY').length, sell: ['trend', 'mom', 'smc'].filter(k => A[k] && A[k].v === 'SELL').length},
       sess: oil ? (h >= 13 && h < 19 ? 'best' : 'weak') : ''};
