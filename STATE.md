@@ -1,5 +1,14 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.35 — 🧠 har WAIT ki poori wajah + "पिछली जाँचें" (23 Dec 2026, user)
+- User: "कल रात को जब से स्टार्ट किया तब से अभी तक वेट ही बता रहा है" + Exness screenshot "एक्सनेस 3 डिजिट ब्रोकर है" (USOILm 83.421 / 83.435 = spread 0.014, XAUUSDm spread 0.20).
+- Jaanch (Lab `research/fx-prime-entry/WAIT-CHECK-2026-12-23.md`): Dukascopy M1 par app ka `brain.js` har minute, raat 11:30 PM – 11 AM IST: US OIL me sirf 5 minute 3/3 (6:35, 7:43, 7:44, 7:55, 10:46 AM, sab SELL). Spread 0.014 par ye 5 SELL LIMIT bante. Paanchon me 1m RSI(9) 31–35 (30 ke bilkul paas) aur Binance order flow BUY hota to WAIT — Exness ki candles thodi alag hon to Momentum "बहुत खिंचा" ho sakta. Spread ka hisaab sahi mila: feed `sp` = ask − bid (bhaav me, 0.014), seema oil 0.020 / gold 0.20 (`>` hai, 0.20 barabar = ठीक). Koi code bug nahi mila; asli raat ka feed yahan se nahi padh sakte.
+- Badlaav (niyam wahi, faisla wahi — test: same 151):
+  1. `brain.js` `gates`: Spread / Order flow / News / Bazaar ki jaanch ab hamesha (3/3 na ho tab bhi), card par ✓ / ✗ chips.
+  2. WAIT ki pehli line me naam: "3 में से 2 ही साथ (3/3 चाहिए) · SELL के साथ नहीं: Trend".
+  3. "🧠 पिछली जाँचें": har ANALYSIS (auto + haath) ka chhota record (`sfp_brLog`, aakhri 300; card par aakhri 60): samay, ▲▼· (Trend Momentum Smart Money), faisla, spread, wajah, ✗ jaanch. Agli baar WAIT ki asli wajah phone par hi dikhegi.
+- Tests 151 pass. jsdom: spread 0.05 -> "✗ Spread 0.050 … ✗ बाज़ार सुस्त", log line; spread 0.014 -> SELL LIMIT 57.310, sab ✓, MT5 order SELLLIMIT exp 4; koi error nahi.
+
 ## v1.0.34 — 🚀 🧠 LIMIT bhi MT5 par (PERSONAL FX v11.25 ke saath) (23 Dec 2026, user)
 - User: "अभी जो नए चेंजेस किए वो पर्सनल इफेक्ट्स में ऐड करना पड़ेगा ना ... फाइनल करने से पहले मुझे बताना क्या क्या कर रहे हैं" -> plan diya, user ne −$2 ke baad "आप ख़ुद निकालें" chuna.
 - 🧠 LIMIT faisla ab MT5 button se bhi: button "🚀 USOIL SELL LIMIT 57.310 → MT5 · PERSONAL FX", LIMIT ki 5 min seema me (aakhri 30 sec band). Order: type SELLLIMIT / BUYLIMIT, entry = 🧠 entry, `exp` = bache minute (kam se kam 1). PERSONAL FX v11.25 utne min me na bhara pending hata deta; v11.24 60 min me hatata (confirm me likha).
