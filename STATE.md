@@ -1,5 +1,13 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.39 — पुराना 5m card हटा, नए गोले पर 🔔 TONE बटन (23 Dec 2026, user)
+- User (v1.0.38 देखकर, screenshot): "Naya chart bana hai..old ke jarurat nahi abhi..2 jaghe pe ho gaya sab...tone ka button show nahi ho raha naya chart pe".
+- ⚡ purana 5m card (दबाव बराबर · 6 में से गिनती, Order flow / RSI dabbe, "🎯 trade लेने लायक 0% · अभी नहीं · trade नहीं", 4 point bars) ab NAHI dikhta. Uska data (pressure5) waise hi 🧠 gole ko chalata (code `p5UI` bacha).
+- 🧠 gola bane to purane "9 कदम" aur "पुरानी राय (Fib + 10 engine, SL / TP wali)" bhi chhupe — ek chhota button "📜 पुरानी जाँच देखें" se khulte. Gola na bane (data / error) to wo pehle jaise dikhte (galti ki wajah ke liye).
+- 🔔 TONE button ab gole ke card me hamesha (AUTO band ho tab bhi; AUTO chalu ho to timer dabbe wala wahi ek button, do nahi). Tone sirf ✅ पक्के order par, AUTO chalu hone par.
+- Ab kahin "WAIT" / "trade नहीं" nahi (sirf news lock / data na mile tab chhoti wajah).
+- Tests 162 pass. jsdom (asli US OIL candles): Analysis page par sirf 🧠 gola card dikhta, TONE button 1, koi error nahi. SACH: asli phone par nahi dekha.
+
 ## v1.0.38 — 🧠 नया गोला + पुराना 5m analysis, order हमेशा (MARKET / LIMIT / STOP), ⚖ दबाव बटन, 📚 STUDY (23 Dec 2026, user)
 - User (voice): "नए रूल्स बहुत सख्त थे। पिछले 24 घंटे में ... एक भी पॉजिटिव ट्रेड नहीं" + "जो पहले वाला डाटा था हमारा वही हम रखेंगे" + "पहले नए तरीके के डिजाइन से बनाना है" + preview देखकर "प्रीव्यू बड़ा परफेक्ट ... सिर्फ वेट वाला ऑप्शन ... ज़रूरत नहीं".
 - **Faisla** (`src/brain5.js`): v1.0.31 ka strict 3/3 `brain()` band (code bacha). Ab purana ⚡ 5m card (`pressure5`): 01 chal rahi 5m candle, 02 1-min dabaav, 03 pichhli 3 candle, 04 5m EMA20. ✅ पक्का = charon ek taraf (4/4) + confidence ≥ 75% (user ka purana niyam, 46 trade isi se). Baaki = ⚠ कमज़ोर. 05 Order Flow, 06 RSI sirf jaankari (ulte ho to jhapakte).

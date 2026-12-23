@@ -20,7 +20,7 @@ import {brainSvg5} from './brainsvg.js';
 import {usdPer} from './train.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.38';
+export const VERSION = '1.0.39';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -143,7 +143,9 @@ setInterval(() => refreshNews(false), 5 * 60e3);
 /* ---------- 🔍 ANALYSIS (8 kadam) ---------- */
 const STEPS = [['📡', 'Data'], ['⚡', '5 मिनट: BUY या SELL'], ['🌦', 'बाज़ार की हालत'], ['⚠', 'ख़तरा जाँच'], ['🗳', '10 engine वोट'], ['🧩', 'Pattern'], ['📐', 'Entry ज़ोन'], ['🎯', 'Order type'], ['🧠', 'AI जज']];
 function stepsUI(){
-  $('pipe').innerHTML = `<div class="card brain" id="brBox" style="display:none"></div><div class="card final" id="p5Box" style="display:none"></div><div class="card"><b id="pTitle">जाँच चल रही है…</b><ul class="steps">${STEPS.map((x, i) => `<li id="st${i}"><span class="ic">${x[0]}</span><div><b>${x[1]}</b><span id="sd${i}">—</span></div></li>`).join('')}</ul></div>`;
+  /* v1.0.39 (user: "old ke jarurat nahi abhi..2 jaghe pe ho gaya sab"): 🧠 gola bane to purane 9 kadam + purani raay (Fib, SL / TP wali) chhupe — ek button se khulti */
+  $('pipe').classList.remove('brok');
+  $('pipe').innerHTML = `<div class="card brain" id="brBox" style="display:none"></div><div class="card final" id="p5Box" style="display:none"></div><button class="chip oldtg" type="button" id="oldTg">📜 पुरानी जाँच देखें (Fib + 10 engine, सिर्फ़ जानकारी) ›</button><div class="card oldc"><b id="pTitle">जाँच चल रही है…</b><ul class="steps">${STEPS.map((x, i) => `<li id="st${i}"><span class="ic">${x[0]}</span><div><b>${x[1]}</b><span id="sd${i}">—</span></div></li>`).join('')}</ul></div>`;
 }
 function step(i, cls, txt){ const li = $('st' + i); if(!li) return; li.className = cls; li.querySelector('.ic').textContent = cls === 'done' ? '✓' : cls === 'bad' ? '✗' : cls === 'run' ? '' : STEPS[i][0]; $('sd' + i).textContent = txt }
 
@@ -241,7 +243,7 @@ function brainSvg(B){
 function brainUI(B){
   /* v1.0.38 (user 23 Dec): "प्रीव्यू बड़ा परफेक्ट" + "वेट की जगह ... ऑर्डर मिला तो अच्छा" + "सिर्फ एस एल और टी पी की ज़रूरत नहीं ... स्ट्रैटेजी सिक्स वाला वो वर्क करेगा".
      Hamesha BUY / SELL + MARKET / LIMIT / STOP + entry. ✅ पक्का (4/4 + 75%) chamakta; ⚠ कमज़ोर sirf LIMIT / STOP. SL / TP nahi. */
-  const box = $('brBox'); if(!box) return; box.style.display = '';
+  const box = $('brBox'); if(!box) return; box.style.display = ''; $('pipe').classList.add('brok');
   const sym = B.sym, L = B.levels, st = brainStats(S.brainL.filter(e => e.sym === sym)), go = B.final !== 'WAIT', ok = go && B.q === 'ok';
   const TN = {MARKET: 'अभी के भाव पर', LIMIT: 'भाव वापस इस भाव तक आए तो', STOP: 'भाव इस भाव को तोड़े तो'};
   const lv = go && L ? `<div class="brlv">
@@ -256,6 +258,7 @@ function brainUI(B){
   const byH = st.by && st.by.length ? `<div class="rec">${st.by.map(g => `${esc(g.k)}: ${g.n} · ${g.pct}% जीत · ${g.sum >= 0 ? '+' : '−'}$${Math.abs(g.sum).toFixed(2)}`).join(' | ')}</div>` : '';
   box.innerHTML = `${pairTag(sym)}<div class="lbl">🧠 AI BRAIN · ${hm(B.at)} · 6 agent (पुराना 5m analysis)</div>
     ${brainSvg5(B, v => fx(sym, v))}
+    <div class="brtone"><button class="atm-tone" type="button" data-tone="1"></button><button class="atm-sty" type="button" data-tsty="1"></button><small>tone सिर्फ़ ✅ पक्के order पर · 🤖 AUTO चालू हो तब</small></div>
     <div class="p5auto" id="brAuto"></div>
     ${go ? `<div class="brfinal${ok ? ' glow' : ''}" style="--c:${ok ? BRC[B.final] : 'var(--warn)'}"><b>${(B.final === 'BUY' ? '🟢 ' : '🔴 ') + B.final + ' ' + B.type}${ok ? ' ✅' : ' ⚠'}</b><span id="brLeft"></span></div>` : `<div class="brquiet"><span id="brLeft"></span></div>`}
     ${stopH}${weakH}${lv}${gts}
@@ -268,7 +271,7 @@ function brainUI(B){
     ${byH}<div class="two" style="margin-top:6px"><button class="chip" id="brCsv">⬇ 🧠 record CSV</button></div>`;
   $('p5Mt5').onclick = () => sendP5();
   $('brCsv').onclick = () => brainCsv();
-  autoUI();
+  autoUI(); toneSync();
   box.querySelectorAll('.brn').forEach(g => g.addEventListener('click', () => { const d = [...box.querySelectorAll('.brdet')].find(x => /हर agent/.test(x.textContent)); if(d){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'nearest'}) } }));
   clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
   if(go && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && !(S.p5c && S.p5c.sent)) b.innerHTML = p5SendHtml() });
@@ -420,7 +423,7 @@ async function run(shot, auto){
     /* 2 ⚡ 5 min dabaav (user: pehla diagnosis) */
     step(1, 'run', 'अभी की 5m candle देख रहे हैं…');
     let p5 = null;
-    try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); await addRealFlow(p5, sym, now); S.p5c = {p: p5, sym, at: now, sent: null}; p5UI(p5); step(1, 'done', `${p5.even ? 'बराबर' : p5.dir} · confidence ${p5.conf}%`) }
+    try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); await addRealFlow(p5, sym, now); S.p5c = {p: p5, sym, at: now, sent: null}; { const ob = $('p5Box'); if(ob) ob.style.display = 'none' } step(1, 'done', `${p5.even ? 'बराबर' : p5.dir} · confidence ${p5.conf}%`) }
     catch(e){ step(1, 'bad', '5m दबाव नहीं निकला: ' + e.message) }
     /* v1.0.38 🧠 AI BRAIN: faisla purane 5m card se, order hamesha (MARKET / LIMIT / STOP). v1.0.31 ka strict 3/3 brain() band (user: "नए रूल्स बहुत सख्त थे") */
     try{
@@ -520,7 +523,7 @@ function autoUI(){
   /* v1.0.14 user: timer card ke andar · v1.0.32: 🧠 card me bhi (ab wahi sabse upar) */
   const inC = $('brAuto') || $('p5Auto'), cardOn = !!(inC && inC.closest('.card') && inC.closest('.card').style.display !== 'none');
   [$('brAuto'), $('p5Auto')].forEach(x => { if(x) x.style.display = AU.on && x === inC && cardOn ? '' : 'none' });
-  if(!AU.on){ n.style.display = ''; n.textContent = 'चालू करें तो screen जागती रहेगी, हर मिनट ANALYSIS अपने आप चलेगा, और 🔔 TONE चालू हो तो 3 agent साथ आते ही tone बजेगी।'; return }
+  if(!AU.on){ n.style.display = ''; n.textContent = 'चालू करें तो screen जागती रहेगी, हर मिनट ANALYSIS अपने आप चलेगा, और 🔔 TONE चालू हो तो ✅ पक्का order आते ही tone बजेगी।'; toneSync(); return }
   const now = Date.now(), nx = autoNext(now);
   /* v1.0.15 user: timer chhota/fika tha — ab bada, bold, gold mirror dabba (pehli nazar me dikhe); aakhri 10 sec chamakta
      v1.0.16 user: isi dabbe me 🔔 TONE चालू / बंद (yaad rehta). Dabba ek baar banta hai, har second sirf ankde badalte — taaki button ka tap na chhoote */
@@ -532,8 +535,14 @@ function autoUI(){
   const st2 = [st, !AU.feedOk ? '⚠ MT5 feed बंद — अभी सिर्फ़ 5 मिनट वाला ANALYSIS (TwelveData credit बचत)' : ''].filter(Boolean).join(' · ');
   for(const el of [n, inC]){ if(!el) continue; atmFill(el, st2, left, locked, ringing) }
   n.style.display = cardOn ? 'none' : '';
+  toneSync();
 }
 const styName = () => (TONES.find(x => x[0] === S.cfg.toneStyle) || TONES[0])[1];
+/* v1.0.39 (user: "tone ka button show nahi ho raha naya chart pe"): 🧠 gole ke card me hamesha 🔔 TONE button (AUTO band ho tab bhi) */
+function toneSync(){
+  document.querySelectorAll('.brtone').forEach(r => { const t = r.querySelector('.atm-tone'), y = r.querySelector('.atm-sty'); r.style.display = AU.on ? 'none' : '';   /* AUTO chalu = timer dabbe me wahi button */
+    t.classList.toggle('on', !!S.cfg.tone); t.textContent = S.cfg.tone ? '🔔 TONE चालू' : '🔕 TONE बंद'; y.style.display = S.cfg.tone ? '' : 'none'; y.textContent = styName() + ' ›' });
+}
 function atmFill(el, st, left, locked, ringing){
   if(!el.querySelector('.atm')) el.innerHTML = `<div class="atm"><div class="atm-l"><span class="atm-k">🤖 अगला auto ANALYSIS</span><span class="atm-s"></span><div class="atm-b"><button class="atm-tone" type="button" data-tone="1"></button><button class="atm-sty" type="button" data-tsty="1"></button></div></div><span class="atm-t"></span></div><div class="atm-p"></div>`;
   const q = c => el.querySelector(c);
@@ -566,12 +575,12 @@ document.addEventListener('click', e => {
   if(e.target.closest('[data-sigstop]')){ sigStop(); toast('🔕 इस बार की tone रोकी'); return }
   if(e.target.closest('[data-tsty]')){   /* v1.0.18: tone badlo -> agli tone, turant sunao */
     const k = TONES.findIndex(x => x[0] === S.cfg.toneStyle); S.cfg.toneStyle = TONES[(k + 1) % TONES.length][0]; LS.set('cfg', S.cfg);
-    toneReset(); unlockAudio(); ring(S.cfg.toneStyle, 1); toast('🎵 TONE: ' + styName()); autoTone(); autoUI(); return;
+    toneReset(); unlockAudio(); ring(S.cfg.toneStyle, 1); toast('🎵 TONE: ' + styName()); autoTone(); autoUI(); toneSync(); return;
   }
   if(!e.target.closest('[data-tone]')) return;
   S.cfg.tone = !S.cfg.tone; LS.set('cfg', S.cfg); toneReset();
-  if(S.cfg.tone){ unlockAudio(); ring(S.cfg.toneStyle, 0); toast('🔔 TONE चालू (' + styName() + ') — 🧠 3 agent साथ (BUY / SELL) आते ही 1 मिनट बजेगी, screen बंद में भी') } else toast('🔕 TONE बंद');
-  bgSync(); autoTone(); autoUI();
+  if(S.cfg.tone){ unlockAudio(); ring(S.cfg.toneStyle, 0); toast('🔔 TONE चालू (' + styName() + ') — ✅ पक्का order (4/4 + 75%) आते ही 1 मिनट बजेगी, screen बंद में भी' + (AU.on ? '' : ' · 🤖 AUTO भी चालू करें')) } else toast('🔕 TONE बंद');
+  bgSync(); autoTone(); autoUI(); toneSync();
 });
 function autoTick(){
   if(!AU.on) return;
@@ -864,6 +873,7 @@ function studyRow(){
   });
 }
 { const sb = $('studyBtn'); if(sb) sb.onclick = studyRow }
+document.addEventListener('click', e => { if(e.target.closest('#oldTg')){ const on = document.body.classList.toggle('oldon'); e.target.closest('#oldTg').textContent = on ? '📜 पुरानी जाँच छुपाएँ ‹' : '📜 पुरानी जाँच देखें (Fib + 10 engine, सिर्फ़ जानकारी) ›' } });
 /* v1.0.38 (user 23 Dec: "बाजू में एक छोटा सा बारीक सा बटन ... 5 मिनट की ... कैंडल ... बाय प्रेशर ज़्यादा है या सेल ... सिर्फ ... बाय या सेल" +
    "जब मैं वो बटन प्रेस करूँगा तब बताना ... मेरा डायग्नोसिस और आपका डायग्नोसिस दोनों का हम रिकॉर्ड" + "कौन सा सच था ... 100 ट्रेड के बाद ... डिस्कशन"):
    ⚖ dabao -> pehle AAP BUY / SELL chuno -> phir app ka jawab (chal rahi 5m candle me kharidaar ya bechne wale zyada).
