@@ -137,3 +137,21 @@ test('v1.0.35: WAIT par kaun saath nahi (naam) + baaki jaanch hamesha; faisla wa
     if(Q.final === 'WAIT' && /ही साथ/.test(Q.why[0]) && /के साथ नहीं/.test(Q.why[0])) assert.match(Q.why[0], /Trend|Momentum|Smart Money/);
   }
 });
+
+test('v1.0.37: Binance se itni 1-min candle maangte ki Volume agent chal sake (pehle limit=8, chahiye 12+)', () => {
+  const src = fs.readFileSync(new URL('../src/data.js', import.meta.url), 'utf8'), lim = +/interval=1m&limit=(\d+)/.exec(src)[1];
+  const now = T0 + lim * 60e3 - 20e3;   /* aakhri candle abhi chal rahi */
+  const rows = Array.from({length: lim}, (_, i) => [T0 + i * 60e3, '60', '60.1', '59.9', i > lim - 4 ? '60.08' : '60', i === lim - 2 ? '50' : '10', 0, 0, 0, '5']);
+  const V = volumeAgent(rows, now);
+  assert.doesNotMatch(V.t, /candles कम/); assert.equal(V.v, 'BUY');
+});
+
+import {barsStale} from '../src/data.js';
+test('v1.0.37: nayi 1-min candle band ho chuki ho to jama candles dobara laao', () => {
+  const m = T0, str = [m - 120e3, m - 60e3].map(t => `${t / 1000},60,60,60,60`).join(';');   /* aakhri band candle: m−1 min se m tak */
+  assert.equal(barsStale(str, '1min', m + 2e3, m + 15e3), false, 'agli candle abhi band nahi hui');
+  assert.equal(barsStale(str, '1min', m + 58e3, m + 63e3), true, 'agli candle band, list purani');
+  assert.equal(barsStale(str, '1min', m + 62e3, m + 63e3), false, 'abhi-abhi laaye, turant dobara nahi');
+  assert.equal(barsStale(str, '1min', m, m + 3600e3), false, 'bazaar band / feed purana: bekaar fetch nahi');
+  assert.equal(barsStale('', '1min', 0, m), false);
+});
