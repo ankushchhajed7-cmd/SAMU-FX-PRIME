@@ -176,7 +176,7 @@ function resHtml(e, big){
   const head = e.res === 'RIGHT' ? `${usd(e.tgt)} पहले लगा${took ? ' · ' + took + ' में' : ''}` : e.res === 'WRONG' ? `उल्टा $1 पहले लगा${took ? ' · ' + took + ' में' : ''}${e.both ? ' (एक ही candle में दोनों — गलत गिना)' : ''}` : e.res === 'TIMEOUT' ? `15 मिनट में न target, न $1 · आख़िरी भाव ${fx(sym, e.px)} (${usd(e.usd)})${e.nodata ? ' · candles नहीं मिलीं' : ''}` : '';
   const app = s.app && e.app5 ? `<div class="trapp">⚡ App का 5m: <b class="${s.app.dir === 'BUY' ? 'pos' : 'neg'}">${s.app.even ? 'बराबर' : s.app.dir + ' ' + s.app.conf + '%'}</b>${s.app.even ? '' : ` → ${(RES[e.app5] || RES.OPEN)[0]} ${(RES[e.app5] || RES.OPEN)[1]}`}</div>` : '';
   return `<div class="card ${big ? 'final ' : ''}trres ${e.res}">
-    <div class="fh"><div><div class="lbl">${esc(SPECS[sym] ? SPECS[sym].n : sym)} · ${e.mode === 'replay' ? 'पुराना chart ' + dmy(e.at) : 'Live'} · ${hm(e.at)}</div><div class="dir ${e.dir}">${e.dir}</div></div><div class="trbig ${cl}">${ic} ${nm}</div></div>
+    <div class="fh"><div><div class="lbl">${esc(SPECS[sym] ? SPECS[sym].n : sym)} · ${e.mode === 'replay' ? 'पुराना chart ' + dmy(e.at) : e.mode === 'study' ? '📈 STUDY (TradingView)' + (e.by ? ' · ' + esc(e.by) : '') : 'Live'} · ${hm(e.at)}</div><div class="dir ${e.dir}">${e.dir}</div></div><div class="trbig ${cl}">${ic} ${nm}</div></div>
     <div class="trhd">${esc(head)}</div>
     <div class="note" style="margin:4px 0">Entry ${fx(sym, e.entry)} · target ${usd(e.tgt)} · सबसे ज़्यादा आपकी तरफ़ ${usd(e.mfe || 0)} · उल्टा ${usd(-(e.mae || 0))}</div>
     ${app}
@@ -187,7 +187,7 @@ function resHtml(e, big){
 function listUI(){
   const L = TR.rec.slice(0, 20);
   $('trList').innerHTML = L.length ? L.map(e => { const [ic, nm, cl] = RES[e.res] || RES.OPEN;
-    return `<details class="trrow"><summary><span>${ic} <b class="${e.dir === 'BUY' ? 'pos' : 'neg'}">${e.dir}</b> ${esc(SPECS[e.sym] ? SPECS[e.sym].n : e.sym)} · $${(+e.tgt).toFixed(2)}${e.mode === 'replay' ? ' · पुराना' : ''}</span><span class="${cl}">${nm} ${e.res === 'TIMEOUT' ? usd(e.usd) : ''}</span><small>${dmy(e.at)} ${hm(e.at)}</small></summary>${resHtml(e, false)}</details>` }).join('')
+    return `<details class="trrow"><summary><span>${ic} <b class="${e.dir === 'BUY' ? 'pos' : 'neg'}">${e.dir}</b> ${esc(SPECS[e.sym] ? SPECS[e.sym].n : e.sym)} · $${(+e.tgt).toFixed(2)}${e.mode === 'replay' ? ' · पुराना' : e.mode === 'study' ? ' · 📈 STUDY' : ''}</span><span class="${cl}">${nm} ${e.res === 'TIMEOUT' ? usd(e.usd) : ''}</span><small>${dmy(e.at)} ${hm(e.at)}</small></summary>${resHtml(e, false)}</details>` }).join('')
     : '<div class="note">अभी कोई फ़ैसला नहीं। ऊपर chart लेकर BUY या SELL दबाएँ।</div>';
 }
 
@@ -201,10 +201,10 @@ async function loadLive(force){
   catch(e){ TR.err = `${SPECS[sym].n} का chart नहीं मिला: ${e.message}${sym === 'USOIL' ? ' (USOIL सिर्फ़ MT5 feed से आता है)' : ''}` }
   finally{ TR.busy = false; render() }
 }
-async function decide(dir){
-  if(TR.mode === 'replay') return decideReplay(dir);
-  if(TR.busy || TR.pend) return;
-  const sym = TR.sym; TR.busy = true; TR.err = ''; render();
+async function decide(dir, o = {}){
+  if(!o.sym && TR.mode === 'replay') return decideReplay(dir);
+  if(TR.busy || TR.pend) return false;
+  const sym = o.sym || TR.sym; TR.busy = true; TR.err = ''; render();
   try{
     const d = await getBars(sym), now = Date.now(), entry = d.live;
     TR.bars5 = d.b5; TR.bars1 = d.b1; TR.live = entry; TR.barsSym = sym; TR.at = now;
@@ -212,9 +212,9 @@ async function decide(dir){
     try{ const p = pressure5({b1: d.b1, b5: d.b5, live: entry, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); await addReal(p, sym, now);
       snap = teach(p, d.b5.filter(b => b.t + TF5 <= now), entry, dir) }catch(e){ snap = null }
     const per = usdPer(sym), tp = dir === 'BUY' ? entry + TR.tgt / per : entry - TR.tgt / per, sl = dir === 'BUY' ? entry - TRAIN_LOSS / per : entry + TRAIN_LOSS / per;
-    TR.pend = {id: 'T' + now.toString(36), at: now, day: dayIST(now), sym, dir, entry, tgt: TR.tgt, per, tp, sl, snap, mode: 'live', ticks: [], j: null};
-    TR.last = null; save();
-  }catch(e){ TR.err = 'भाव नहीं मिला, फ़ैसला दर्ज नहीं हुआ: ' + e.message }
+    TR.pend = {id: 'T' + now.toString(36), at: now, day: dayIST(now), sym, dir, entry, tgt: TR.tgt, per, tp, sl, snap, mode: o.mode || 'live', by: o.by || '', ticks: [], j: null};
+    TR.last = null; save(); return true;
+  }catch(e){ TR.err = 'भाव नहीं मिला, फ़ैसला दर्ज नहीं हुआ: ' + e.message; return false }
   finally{ TR.busy = false; render() }
 }
 /* jaanch: har 2.5 sec bhaav (tick), har 15 sec 1-min candles */
@@ -242,7 +242,7 @@ async function check(){
 }
 function finish(p, j, ticks, bars){
   const s = p.snap, a = s && s.app && !s.app.even ? judge({dir: s.app.dir, entry: p.entry, t0: p.at, tgtUsd: p.tgt, per: p.per, ticks, bars, now: Date.now()}).res : '';
-  const e = {id: p.id, at: p.at, day: p.day, sym: p.sym, dir: p.dir, entry: p.entry, tgt: p.tgt, mode: p.mode, snap: s, res: j.res, done: j.at, px: j.px, usd: j.usd, mfe: j.mfe, mae: j.mae, both: !!j.both, nodata: !!j.nodata, app5: a === 'OPEN' ? 'TIMEOUT' : a};
+  const e = {id: p.id, at: p.at, day: p.day, sym: p.sym, dir: p.dir, entry: p.entry, tgt: p.tgt, mode: p.mode, by: p.by || '', snap: s, res: j.res, done: j.at, px: j.px, usd: j.usd, mfe: j.mfe, mae: j.mae, both: !!j.both, nodata: !!j.nodata, app5: a === 'OPEN' ? 'TIMEOUT' : a};
   TR.rec.unshift(e); TR.pend = null; TR.last = e; save();
   const [ic, nm] = RES[e.res];
   const msg = {title: `${ic} अभ्यास: ${nm} · ${SPECS[e.sym].n} ${e.dir}`, body: e.res === 'TIMEOUT' ? `15 मिनट पूरे, ${usd(e.usd)}` : `${e.res === 'RIGHT' ? usd(e.tgt) : '−$1'} पहले लगा। App खोलकर सबक देखें।`, tag: 'sfp-train-' + e.id};
@@ -296,5 +296,16 @@ export function trainBoot(ctx){
   setInterval(() => { if(visible() && TR.mode === 'live' && !TR.pend && TR.bars5 && Date.now() - TR.at > 5000) loadLive() ; else if(visible()) chartUI() }, 5000);
   if(TR.pend) setTimeout(check, 1500);
 }
+/* v1.0.38 (user 23 Dec: "चार्ट नंबर वन ट्रेडिंग व्यू ... उसके बाजू में एक एनालिसिस या स्टडी वाला एक बटन ... अभ्यास में अपना रिकॉर्ड जुड़ जाएगा। सही है गलत"):
+   Chart 1 (असली TradingView) ke paas 📈 STUDY: usi pair par abhi ke live bhaav se ek अभ्यास faisla — wahi 15 मिनट / $0.25-$0.50 / −$1 jaanch,
+   record 🎓 अभ्यास page par hi (mode 'study'). by = 'आप' ya '🧠 AI'. -> {ok, why} */
+export async function trainStudy(sym, dir, by = 'आप'){
+  if(!PAIRS.includes(sym)) return {ok: false, why: `${SPECS[sym] ? SPECS[sym].n : sym} अभ्यास में नहीं है`};
+  if(TR.pend) return {ok: false, why: `एक अभ्यास पहले से चल रहा है (${SPECS[TR.pend.sym] ? SPECS[TR.pend.sym].n : TR.pend.sym} ${TR.pend.dir}) — 15 मिनट बाद या उसका नतीजा आने पर`};
+  if(TR.busy) return {ok: false, why: 'अभ्यास page अभी भाव ला रहा है, 2 सेकंड बाद दबाएँ'};
+  const ok = await decide(dir, {sym, mode: 'study', by});
+  return ok ? {ok: true, why: ''} : {ok: false, why: TR.err || 'दर्ज नहीं हुआ'};
+}
+export const trainBusy = () => !!TR.pend;
 /* tests ke liye */
 export const _TR = TR;
