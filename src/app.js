@@ -18,7 +18,7 @@ import {brain, spreadOf, volumeAgent, addBrain, feedBrain, brainStats, LIMIT_MIN
 import {usdPer} from './train.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.33';
+export const VERSION = '1.0.34';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -253,7 +253,7 @@ function brainUI(B){
   autoUI();
   box.querySelectorAll('.brn').forEach(g => g.addEventListener('click', () => { const d = box.querySelector('.brdet'); if(d){ d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'nearest'}) } }));
   clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
-  if(B.final !== 'WAIT' && B.type === 'MARKET' && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && !(S.p5c && S.p5c.sent)) b.innerHTML = p5SendHtml() });
+  if(B.final !== 'WAIT' && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && !(S.p5c && S.p5c.sent)) b.innerHTML = p5SendHtml() });
 }
 /* v1.0.20: XAU/USD aur USOIL par Binance ka asli taker data line me; na mile to andaaza (chupchaap, record me wajah) */
 async function addRealFlow(p, sym, now){
@@ -289,13 +289,16 @@ function readyHtml(p){
   return `<div class="rdy" style="--c:${c}"><div class="rdyh"><span>🎯 trade लेने लायक</span><b>${r.pct}%</b></div>
     <div class="rdyb"><i style="width:${r.pct}%"></i></div><div class="rdyt"><b>${lbl}</b> · ${esc(r.why)} <span id="p5Left"></span></div></div>`;
 }
-/* v1.0.31: MT5 button ab 🧠 ke faisle par: sirf MARKET, faisle ke 2 मिनट तक. LIMIT = MT5 me khud lagaayein (EA LIMIT nahi leta, pakka nahi). WAIT = button band */
+/* v1.0.31: MT5 button ab 🧠 ke faisle par: MARKET faisle ke 2 मिनट तक. WAIT = button band.
+   v1.0.34 (user 23 Dec: naye niyam PERSONAL FX me): LIMIT bhi MT5 par — LIMIT ki 5 min seema tak; order ke saath "exp" = bache minute,
+   PERSONAL FX v11.25 utne min me na bhara pending hata deta (v11.24 60 min me). */
 const BR_LIVE = 2 * 60e3;
-const p5Live = () => { const B = S.brain; return !!(B && B.final !== 'WAIT' && B.type === 'MARKET' && Date.now() < B.at + BR_LIVE) };
+const limLeft = B => B && B.type === 'LIMIT' && B.levels && B.levels.exp ? B.levels.exp - Date.now() : 0;
+const p5Live = () => { const B = S.brain; return !!(B && B.final !== 'WAIT' && (B.type === 'MARKET' ? Date.now() < B.at + BR_LIVE : limLeft(B) > 30e3)) };
 function p5BtnTxt(){ const c = S.p5c, B = S.brain; if(!B) return '';
   if(c && c.sent) return `🚀 ${SPECS[c.sym].n} MT5 पर भेजा ✓`;
   if(B.final === 'WAIT') return '⏸ 🧠 WAIT — MT5 नहीं';
-  if(B.type === 'LIMIT') return `📌 ${B.final} LIMIT ${fx(B.sym, B.levels.entry)} — MT5 में ख़ुद लगाएँ`;
+  if(B.type === 'LIMIT') return p5Live() ? `🚀 ${SPECS[B.sym].n} ${B.final} LIMIT ${fx(B.sym, B.levels.entry)} → MT5 · PERSONAL FX` : '⏱ LIMIT का समय गया — फिर ANALYSIS';
   return p5Live() ? `🚀 ${SPECS[B.sym].n} ${B.final} (MARKET) → MT5 · PERSONAL FX` : '⏱ 2 मिनट बीते — फिर ANALYSIS';
 }
 function p5Tick(){
@@ -318,7 +321,7 @@ function p5SendHtml(){
 /* ⚡ card se seedha MT5: disha = 5m dabaav, MARKET, sirf usi 5m candle ke andar. Lot / SL / TP = PERSONAL FX ke niyam */
 async function sendP5(){
   const c = S.p5c, B = S.brain; if(!c || c.sent) return;
-  if(!p5Live()){ toast('🧠 अभी MARKET फ़ैसला नहीं — फिर ANALYSIS दबाएँ'); return }
+  if(!p5Live()){ toast('🧠 अभी MT5 वाला फ़ैसला नहीं — फिर ANALYSIS दबाएँ'); return }
   if(S.lock && S.lock.locked){ toast('🔒 News का समय — अभी MT5 पर नहीं भेजते'); return }
   const sym = B.sym, sp = SPECS[sym], s = keys(), now = Date.now(), p = Object.assign({}, c.p, {dir: B.final});
   await loadAccts();
@@ -327,9 +330,10 @@ async function sendP5(){
   if(bigLot.length){ alert(`⛔ नहीं भेजा: PERSONAL FX का lot ${bigLot.map(a => acctName(a) + ' = ' + (+a.lot).toFixed(2)).join(', ')} है, 0.01 नहीं।\n\nMT5 में EA के dashboard पर LOT SIZE 0.01 करें (हर chart पर जहाँ PERSONAL FX लगा है) और inputs में FixedLot = 0.01 रखें। 1 मिनट बाद app में फिर देखें।`); return }
   let px = p.px; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0) px = q.p }catch(e){}
   const sg = p.dir === 'BUY' ? 1 : -1, a = p.atr || Math.abs(px) * 0.0005;
-  const fin = {dir: p.dir, type: 'MARKET', entry: px, sl: px - sg * a, tp1: px + sg * a, q: p.conf >= 75 ? 'ok' : 'weak'};
+  const lim = B.type === 'LIMIT', en = lim ? B.levels.entry : px, expM = lim ? Math.max(1, Math.floor(limLeft(B) / 60e3)) : 0;
+  const fin = {dir: p.dir, type: lim ? 'LIMIT' : 'MARKET', entry: en, sl: en - sg * a, tp1: en + sg * a, q: p.conf >= 75 ? 'ok' : 'weak'};
   const r = p.ready || {pct: 0, why: ''};
-  const msg = `🚀 🧠 MASTER AI BRAIN से PERSONAL FX को trade\n\n📍 PAIR: ${sp.n} — ${sp.title}\n(MT5 पर यही pair लगेगा: ${brokerName(sym)})\n\n${sp.n} ${p.dir} MARKET\nअभी का भाव ${fx(sym, px)}\n🧠 ${B.votes.buy + B.votes.sell}/3 agent साथ · lock +$0.25 पर ${fx(sym, B.levels.lock)} · −$2 पर ${fx(sym, B.levels.hedge)}` + (B.sess === 'weak' ? '\n⚠ US OIL का कमज़ोर समय (शाम 6:30 – रात 12:30 IST सबसे अच्छा)' : '') +
+  const msg = `🚀 🧠 MASTER AI BRAIN से PERSONAL FX को trade\n\n📍 PAIR: ${sp.n} — ${sp.title}\n(MT5 पर यही pair लगेगा: ${brokerName(sym)})\n\n${sp.n} ${p.dir} ${lim ? 'LIMIT ' + fx(sym, en) + '\n' + expM + ' मिनट में न भरा तो PERSONAL FX v11.25 हटा देगा (पुराना EA 60 मिनट में)' : 'MARKET'}\nअभी का भाव ${fx(sym, px)}\n🧠 ${B.votes.buy + B.votes.sell}/3 agent साथ · lock +$0.25 पर ${fx(sym, B.levels.lock)} · −$2 पर ${fx(sym, B.levels.hedge)}` + (B.sess === 'weak' ? '\n⚠ US OIL का कमज़ोर समय (शाम 6:30 – रात 12:30 IST सबसे अच्छा)' : '') +
     '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') + (lotNote(chosen) ? '\n' + lotNote(chosen) : '') +
     (real ? '\n\n🔴🔴 REAL ACCOUNT — असली पैसा! पक्का?' : '') +
     '\n\nLot (ऊपर लिखा), SL / TP और बाकी नियम PERSONAL FX EA के अपने होंगे। उस pair पर trade पहले से हो तो EA नहीं लगाएगा।\n\nभेजें?';
@@ -338,13 +342,15 @@ async function sendP5(){
   try{
     for(const ac of (chosen.length ? chosen : [null])){
       const key = orderKey(now + sent.length), o = buildOrder({fin, name: brokerName(sym), d: sp.d, px, now, acct: ac, n: sent.length, src: 'SAMU FX PRIME 🧠'});
+      if(lim && o.type === 'LIMIT') o.body.exp = expM;   /* v1.0.34: EA v11.25 isi se pending hatata */
       o.body.conf = p.conf; o.body.ready = r.pct; if(p.of){ o.body.ofl = p.of.side; o.body.ofs = p.of.src || 'est'; if(p.of.realBuy != null) o.body.ofrb = p.of.realBuy } if(p.rsi && p.rsi.v != null) o.body.rsi = p.rsi.v; o.body.n6 = sixCount(c.p).n; o.body.brain = B.agents.map(a => a.no + a.v[0]).join('')
       await putOrder(s, key, o.body);
       sent.push({key, acct: ac ? acctName(ac) : ''});
     }
   }catch(e){ if(!sent.length){ alert('Order नहीं गया — ' + e.message); return } toast('कुछ account पर नहीं गया: ' + e.message) }
-  c.sent = {keys: sent, st: {}, at: now, txt: `${sp.n} ${p.dir} MARKET (🧠)`};
-  toast(`🚀 गया — ${sp.n} ${p.dir} MARKET`); p5Tick();
+  const tt = lim ? `LIMIT ${fx(sym, en)}` : 'MARKET';
+  c.sent = {keys: sent, st: {}, at: now, txt: `${sp.n} ${p.dir} ${tt} (🧠)`};
+  toast(`🚀 गया — ${sp.n} ${p.dir} ${tt}`); p5Tick();
   const draw2 = () => { const box = $('p5Box2'); if(box && S.p5c === c) box.innerHTML = p5SendHtml() };
   draw2();
   for(let i = 0; i < 40; i++){

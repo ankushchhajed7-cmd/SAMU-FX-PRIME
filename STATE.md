@@ -1,5 +1,12 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.34 — 🚀 🧠 LIMIT bhi MT5 par (PERSONAL FX v11.25 ke saath) (23 Dec 2026, user)
+- User: "अभी जो नए चेंजेस किए वो पर्सनल इफेक्ट्स में ऐड करना पड़ेगा ना ... फाइनल करने से पहले मुझे बताना क्या क्या कर रहे हैं" -> plan diya, user ne −$2 ke baad "आप ख़ुद निकालें" chuna.
+- 🧠 LIMIT faisla ab MT5 button se bhi: button "🚀 USOIL SELL LIMIT 57.310 → MT5 · PERSONAL FX", LIMIT ki 5 min seema me (aakhri 30 sec band). Order: type SELLLIMIT / BUYLIMIT, entry = 🧠 entry, `exp` = bache minute (kam se kam 1). PERSONAL FX v11.25 utne min me na bhara pending hata deta; v11.24 60 min me hatata (confirm me likha).
+- Bhaav pehle hi entry ke paar ho to `buildOrder` MARKET bhejta (pehle jaisa). MARKET: 2 min, pehle jaisa. Confirm + aapka button dabana zaroori (app khud kabhi nahi bhejta).
+- Tests 150 pass. jsdom (asli US OIL candles, accounts mock): 🔴 SELL LIMIT 57.310 -> button chalu -> order {type SELLLIMIT, entry 57.31, exp 4, src "SAMU FX PRIME 🧠", acct DEMO} -> "MT5 पर भेजा ✓"; koi error nahi.
+- SACH: asli phone / MT5 par nahi dekha. PERSONAL FX v11.25 compile + DEMO pehle.
+
 ## v1.0.33 — 🔔 TONE ab 🧠 3 agent saath (BUY / SELL) aate hi (22 Dec 2026, user)
 - User: "3 AI एजेंट एग्री होना ज़रूरी है ... जब 3 एजेंट प्लस में आएंगे तब टोन बजते ही मैं उसे एनालिसिस करूँगा" + "ऐप चालू है और मोबाइल बंद है तो टोन बज रहा है, तो वो सेम वैसे रखना है ... जब 3 एजेंट साथ में हो और MT5 का बटन ओपन हो जाए, उस टाइम मुझे टोन बजना चालू होना चाहिए ... शायद इसके लिए VPS में जाने की ज़रूरत नहीं है।"
 - Pehle: 🔔 TONE har 5m candle ke 2:30 se 30 sec pehle ulti ginti me bajti thi (faisle se koi lena-dena nahi).
