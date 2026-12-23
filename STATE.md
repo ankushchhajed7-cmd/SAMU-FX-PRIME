@@ -1,5 +1,12 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.36 — ⏰ samay ka koi hisaab nahi (23 Dec 2026, user)
+- User: "शाम को 6:30 से 12:30 बजे रिस्की टाइम है, इसमें एसएल ज़्यादा लग रहे। अभी तक जितने भी मेरे एसएल लगे सभी इसी टाइम में लगे ... ये ट्रेड कभी भी मैं जब मोमेंट मिले, अच्छा कंडीशन मिले, लगना चाहिए ... समय का हिसाब मत रखो इसमें कुछ।"
+- 🧠 Brain me samay ka koi gate / vazan pehle bhi nahi tha — sirf US OIL ka label (`sess` 'best' 13–19 UTC / 'weak'). Ab label poora hata: card ki line "⚠ US OIL का कमज़ोर समय (शाम 6:30 – रात 12:30 IST सबसे अच्छा)" / "✓ सबसे अच्छा समय", MT5 confirm ki line, AUTO notification ka "(कमज़ोर समय)", `brain()` ka `sess` aur 🧠 record ka `sess`. Trade kisi bhi samay, jab 3/3 + spread + news + order flow theek.
+- Purani baat radd: v1.0.31 ki "US OIL samay (13–19 UTC = शाम 6:30 – रात 12:30 IST सबसे अच्छा)" ab app ka niyam / salah nahi (Lab ka NY-samay test sirf research).
+- Purane "सिर्फ़ जानकारी" hisson me (⚡ card ka engine, सच्चा record ka Asia / London / NY column) samay sirf record ke liye — MT5 / 🧠 faisle par asar nahi; nahi chheda.
+- 3/3, spread (oil 0.020 / gold 0.20), news, order flow, tone, AUTO har minute — waise hi. Tests 151 pass, jsdom koi error nahi.
+
 ## v1.0.35 — 🧠 har WAIT ki poori wajah + "पिछली जाँचें" (23 Dec 2026, user)
 - User: "कल रात को जब से स्टार्ट किया तब से अभी तक वेट ही बता रहा है" + Exness screenshot "एक्सनेस 3 डिजिट ब्रोकर है" (USOILm 83.421 / 83.435 = spread 0.014, XAUUSDm spread 0.20).
 - Jaanch (Lab `research/fx-prime-entry/WAIT-CHECK-2026-12-23.md`): Dukascopy M1 par app ka `brain.js` har minute, raat 11:30 PM – 11 AM IST: US OIL me sirf 5 minute 3/3 (6:35, 7:43, 7:44, 7:55, 10:46 AM, sab SELL). Spread 0.014 par ye 5 SELL LIMIT bante. Paanchon me 1m RSI(9) 31–35 (30 ke bilkul paas) aur Binance order flow BUY hota to WAIT — Exness ki candles thodi alag hon to Momentum "बहुत खिंचा" ho sakta. Spread ka hisaab sahi mila: feed `sp` = ask − bid (bhaav me, 0.014), seema oil 0.020 / gold 0.20 (`>` hai, 0.20 barabar = ठीक). Koi code bug nahi mila; asli raat ka feed yahan se nahi padh sakte.

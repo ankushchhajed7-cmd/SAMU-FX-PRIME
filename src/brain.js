@@ -162,11 +162,9 @@ export function brain(o){
       lockAt: +(entry + s * TRAIL_START / per).toFixed(d), lock: +(entry + s * TGT_USD / per).toFixed(d),
       step: +(TRAIL_STEP / per).toFixed(d + 1), hedge: +(entry - s * LOCK_USD / per).toFixed(d),
       exp: type === 'LIMIT' ? now + LIMIT_MIN * 60e3 : null} : null;
-    const h = new Date(now).getUTCHours(), oil = sym === 'USOIL';
     return {v: BR_VERSION, at: now, sym, final, gates, dir: final === 'WAIT' ? (sum3() || '') : final, type, waitMin: final === 'WAIT' ? waitMin : 0, why,
       agents: AGENTS.map(([k, no, ic, n]) => ({k, no, ic, n, ...(A[k] || {v: '—', t: ''})})), levels: lv, sp,
-      votes: {buy: ['trend', 'mom', 'smc'].filter(k => A[k] && A[k].v === 'BUY').length, sell: ['trend', 'mom', 'smc'].filter(k => A[k] && A[k].v === 'SELL').length},
-      sess: oil ? (h >= 13 && h < 19 ? 'best' : 'weak') : ''};
+      votes: {buy: ['trend', 'mom', 'smc'].filter(k => A[k] && A[k].v === 'BUY').length, sell: ['trend', 'mom', 'smc'].filter(k => A[k] && A[k].v === 'SELL').length}};   /* v1.0.36 user: samay ka koi hisaab nahi (pehle US OIL 'best' / 'weak' label) */
   }
   function sum3(){ const b = ['trend', 'mom', 'smc'].map(k => A[k] && A[k].v); const nb = b.filter(x => x === 'BUY').length, ns = b.filter(x => x === 'SELL').length; return nb > ns ? 'BUY' : ns > nb ? 'SELL' : '' }
 }
@@ -178,7 +176,7 @@ export function addBrain(L, B, {name = '', per = 1, d = 3, spDef = 0} = {}){
   const last = L.find(e => e.sym === B.sym && !e.done);
   if(last && B.at - last.at < LIMIT_MIN * 60e3) return null;
   const e = {id: B.at.toString(36), at: B.at, sym: B.sym, name, dir: B.final, type: B.type, entry: B.levels.entry, per, d,
-    sp: B.sp && B.sp.v != null ? B.sp.v : spDef, spSrc: B.sp && B.sp.v != null ? 'live' : 'अंदाज़ा', sess: B.sess,
+    sp: B.sp && B.sp.v != null ? B.sp.v : spDef, spSrc: B.sp && B.sp.v != null ? 'live' : 'अंदाज़ा',
     ag: B.agents.map(a => a.k + ':' + a.v).join(' '), st: B.type === 'LIMIT' ? 'PENDING' : 'OPEN', fillT: B.type === 'MARKET' ? B.at : null, done: false, usd: null, peak: 0, res: ''};
   L.unshift(e); if(L.length > BL_MAX) L.length = BL_MAX;
   return e;

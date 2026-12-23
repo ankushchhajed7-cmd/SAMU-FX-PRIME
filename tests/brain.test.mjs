@@ -32,7 +32,7 @@ test('saaf chadhai: Trend BUY, 9 agent, levels USOIL ($0.10 = $1)', () => {
     assert.ok(Math.abs((L.entry - L.hedge) * s - 0.2) < 1e-6);
     assert.ok(['MARKET', 'LIMIT'].includes(B.type));
   }
-  assert.equal(B.sess, 'best');
+  assert.equal(B.sess, undefined);   /* v1.0.36: samay ka label nahi */
 });
 
 test('3/3 nahi to kabhi trade nahi (strict)', () => {
@@ -56,7 +56,7 @@ test('asli US OIL data: JS faisla = Python backtest ka faisla (disha, LIMIT, bha
   assert.equal(B.type, FX.py[1] === 'L' ? 'LIMIT' : 'MARKET');
   assert.ok(Math.abs(B.levels.entry - FX.py[2]) < 0.001);
   assert.ok(B.levels.exp > r.now);
-  assert.equal(B.sess, 'weak');   /* 02:05 UTC = Asia samay */
+  assert.equal(B.sess, undefined);   /* v1.0.36: 02:05 UTC par bhi trade, samay ka hisaab nahi */
 });
 
 test('order flow ulta / spread zyada / news = WAIT, बराबर order flow nahi rokta', () => {
