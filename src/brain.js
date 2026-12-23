@@ -179,7 +179,8 @@ export function addBrain(L, B, {name = '', per = 1, d = 3, spDef = 0} = {}){
   if(last && B.at - last.at < LIMIT_MIN * 60e3) return null;
   const e = {id: B.at.toString(36), at: B.at, sym: B.sym, name, dir: B.final, type: B.type, entry: B.levels.entry, per, d,
     sp: B.sp && B.sp.v != null ? B.sp.v : spDef, spSrc: B.sp && B.sp.v != null ? 'live' : 'अंदाज़ा',
-    ag: B.agents.map(a => a.k + ':' + a.v).join(' '), st: B.type === 'LIMIT' ? 'PENDING' : 'OPEN', fillT: B.type === 'MARKET' ? B.at : null, done: false, usd: null, peak: 0, res: ''};
+    ag: B.agents.map(a => a.k + ':' + a.v).join(' '), q: B.q || '', n4: B.n4 != null ? B.n4 : null, conf: B.conf != null ? B.conf : null,   /* v1.0.38: पक्का / कमज़ोर + type ki tulna */
+    st: B.type === 'MARKET' ? 'OPEN' : 'PENDING', fillT: B.type === 'MARKET' ? B.at : null, done: false, usd: null, peak: 0, res: ''};
   L.unshift(e); if(L.length > BL_MAX) L.length = BL_MAX;
   return e;
 }
@@ -192,7 +193,7 @@ export function feedBrain(L, sym, bars, now = Date.now()){
     const B = bars.filter(b => b.t + TF1 <= now && b.t >= (e.fillT || e.at));
     if(e.st === 'PENDING'){
       const W = bars.filter(b => b.t > e.at - TF1 && b.t + TF1 <= now && b.t < e.at + LIMIT_MIN * 60e3);
-      const f = W.find(b => s > 0 ? b.l + half <= e.entry : b.h - half >= e.entry);
+      const stp = e.type === 'STOP', f = W.find(b => stp ? (s > 0 ? b.h + half >= e.entry : b.l - half <= e.entry) : (s > 0 ? b.l + half <= e.entry : b.h - half >= e.entry));   /* v1.0.38: STOP = todne par bharta */
       if(f){ e.st = 'OPEN'; e.fillT = f.t + TF1; ev.push({k: 'fill', e}) }
       else if(now >= e.at + LIMIT_MIN * 60e3 + TF1){ e.st = 'DONE'; e.done = true; e.res = 'NOFILL'; e.usd = 0; ev.push({k: 'nofill', e}); continue }
       else continue;
@@ -217,5 +218,8 @@ export function brainStats(L){
   const sum = r2(D.reduce((p, e) => p + (e.usd || 0), 0));
   return {n, win, pct: n ? Math.round(win / n * 100) : 0, lock: D.filter(e => e.res === 'LOCK').length, sum,
     nofill: L.filter(e => e.res === 'NOFILL').length, open: L.filter(e => !e.done && e.st === 'OPEN').length, pend: L.filter(e => !e.done && e.st === 'PENDING').length,
-    mk: D.filter(e => e.type === 'MARKET').length, lim: D.filter(e => e.type === 'LIMIT').length};
+    mk: D.filter(e => e.type === 'MARKET').length, lim: D.filter(e => e.type === 'LIMIT').length,
+    /* v1.0.38: type aur पक्का / कमज़ोर ke hisaab se (user: baad me tulna) */
+    by: ['MARKET', 'LIMIT', 'STOP'].map(k => grp(D.filter(e => e.type === k), k)).concat([grp(D.filter(e => e.q === 'ok'), 'पक्का'), grp(D.filter(e => e.q === 'weak'), 'कमज़ोर')]).filter(x => x.n)};
+  function grp(G, k){ const n = G.length, w = G.filter(e => e.usd > 0).length; return {k, n, win: w, pct: n ? Math.round(w / n * 100) : 0, sum: r2(G.reduce((p, e) => p + (e.usd || 0), 0))} }
 }
