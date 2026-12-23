@@ -1,5 +1,14 @@
 # STATE — SAMU FX PRIME
 
+## v1.0.37 — ⏱ 1 minute der wali galti theek + purane backtest ka sudhaar (23 Dec 2026, user)
+- User: "चेंज के बाद लास्ट 24 आवर में एक भी एंट्री मिली नहीं। स्कैल्पिंग की एंट्री चाहिए थी ... $0.25 से $0.50 ... वेट ही बता रहा है।"
+- Jaanch: app ka asli `brain.js` pichhle 24 ghante (22 Dec 7:43 PM → 23 Dec 7:43 PM IST, Dukascopy) har minute: 1,376 me 16 minute par BUY / SELL (12 mauke), baaki WAIT. 10 LIMIT nahi bharte, 2 trade: +$0.32, −$2.06. Yaani niyam hi bahut kam bolta hai. Spread 0.020 se upar ho to 16 ke 16 band. Phone par ek bhi kyun nahi dikha — "🧠 पिछली जाँचें" se hi pata chalega.
+- **Galti 1 (theek):** Trades ki har-minute jaanch (`updateTrades`) kabhi-kabhi minute badalte hi 1-min candles le leti thi, aur AUTO ki :15 wali jaanch wahi jama list padhti thi -> aakhri candle gayab, 🧠 ka signal 1 minute der se. Ab `data.js barsStale` purani list pehchaan kar dobara laata hai. Chrome me asli app + 22 Dec 9:55–10:06 PM ke bhaav: BUY MARKET pehle 10:03:15 par, ab 10:02:15 par.
+- **Galti 2 (theek):** Binance se 8 candle maangte the, 📊 Volume agent ko 12 chahiye -> hamesha "—". Ab 30. (Volume sirf jaankari, faisla nahi badalta.)
+- **SUDHAAR — v1.0.31 ka backtest galat tha:** US OIL "+$12.4 / +$51.0" aur "$0.50 ki seema se nuksaan" M1 candle ke high tak $0.10 trailing maan lene se aaya tha. Asli tick (Lab `research/fx-prime-scalp/REPORT.md`, 1 Jun–23 Dec 2026): 3/3 niyam 607 trade, 78% jeet, **−$83.6 (−$0.14 / trade)**. Dheele niyam: 10 trade/din −$279, 74 trade/din −$1,587. Isliye niyam dheela NAHI kiya. 🧠 card par ab "⚠ सिर्फ़ DEMO" + asli number.
+- Niyam (3/3, spread, news, order flow), exit, MT5 button, TONE — kuch nahi badla. Tests 153 pass, Chrome me koi error nahi.
+- Baaki (user ka faisla): DEMO ke liye "⚡ SCALP अभ्यास" mode (~10 entry/din, sirf DEMO account par bheje), ya scalping chhod kar bada TF (Lab: US OIL 4h MA50).
+
 ## v1.0.36 — ⏰ samay ka koi hisaab nahi (23 Dec 2026, user)
 - User: "शाम को 6:30 से 12:30 बजे रिस्की टाइम है, इसमें एसएल ज़्यादा लग रहे। अभी तक जितने भी मेरे एसएल लगे सभी इसी टाइम में लगे ... ये ट्रेड कभी भी मैं जब मोमेंट मिले, अच्छा कंडीशन मिले, लगना चाहिए ... समय का हिसाब मत रखो इसमें कुछ।"
 - 🧠 Brain me samay ka koi gate / vazan pehle bhi nahi tha — sirf US OIL ka label (`sess` 'best' 13–19 UTC / 'weak'). Ab label poora hata: card ki line "⚠ US OIL का कमज़ोर समय (शाम 6:30 – रात 12:30 IST सबसे अच्छा)" / "✓ सबसे अच्छा समय", MT5 confirm ki line, AUTO notification ka "(कमज़ोर समय)", `brain()` ka `sess` aur 🧠 record ka `sess`. Trade kisi bhi samay, jab 3/3 + spread + news + order flow theek.

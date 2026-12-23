@@ -18,7 +18,7 @@ import {brain, spreadOf, volumeAgent, addBrain, feedBrain, brainStats, LIMIT_MIN
 import {usdPer} from './train.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.36';
+export const VERSION = '1.0.37';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -244,7 +244,7 @@ function brainUI(B){
       <div><span>+$0.35 पहुँचे तो stop</span><b class="pos">${fx(sym, L.lock)} (+$0.25)</b></div>
       <div><span>फिर हर +$0.10</span><b>stop ${s > 0 ? 'ऊपर' : 'नीचे'} ${(+L.step).toFixed(SPECS[sym].d + 1)} भाव</b></div>
       <div><span>−$2 पर उल्टा trade</span><b class="neg">${fx(sym, L.hedge)}</b></div></div>
-      <div class="note" style="margin:4px 0 0">$0.50 की सीमा नहीं — trailing चलने दें (backtest में सीमा से नुकसान)।${B.type === 'LIMIT' ? ` LIMIT ${LIMIT_MIN} मिनट में न भरे तो रद्द।` : ''}</div>` : '';
+      <div class="note" style="margin:4px 0 0">⚠ सिर्फ़ DEMO: ${sym === 'USOIL' ? 'असली tick जाँच (जून–दिसंबर 2026, 607 trade) में 78% जीत, पर −$2 वाले मिलाकर औसत −$0.14 / trade' : 'इस pair पर असली tick जाँच अभी नहीं हुई'}। $0.50 की सीमा नहीं — trailing चलने दें।${B.type === 'LIMIT' ? ` LIMIT ${LIMIT_MIN} मिनट में न भरे तो रद्द।` : ''}</div>` : '';
   const why = B.final === 'WAIT' ? `<ul class="brwhy">${B.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
   /* v1.0.35: baaki jaanch hamesha dikhe (3/3 na ho tab bhi) */
   const gts = (B.gates || []).length ? `<div class="brgt">${B.gates.map(g => `<span class="${g.ok ? 'ok' : 'no'}">${g.ok ? '✓' : '✗'} ${esc(g.t)}</span>`).join('')}</div>` : '';

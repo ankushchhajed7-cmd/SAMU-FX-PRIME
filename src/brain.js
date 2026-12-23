@@ -8,6 +8,8 @@
      Order type: MARKET (bhaav 1m EMA20 ke 0.3 ATR andar + aakhri 1m candle saath) · LIMIT (0.5 ATR se zyada khincha ya sideways, 5 min) · warna WAIT.
      STOP nahi (backtest me lagbhag kabhi nahi bana).
    Exit (sirf dikhana): +$0.35 par stop +$0.25, phir har +$0.10 par stop +$0.10; $0.50 ki seema nahi. −$2 par ulta trade (user khud).
+   v1.0.37 SUDHAAR (23 Dec 2026): purane backtest ka plus (US OIL 2026 +$51) GALAT tha — M1 candle ke high tak $0.10 trailing maan li thi.
+   Asli tick par (Lab research/fx-prime-scalp): ye 3/3 niyam 607 trade, 78% jeet, −$83.6 (−$0.14 / trade). Dheele niyam aur kharab. Sirf DEMO.
    Pure logic, koi network nahi (tests/brain.test.mjs). LLM nahi — har "AI" = likha hua niyam (tez, free, Lab me jaancha ja sake). */
 
 export const BR_VERSION = '1.0.0';

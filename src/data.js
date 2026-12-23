@@ -69,11 +69,20 @@ export async function feedDiag(s, sym){
 }
 /* v1.0.19: feed bar "t,o,h,l,c" (+ 6th field tick volume agar Data Feed EA kabhi bheje — order flow ka wazan usi se) */
 export function barOf(x){ const v = String(x).split(',').map(Number), b = {t: v[0] * 1000, o: v[1], h: v[2], l: v[3], c: v[4]}; if(v[5] > 0) b.v = v[5]; return b }
+/* v1.0.37: jama (cache) candles purani to nahi? Trades ki jaanch (har 60 sec) minute badalte hi 1-min list le leti thi — nayi band candle aane se pehle —
+   aur AUTO ki :15 wali jaanch wahi 15 sec purani list padhti thi: aakhri band candle gayab, 🧠 ka signal 1 minute der se.
+   Ab: jama list ki aakhri candle ke baad ek aur candle band ho chuki ho to dobara laao (bazaar band / feed bahut purana ho to nahi). */
+const TF_MS = {'1min': 60e3, '5min': 300e3, '15min': 900e3, '1h': 3600e3};
+export function barsStale(str, tf, fetchedAt, now = Date.now()){
+  const ms = TF_MS[tf]; if(!ms || !str) return false;
+  const last = +String(str).slice(String(str).lastIndexOf(';') + 1).split(',')[0] * 1000, due = last + 2 * ms;
+  return last > 0 && now >= due + 1500 && now < due + 3 * ms && now - fetchedAt > 2500;
+}
 async function feedBars(s, sym, tf){
   let L0 = null; if(ALIAS[SPECS[sym].n]){ try{ L0 = await feedLive(s) }catch(e){} }
   const k = feedKey(sym, L0), ck = tf + '|' + k, c = FEED.bars[ck];
   let str;
-  if(c && Date.now() - c.t < (tf === '1min' || tf === '5min' ? 15000 : 40000)) str = c.s;
+  if(c && Date.now() - c.t < (tf === '1min' || tf === '5min' ? 15000 : 40000) && !barsStale(c.s, tf, c.t)) str = c.s;
   else{
     const r = await fetch(fbUrl(s, 'feed/bars/' + tf + '/' + k), {cache: 'no-store'});
     if(!r.ok) throw new Error('feed bars HTTP ' + r.status);
@@ -104,13 +113,13 @@ export async function feedAllBars(s, tf){
 }
 
 /* ---------------- v1.0.20: Binance asli taker data (public, bina key / account) ---------------- */
-/* pichhli 8 one-min kline; 4 sec me na aaye ya rok lage (desh / browser) to error -> app chupchaap andaaze par */
+/* pichhli 30 one-min kline (v1.0.37: pehle 8 thi, isliye 🧠 Volume agent ko 12 candle kabhi nahi milti thi — hamesha "—"); 4 sec me na aaye ya rok lage (desh / browser) to error -> app chupchaap andaaze par */
 const BN = {c: {}};
 export async function binanceKlines(bsym, timeout = 4000){
   const c = BN.c[bsym]; if(c && Date.now() - c.t < 5000) return c.rows;
   const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), timeout) : null;
   try{
-    const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(bsym)}&interval=1m&limit=8`, {cache: 'no-store', ...(ac ? {signal: ac.signal} : {})});
+    const r = await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(bsym)}&interval=1m&limit=30`, {cache: 'no-store', ...(ac ? {signal: ac.signal} : {})});
     if(!r.ok) throw new Error('Binance HTTP ' + r.status);
     const rows = await r.json();
     if(!Array.isArray(rows) || !rows.length) throw new Error('Binance data खाली');
