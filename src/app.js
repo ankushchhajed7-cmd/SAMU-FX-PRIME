@@ -18,7 +18,7 @@ import {brain, spreadOf, volumeAgent, addBrain, feedBrain, brainStats, LIMIT_MIN
 import {usdPer} from './train.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.0.35';
+export const VERSION = '1.0.36';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -251,13 +251,12 @@ function brainUI(B){
   const lg = S.brLog.filter(e => e.sym === sym).slice(0, 60), nT = lg.filter(e => e.f !== 'WAIT').length;
   const logH = lg.length ? `<details class="brdet"><summary>🧠 पिछली जाँचें (${lg.length}, ${nT} trade) · ▲ BUY ▼ SELL · = नहीं (Trend Momentum Smart Money)</summary><div class="brlog">${lg.map(e => `<div><b>${hm(e.at)}</b> <code>${e.v}</code> <span class="${e.f === 'WAIT' ? '' : 'pos'}">${esc(e.f)}</span>${e.sp != null ? ` · sp ${fx(sym, e.sp)}` : ''}${e.w ? ` · ${esc(e.w)}` : ''}${e.g ? ` · <span class="neg">${esc(e.g)}</span>` : ''}${e.a ? '' : ' · हाथ से'}</div>`).join('')}</div></details>` : '';
   const spn = B.sp && B.sp.v != null ? `Spread ${fx(sym, B.sp.v)} (live)` : 'Spread पता नहीं — MT5 में देखें, oil में 0.02 / gold में 0.20 से ज़्यादा हो तो trade न लें';
-  const sess = B.sess === 'weak' ? ' · ⚠ US OIL का कमज़ोर समय (शाम 6:30 – रात 12:30 IST सबसे अच्छा)' : B.sess === 'best' ? ' · ✓ US OIL का सबसे अच्छा समय' : '';
   box.innerHTML = `${pairTag(sym)}<div class="lbl">🧠 MASTER AI BRAIN · ${hm(B.at)} · 9 agent, scalping ($0.25)</div>
     ${brainSvg(B)}
     <div class="p5auto" id="brAuto"></div>
     <div class="brfinal" style="--c:${BRC[B.final]}"><b>${B.final === 'WAIT' ? '⏸ WAIT' : (B.final === 'BUY' ? '🟢 ' : '🔴 ') + B.final + ' ' + B.type}</b><span id="brLeft"></span></div>
     ${why}${gts}${lv}
-    <div class="note" style="margin:6px 0 0">${spn}${sess}</div>
+    <div class="note" style="margin:6px 0 0">${spn}</div>
     <div class="acts"><button class="mt5 on" id="p5Mt5">${p5BtnTxt()}</button><div id="p5Box2">${p5SendHtml()}</div></div>
     <details class="brdet"><summary>हर agent की वजह (दबाकर देखें)</summary>${B.agents.map(a => `<div class="bra"><span>${a.ic} ${a.no} ${esc(a.n)}${a.vote ? '' : a.k === 'volu' ? ' <small>(जानकारी)</small>' : ' <small>(हालत)</small>'}</span><b style="color:${BRC[a.v] || '#6b6f74'}">${esc(BRV(a.v))}</b><small>${esc(a.t || '')}</small></div>`).join('')}
       <div class="note">दिशा: Trend + Momentum + Smart Money तीनों साथ (3/3)। Order Flow उल्टा = WAIT। Volume सिर्फ़ जानकारी। Volatility, News, Regime, Execution = हालत और order type।</div></details>
@@ -347,7 +346,7 @@ async function sendP5(){
   const lim = B.type === 'LIMIT', en = lim ? B.levels.entry : px, expM = lim ? Math.max(1, Math.floor(limLeft(B) / 60e3)) : 0;
   const fin = {dir: p.dir, type: lim ? 'LIMIT' : 'MARKET', entry: en, sl: en - sg * a, tp1: en + sg * a, q: p.conf >= 75 ? 'ok' : 'weak'};
   const r = p.ready || {pct: 0, why: ''};
-  const msg = `🚀 🧠 MASTER AI BRAIN से PERSONAL FX को trade\n\n📍 PAIR: ${sp.n} — ${sp.title}\n(MT5 पर यही pair लगेगा: ${brokerName(sym)})\n\n${sp.n} ${p.dir} ${lim ? 'LIMIT ' + fx(sym, en) + '\n' + expM + ' मिनट में न भरा तो PERSONAL FX v11.25 हटा देगा (पुराना EA 60 मिनट में)' : 'MARKET'}\nअभी का भाव ${fx(sym, px)}\n🧠 ${B.votes.buy + B.votes.sell}/3 agent साथ · lock +$0.25 पर ${fx(sym, B.levels.lock)} · −$2 पर ${fx(sym, B.levels.hedge)}` + (B.sess === 'weak' ? '\n⚠ US OIL का कमज़ोर समय (शाम 6:30 – रात 12:30 IST सबसे अच्छा)' : '') +
+  const msg = `🚀 🧠 MASTER AI BRAIN से PERSONAL FX को trade\n\n📍 PAIR: ${sp.n} — ${sp.title}\n(MT5 पर यही pair लगेगा: ${brokerName(sym)})\n\n${sp.n} ${p.dir} ${lim ? 'LIMIT ' + fx(sym, en) + '\n' + expM + ' मिनट में न भरा तो PERSONAL FX v11.25 हटा देगा (पुराना EA 60 मिनट में)' : 'MARKET'}\nअभी का भाव ${fx(sym, px)}\n🧠 ${B.votes.buy + B.votes.sell}/3 agent साथ · lock +$0.25 पर ${fx(sym, B.levels.lock)} · −$2 पर ${fx(sym, B.levels.hedge)}` +
     '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') + (lotNote(chosen) ? '\n' + lotNote(chosen) : '') +
     (real ? '\n\n🔴🔴 REAL ACCOUNT — असली पैसा! पक्का?' : '') +
     '\n\nLot (ऊपर लिखा), SL / TP और बाकी नियम PERSONAL FX EA के अपने होंगे। उस pair पर trade पहले से हो तो EA नहीं लगाएगा।\n\nभेजें?';
@@ -588,7 +587,7 @@ function autoAlert(B, sym){
     const now = Date.now();
     if(sigFresh(AU.sigLast, sym, B.final, now)){ AU.sigLast[sym] = {dir: B.final, at: now}; sigRing(`${short(sym)} ${B.final}`) }
   }
-  if(go){ notify({title: `🤖 ${short(sym)} ${B.final} ${B.type} ${fx(sym, B.levels.entry)}`, body: `🧠 3/3 agent साथ। App खोलकर देखें, MT5 पर भेजना आपके बटन से।${B.sess === 'weak' ? ' (कमज़ोर समय)' : ''}`, tag: 'sfp-auto'}, toast); AU.y = null; const bx = $('brBox'); if(bx) bx.scrollIntoView({behavior: 'smooth', block: 'start'}) }
+  if(go){ notify({title: `🤖 ${short(sym)} ${B.final} ${B.type} ${fx(sym, B.levels.entry)}`, body: `🧠 3/3 agent साथ। App खोलकर देखें, MT5 पर भेजना आपके बटन से।`, tag: 'sfp-auto'}, toast); AU.y = null; const bx = $('brBox'); if(bx) bx.scrollIntoView({behavior: 'smooth', block: 'start'}) }
   autoUI();
 }
 $('autoBtn').onclick = () => autoSet(!AU.on);
