@@ -4,6 +4,7 @@
 - User: "3 AI एजेंट एग्री होना ज़रूरी है ... जब 3 एजेंट प्लस में आएंगे तब टोन बजते ही मैं उसे एनालिसिस करूँगा" + "ऐप चालू है और मोबाइल बंद है तो टोन बज रहा है, तो वो सेम वैसे रखना है ... जब 3 एजेंट साथ में हो और MT5 का बटन ओपन हो जाए, उस टाइम मुझे टोन बजना चालू होना चाहिए ... शायद इसके लिए VPS में जाने की ज़रूरत नहीं है।"
 - Pehle: 🔔 TONE har 5m candle ke 2:30 se 30 sec pehle ulti ginti me bajti thi (faisle se koi lena-dena nahi).
 - Ab: AUTO + TONE chalu ho aur har minute wale auto ANALYSIS me 🧠 MASTER AI BRAIN ka final BUY / SELL aaye (Trend + Momentum + Smart Money 3/3 + saare filter), tab tone 60 sec bajti hai (pehle 10 sec dheemi, phir tez, aakhri 40 sec sabse tez) + notification. MARKET (MT5 button khula) aur LIMIT ("MT5 में ख़ुद लगाएँ") dono par. WAIT par chup.
+- Faisla (user 23 Dec 2026, poochne par): "दोनों पर बजे" — tone MARKET aur LIMIT dono par rahegi (sirf MT5 button wala vikalp nahi chuna).
 - Rokna: app par kahin bhi tap, ya timer dabbe me "🔔 USOIL SELL · tone रोकें". TONE / AUTO band ya news lock = turant band.
 - Usi pair + usi disha par 5 min tak dobara nahi bajti (`sigFresh`); disha badli = turant nayi tone.
 - Screen band wala tareeka (v1.0.24: chup awaaz loop + notification bar "SAMU FX PRIME चालू") waisa hi; saari 60 tone Web Audio ki ghadi par pehle se lag jaati hain.
