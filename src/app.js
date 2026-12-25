@@ -19,10 +19,12 @@ import {brain5} from './brain5.js';   /* v1.0.38: faisla purane 5m card se */
 import {brainSvg5} from './brainsvg.js';
 import {council} from './council.js';   /* v1.1.0 🏛 AI COUNCIL: 10 agent + Chief AI (user 25 Dec: Design B) */
 import {councilSvg, strengthBar, chatHtml, icon as coIcon} from './councilui.js';
+import {marketState} from './market.js';   /* v1.1.1 🔒 बाज़ार बंद (छुट्टी / शनि-रवि / gold-oil break / रुका data) */
+import {parseKeys, keysLink} from './keyslink.js';   /* v1.1.1 📋 laptop link */
 import {usdPer} from './train.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -111,12 +113,24 @@ function draw(){
 }
 const chartRO = new ResizeObserver(() => draw());
 
+/* v1.1.1: data na milne ki wajah saaf Hindi me (laptop photo 25 Dec: "Firebase ne mana kiya (Auth chahiye)" samajh nahi aata) */
+const noKeys = s => !s.fbAuth && !s.tdKey;
+function whyHi(w, s){
+  w = String(w || '');
+  if(/Auth chahiye|HTTP 40[13]/.test(w) || (/Live data nahi/.test(w) && noKeys(s))) return 'इस browser में keys नहीं (Firebase Auth / TwelveData) — नीचे "keys डालें" देखें';
+  if(/Live data nahi/.test(w)) return 'MT5 feed बंद (VPS का Data Feed EA data नहीं भेज रहा) और TwelveData key नहीं';
+  if(/tak nahi pahunche/.test(w)) return 'Internet / Firebase तक नहीं पहुँचे';
+  if(/EA .* se band|EA ka data nahi/.test(w)) return 'VPS का Data Feed EA data नहीं भेज रहा (' + w.replace(/^.*?(\d+ (min|ghante)).*$/, '$1') + ')';
+  return w;
+}
 /* pair khulte hi bhaav + chart: sirf MT5 feed se (0 credit). Feed band = TwelveData credit bachane ke liye kuch nahi */
 async function peek(){
   const s = keys(), sym = S.sym, tf = S.tf;
   try{
     const st = await feedStatus(s);
-    $('src').className = 'src' + (st.ok ? ' ok' : ''); $('src').textContent = st.ok ? '● MT5 feed LIVE' : (s.tdKey ? 'TwelveData (feed बंद)' : 'data नहीं: ' + st.why);
+    const mk = marketState(Date.now(), sym);
+    const shut = mk.closed && (!st.ok || mk.kind === 'weekend');   /* feed chalu ho to chhutti / break ka faisla candle ke samay se (ANALYSIS me) */
+    $('src').className = 'src' + (st.ok && !shut ? ' ok' : ''); $('src').textContent = shut ? `${mk.short} · ${mk.tag}` : st.ok ? '● MT5 feed LIVE' : (s.tdKey ? 'TwelveData (feed बंद)' : 'data नहीं: ' + whyHi(st.why, s));
     if(!st.ok) return;
     const q = (await quotes(s, [sym]))[sym]; if(q && q.p > 0 && sym === S.sym){ S.live = q.p; $('px').textContent = fx(sym, q.p) }
   }catch(e){}
@@ -282,6 +296,23 @@ function brainUI(B){
 /* v1.1.0 🏛 AI COUNCIL card (user 25 Dec: Design B — "बी सही है"). Mobile: gola -> taaqat -> faisla -> chat. Laptop (body.desk): baayen gola + faisla, daayen chat.
    Order, MT5 button, tone, record sab purane 🧠 jaise (S.brain = council ka nateeja). */
 const desk = () => document.body.classList.contains('desk');
+function councilEmpty(s, sym, now, why){
+  const sp = SPECS[sym], lk = S.lock || {}, recL = S.brainL.filter(e => e.sym === sym && e.ck), st = brainStats(recL);
+  const B = council({sym, now, d: sp.d, per: usdPer(sym), spDef: spread(sym), news: {ok: !!S.news.ok, why: S.news.why, locked: !!lk.locked, next: lk.next, until: lk.until, ev: lk.ev},
+    rec: {n: st.n, win: st.win, sum: st.sum}, mkt: marketState(now, sym), nodata: why});
+  B.setup = noKeys(s); S.brain = null; councilUI(B);
+}
+/* v1.1.1: laptop / doosre phone par ek baar keys — link ya code paste (keys sirf isi browser me, GitHub par kuch nahi) */
+function setupHtml(B){
+  if(!B.nodata) return '';
+  if(!B.setup) return `<div class="cosetup"><b>Data क्यों नहीं आया</b><div>${esc(B.nodata)}</div><div class="note">Keys इस browser में हैं। बाज़ार खुलने पर या VPS का Data Feed EA चालू होने पर 🔍 ANALYSIS फिर दबाएँ।</div></div>`;
+  return `<div class="cosetup"><b>🔑 इस laptop पर एक बार keys डालें (2 मिनट)</b>
+   <ol><li>Phone पर SAMU FX PRIME खोलें → नीचे <b>☰ और</b> → <b>🔑 Keys और Firebase</b> → <b>📋 Laptop link copy</b> दबाएँ।</li>
+   <li>वह link WhatsApp पर <b>अपने ही नंबर</b> पर भेजें (किसी और को नहीं — इसमें आपकी keys हैं)।</li>
+   <li>Laptop पर WhatsApp Web में वह link खोलें। "✅ Keys आ गईं" दिखेगा, फिर 🔍 ANALYSIS दबाएँ।</li></ol>
+   <div class="note">या link / code यहाँ paste करें:</div>
+   <div class="two"><input id="lkCode" autocomplete="off" placeholder="link या SAI1:… code यहाँ paste करें"><button class="ok" id="lkSave" type="button">Save</button></div></div>`;
+}
 function councilUI(B){
   const box = $('brBox'); if(!box) return; box.style.display = ''; box.classList.add('council'); $('pipe').classList.add('brok');
   const sym = B.sym, L = B.levels, go = B.final !== 'WAIT', ok = go && B.q === 'ok', f = v => fx(sym, v);
@@ -295,7 +326,7 @@ function councilUI(B){
   box.innerHTML = `${pairTag(sym)}<div class="cohd"><span class="cot">🏛 AI COUNCIL</span><span class="lbl">${hm(B.at)} · 10 agent, एक फ़ैसला · हर अंक live data से</span></div>
    <div class="cogrid"><div class="coleft">
     <div class="coorb">${councilSvg(B, f, desk() ? 640 : 400)}</div>
-    ${strengthBar(B)}<div class="coleg">${legend}</div>
+    ${B.big ? '' : strengthBar(B)}<div class="coleg">${legend}</div>
     <div class="codec ${side}${ok ? ' glow' : ''}" style="--c:${ok ? (B.final === 'BUY' ? 'var(--up)' : 'var(--dn)') : 'var(--warn)'}">
      <div class="codt"><span class="cobig">${go ? B.final : 'रुकें'}</span><div class="codi"><b>${go ? `${B.type} · ${TN[B.type]} · ${f(L.entry)}` : esc(B.why.join(' · '))}</b>
       ${go ? `<small>${ok ? '✅ पक्का' : '⚠ कमज़ोर'} · टीम ${B.team}/6 ${B.final} · Score ${B.score}${B.against ? ` · ${B.against} उल्टा` : ''}</small>` : ''}<small id="brLeft"></small></div></div>
@@ -305,6 +336,7 @@ function councilUI(B){
      <div class="p5auto" id="brAuto"></div>
      <div class="acts"${go ? '' : ' style="display:none"'}><button class="mt5 on" id="p5Mt5">${p5BtnTxt()}</button><div id="p5Box2">${p5SendHtml()}</div></div>
     </div>
+    ${setupHtml(B)}
     ${go ? `<div class="cowhy"><b>क्यों ${B.final}</b>${B.reasons.map(r => `<div>◆ ${esc(r)}</div>`).join('')}${B.wrong ? `<div class="cowr"><b>कब गलत:</b> ${esc(B.wrong)}</div>` : ''}</div>` : ''}
    </div><div class="coright"><div class="cot2">COUNCIL · <span>चर्चा: हर agent की diagnosis, असली data और जाँच के समय के साथ</span></div>${chatHtml(B)}</div></div>
    ${logH}
@@ -312,6 +344,7 @@ function councilUI(B){
    ${byH}<div class="two" style="margin-top:6px"><button class="chip" id="brCsv">⬇ 🏛 record CSV</button></div>`;
   $('p5Mt5').onclick = () => sendP5();
   $('brCsv').onclick = () => brainCsv();
+  { const ls = $('lkSave'); if(ls) ls.onclick = () => { try{ const k = parseKeys($('lkCode').value); LS.set('ov', Object.assign(LS.get('ov', {}), k)); toast('✅ Keys आ गईं — अब ANALYSIS चल रहा है'); peek(); run(null) }catch(e){ toast('Keys पढ़ी नहीं गईं: ' + e.message) } } }
   autoUI(); toneSync();
   box.querySelectorAll('.cnode').forEach(g => g.addEventListener('click', () => { const m = box.querySelector(`.cmsg[data-k="${g.dataset.k}"]`); if(m){ m.classList.add('hit'); setTimeout(() => m.classList.remove('hit'), 1600); m.scrollIntoView({behavior: 'smooth', block: 'center'}) } }));
   clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
@@ -473,9 +506,11 @@ async function run(shot, auto){
       const recL = S.brainL.filter(e => e.sym === sym && e.ck), st = brainStats(recL), stOk = brainStats(recL.filter(e => e.q === 'ok'));
       const lk = S.lock || {};
       const B = council({p5, b1: g1 ? g1.bars : [], b5: g5.bars, b15: g15.bars, b1h: g1h.bars, live, sym, now, d: sp.d, per: usdPer(sym), sp: spreadOf(qsp, spread(sym)), spDef: spread(sym),
-        news: {ok: !!S.news.ok, why: S.news.why, locked: !!lk.locked, next: lk.next, until: lk.until, ev: lk.ev}, bn, rec: {n: st.n, win: st.win, sum: st.sum, ok: {n: stOk.n, win: stOk.win}}, src: {feed: g5.src, at: now}});
-      S.brain = B; logBrain(B, auto); const be = addBrain(S.brainL, B, {name: sp.n, per: usdPer(sym), d: sp.d, spDef: spread(sym)}); if(be){ be.ck = 1; saveBrain() }
+        news: {ok: !!S.news.ok, why: S.news.why, locked: !!lk.locked, next: lk.next, until: lk.until, ev: lk.ev}, bn, rec: {n: st.n, win: st.win, sum: st.sum, ok: {n: stOk.n, win: stOk.win}}, src: {feed: g5.src, at: now},
+        mkt: marketState(now, sym, g5.bars.length ? g5.bars[g5.bars.length - 1].t : null, 300e3)});
+      S.brain = B; logBrain(B, auto); const be = B.closed ? null : addBrain(S.brainL, B, {name: sp.n, per: usdPer(sym), d: sp.d, spDef: spread(sym)}); if(be){ be.ck = 1; saveBrain() }
       councilUI(B); if(auto) autoAlert(B, sym);
+      if(B.closed){ const sr = $('src'); sr.className = 'src'; sr.textContent = `🔒 ${B.big} · ${B.sub}` }
     }catch(e){ const bx = $('brBox'); if(bx){ bx.style.display = ''; bx.innerHTML = `<div class="err">🏛 AI Council नहीं चला: ${esc(e.message)}</div>` } }
     /* 3 haalat — Fib engine */
     step(2, 'run', '…');
@@ -521,6 +556,8 @@ async function run(shot, auto){
       else if(!li.className){ li.className = 'stop'; $('sd' + i).textContent = 'रुका' } });
     if(!hit && $('st0') && $('st0').className === 'stop') step(0, 'bad', e.short || 'रुका');
     $('pTitle').innerHTML = `<span class="err">❌ ${esc(e.message || String(e))}</span>`;
+    /* v1.1.1: data na mile tab bhi 🏛 Council ka gola (agents "—") + saaf wajah + laptop par keys dalne ka tareeka */
+    try{ councilEmpty(s, sym, now, whyHi(e.short || e.message || String(e), s)) }catch(err){}
     if(e.help){ const h = document.createElement('div'); h.className = 'card helpc'; h.innerHTML = e.help; $('pipe').prepend(h);
       const cb = $('copyPairs'); if(cb) cb.onclick = async () => { try{ await navigator.clipboard.writeText(PAIRS_LINE); toast('✅ Pairs line copy हो गई') }catch(err){ toast('Copy नहीं हुआ — line को दबाकर रखें और copy करें') } } }
   }finally{ S.busy = false; lockUI(); if(auto && AU.y != null){ const y = AU.y; AU.y = null; (window.requestAnimationFrame || setTimeout)(() => window.scrollTo(0, y)) } }
@@ -996,16 +1033,6 @@ function more(){
   feedStatus(k).then(st => { $('dataInfo').textContent = (st.ok ? '● MT5 feed (Exness असली भाव) चालू' : '○ MT5 feed बंद: ' + st.why) + ' · न मिले तो TwelveData · News: ' + (S.news.ok ? 'MT5 calendar मिला' : 'calendar नहीं मिला') });
 }
 /* purane app jaisa keys code: "SAI1:<base64 JSON>" / "...#keys=<code>" / JSON {fbUrl, fbAuth, tdKey, gKey} */
-export function parseKeys(str){
-  let t = String(str || '').trim();
-  const h = t.indexOf('#keys='); if(h >= 0) t = t.slice(h + 6);
-  if(t.startsWith('SAI1:')) t = t.slice(5);
-  t = t.replace(/\s+/g, '');
-  const j = t.startsWith('{') ? JSON.parse(t) : JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/')))));
-  const out = {}; ['fbUrl', 'fbAuth', 'tdKey', 'gKey'].forEach(k => { if(j[k]) out[k] = String(j[k]).trim() });
-  if(!Object.keys(out).length) throw new Error('code में कोई key नहीं');
-  return out;
-}
 $('kSave').onclick = () => {
   const ov = LS.get('ov', {});
   [['tdKey', 'kTd'], ['gKey', 'kG'], ['fbUrl', 'kFb']].forEach(([k, id]) => { ov[k] = $(id).value.trim() });
@@ -1014,9 +1041,14 @@ $('kSave').onclick = () => {
   if(code){ try{ Object.assign(ov, parseKeys(code)) }catch(e){ toast('Keys code पढ़ा नहीं गया: ' + e.message); return } }
   LS.set('ov', ov); toast('✓ Save'); more(); refreshNews(true); peek();
 };
+/* v1.1.1 📋 Laptop link: isi phone ki keys ek link me (sirf apne laptop par kholna). Link ka #keys=… hissa server tak jaata hi nahi (browser ke andar). */
+{ const kl = $('kLink'); if(kl) kl.onclick = async () => {
+  let u = ''; try{ u = keysLink(keys(), location.origin + location.pathname) }catch(e){ toast(e.message); return }
+  try{ await navigator.clipboard.writeText(u); toast('✅ Laptop link copy हो गया — WhatsApp पर सिर्फ़ अपने नंबर पर भेजें') }
+  catch(e){ const t = $('kCode'); t.value = u; t.select(); toast('Copy नहीं हुआ — box में link है, दबाकर रखें और copy करें') } } }
 $('tvSrc').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if(!b) return; S.cfg.tvSrc = b.dataset.src; LS.set('cfg', S.cfg); more(); mountTV(true) });
 /* link me #keys=... ho to keys apne aap (purane app ka share link) */
-try{ if(location.hash.includes('keys=')){ const k = parseKeys(location.hash); LS.set('ov', Object.assign(LS.get('ov', {}), k)); history.replaceState(null, '', location.pathname); setTimeout(() => toast('✅ Keys आ गईं'), 500) } }catch(e){}
+try{ if(location.hash.includes('keys=')){ const k = parseKeys(location.hash); LS.set('ov', Object.assign(LS.get('ov', {}), k)); history.replaceState(null, '', location.pathname + location.search); setTimeout(() => toast('✅ Keys आ गईं'), 500) } }catch(e){}
 
 
 /* ---------- v1.0.21 🕵 EA जाँच: Investor ID se, bina VPS (INVESTOR-ID ka Strategy Scan workflow, src/investor.js) ----------

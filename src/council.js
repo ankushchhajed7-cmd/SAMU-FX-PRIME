@@ -42,7 +42,7 @@ const ist = t => { const d = new Date(t + 5.5 * 3600e3); let h = d.getUTCHours()
    sp = spreadOf() · spDef · news = {ok, locked, next: {t, title, cur}, until, why} · bn = Binance 1m klines (ya null)
    rec = {n, win, sum, ok: {n, win}} isi pair ka 🏛 record · src = {feed: 'mt5'|'td', at} */
 export function council({p5 = null, b1 = [], b5 = [], b15 = [], b1h = [], live = 0, sym = '', now = Date.now(), d = 3, per = 1,
-  sp = {v: null, src: 'none'}, spDef = 0, news = {}, bn = null, rec = null, src = {}} = {}){
+  sp = {v: null, src: 'none'}, spDef = 0, news = {}, bn = null, rec = null, src = {}, mkt = null, nodata = ''} = {}){
   const fx = v => isFinite(v) ? (+v).toFixed(d) : '—';
   const feedName = src.feed === 'mt5' ? 'MT5 feed' : src.feed === 'td' ? 'TwelveData' : 'candles';
   const tAt = src.at || now, A = {};
@@ -158,7 +158,10 @@ export function council({p5 = null, b1 = [], b5 = [], b15 = [], b1h = [], live =
   const tie = buy.length === sell.length, n = dir === 'BUY' ? buy.length : sell.length, against = dir === 'BUY' ? sell.length : buy.length;
   const score = bw + sw > 0 ? Math.round((dir === 'BUY' ? bw : sw) / (bw + sw) * 100) : 50;
   const why = [];
-  if(!p5) why.push('5m candles नहीं मिलीं');
+  /* v1.1.1: bazaar band / data nahi = saaf wajah pehle (laptop photo 25 Dec) */
+  if(mkt && mkt.closed) why.push(mkt.why);
+  if(nodata) why.push('Data नहीं: ' + nodata);
+  else if(!p5) why.push('5m candles नहीं मिलीं');
   if(news.locked) why.push('News lock का समय');
   if(p5 && !news.locked && late) why.push('5m candle बंद हो गई');
   const go = !why.length;
@@ -201,7 +204,8 @@ export function council({p5 = null, b1 = [], b5 = [], b15 = [], b1h = [], live =
     {k: 'news', ok: !news.locked, t: A.news.vt === 'साफ़' ? 'News साफ़' : A.news.vt === 'रुको' ? 'News lock' : 'News ?'},
     {k: 'sp', ok: !spBad, info: true, t: spv != null ? `Spread ${fx(spv)}${spBad ? ' ज़्यादा' : ''}` : 'Spread पता नहीं'},
     {k: 'reg', ok: true, info: true, t: 'बाज़ार ' + A.reg.vt}];
-  return {v: CO_VERSION, kind: 'council', at: now, sym, final, type: go ? type : null, ty, q: go ? (strong ? 'ok' : 'weak') : '', weak, dir,
+  return {v: CO_VERSION, kind: 'council', at: now, sym, closed: !!(mkt && mkt.closed), mkt: mkt && mkt.closed ? mkt.kind : '', nodata: nodata || '',
+    big: mkt && mkt.closed ? (mkt.kind === 'stale' ? 'Data रुका' : 'बाज़ार बंद') : nodata ? 'Data नहीं' : '', sub: mkt && mkt.closed ? mkt.tag : nodata ? 'नीचे देखें: keys कैसे डालें' : '', final, type: go ? type : null, ty, q: go ? (strong ? 'ok' : 'weak') : '', weak, dir,
     waitMin: go ? 0 : 1, why, gates, levels: lv, sp, until, votes: {buy: buy.length, sell: sell.length}, n4: n, n6: n, team: n, against, score, conf: score,
     even: tie, reasons, wrong, px,
     agents: COUNCIL.map(a => Object.assign({}, a, A[a.k], {vote: a.role === 'vote', opp: a.role === 'vote' && go && (A[a.k].v === 'BUY' || A[a.k].v === 'SELL') && A[a.k].v !== dir}))};

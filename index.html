@@ -297,6 +297,10 @@ body.desk #pairs{flex-wrap:wrap}
 body.desk .council .cogrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:18px;align-items:start}
 body.desk .council .coright{margin-top:0}
 body.desk .cobig{font-size:60px}
+.cosetup{margin:10px 0;padding:11px 12px;border:1px solid rgba(233,196,106,.55);border-radius:12px;background:linear-gradient(160deg,rgba(233,196,106,.12),rgba(255,255,255,.03));font-size:13px;line-height:1.5}
+.cosetup b{color:#e9c46a;display:block;margin-bottom:4px}.cosetup ol{margin:4px 0 6px 18px;padding:0}.cosetup li{margin:3px 0}.cosetup li b{display:inline;color:#f5f2eb}
+.cosetup .two{display:flex;gap:6px}.cosetup input{flex:1;min-width:0;min-height:38px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:inherit;padding:0 10px}
+body.desk .cosetup{font-size:15px}
 </style>
 </head>
 <body>
@@ -369,7 +373,9 @@ body.desk .cobig{font-size:60px}
    <div class="fld"><label class="lbl" for="kFb">Firebase URL</label><input id="kFb" autocomplete="off" placeholder="खाली = पुराने app वाला"></div>
    <div class="fld"><label class="lbl" for="kFa">Firebase Auth (secret)</label><input id="kFa" autocomplete="off" placeholder="SamuSignal Settings → Firebase Auth → 📋 Copy"></div>
    <div class="fld"><label class="lbl" for="kCode">या पुराने app का keys code (SAI1:… / #keys=…)</label><input id="kCode" autocomplete="off" placeholder="यहाँ paste करें"></div>
-   <div class="two"><button class="ok" id="kSave">Save</button></div></div>
+   <div class="two"><button class="ok" id="kSave">Save</button></div>
+   <div class="two" style="margin-top:6px"><button class="chip" id="kLink" type="button">📋 Laptop link copy</button></div>
+   <div class="note">Laptop / दूसरे phone पर keys: यह link copy करके WhatsApp पर <b>सिर्फ़ अपने नंबर</b> पर भेजें, laptop पर खोलें। किसी और को न भेजें।</div></div>
   <div class="card"><b>📡 Data</b><div class="note" id="dataInfo">—</div></div>
  </section>
 

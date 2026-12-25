@@ -58,8 +58,8 @@ export function councilSvg(B, fmt, S = 400){
   s += `<circle cx="${cx}" cy="${cy}" r="${cr - 12}" fill="none" stroke="#24232a" stroke-width="7"/>`;
   if(go) s += `<circle cx="${cx}" cy="${cy}" r="${cr - 12}" fill="none" stroke="url(#cog)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * (cr - 12) * sc).toFixed(1)} 999" transform="rotate(-90 ${cx} ${cy})"/>`;
   s += `<text x="${cx}" y="${(cy - cr * .42).toFixed(1)}" text-anchor="middle" fill="#d4af37" font-size="${(S * .02 * F).toFixed(1)}" font-weight="800" letter-spacing="3">CHIEF AI</text>`;
-  s += `<text x="${cx}" y="${(cy + cr * .16).toFixed(1)}" text-anchor="middle" fill="url(#${fg})" font-size="${(S * (go ? .105 : .07)).toFixed(1)}" font-weight="900" class="cofin">${esc(go ? B.final : 'रुकें')}</text>`;
-  s += `<text x="${cx}" y="${(cy + cr * .42).toFixed(1)}" text-anchor="middle" fill="#f5f2eb" font-size="${(S * .026 * (small ? 1.15 : 1)).toFixed(1)}" font-weight="800">${esc(go ? `${B.type} · ${fmt(B.levels.entry)}` : (B.why[0] || ''))}</text>`;
+  s += `<text x="${cx}" y="${(cy + cr * .16).toFixed(1)}" text-anchor="middle" fill="url(#${fg})" font-size="${(S * (go ? .105 : B.big ? .06 : .07)).toFixed(1)}" font-weight="900" class="cofin">${esc(go ? B.final : B.big ? '🔒 ' + B.big : 'रुकें')}</text>`;
+  s += `<text x="${cx}" y="${(cy + cr * .42).toFixed(1)}" text-anchor="middle" fill="#f5f2eb" font-size="${(S * .026 * (small ? 1.15 : 1)).toFixed(1)}" font-weight="800">${esc(go ? `${B.type} · ${fmt(B.levels.entry)}` : (B.sub || B.why[0] || ''))}</text>`;
   if(go) s += `<text x="${cx}" y="${(cy + cr * .64).toFixed(1)}" text-anchor="middle" fill="${ok ? '#2fd48a' : '#ffb547'}" font-size="${(S * .021 * F).toFixed(1)}" font-weight="800">${ok ? '✓ पक्का' : '⚠ कमज़ोर'} · Score ${B.score}</text>`;
   return `<svg viewBox="0 0 ${S} ${S}" class="cosvg" role="img" aria-label="AI COUNCIL: ${esc(B.final)}">${s}</svg>`;
 }
