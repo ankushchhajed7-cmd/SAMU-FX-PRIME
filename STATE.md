@@ -1,5 +1,19 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.0 — 🏛 AI COUNCIL: 10 AI agent + Chief AI, saare forex pair, laptop ka ek-page roop (25 Dec 2026, user)
+- User (24 Dec): "फॉरेक्स ट्रेडिंग में कोई ऐसा सिस्टम ... हर एक पॉइंट का परफेक्ट डिसीजन दिखना चाहिए, वो भी रियल में, फेक कुछ भी नहीं" -> plan + preview. Pehla preview pasand nahi ("9-10 AI एजेंट हो, सबका अलग अलग लुक, डायग्नोसिस") -> 3 naye design, user ne **Design B (AI Council)** chuna ("बी सही है"), phir: "मोबाइल का SAMU FX PRIME में एक फाइनल करना और लैपटॉप का एक लिंक देना" + "ऑल फॉरेक्स पेयर ऐड करना है".
+- **Naya `src/council.js`** (pure, `tests/council.test.mjs` 9 test): 10 agent, har ek apne asli data se; data na mile to "—" aur wajah (koi number banaya nahi):
+  01 News Sentinel (MT5 calendar, lock = रुको) · 02 Risk Guardian (live spread vs seema, badi candle) — रोक-जाँच
+  03 Trend Navigator (5m EMA50 dhalaan + 15m / 1H EMA20) · 04 Price Action (purana ⚡ 5m card ke 4 hisse = **1 vote**, 3/4 se kam = —) · 05 Momentum (5m RSI 14: BUY 50–70, SELL 30–50) · 06 Order Flow (Binance taker, warna 1-min andaaza) · 07 Smart Money (aaj high / low, pichhle ghante ka high / low, sweep) · 08 Volume Scout (Binance 1m volume, warna 1-min range) — 6 vote
+  09 Market Regime (5m ADX 14: TREND / हल्का / RANGE) · 10 Record Auditor (isi phone ka 🏛 record, `e.ck = 1` wale)
+- **Chief AI:** 6 vote me jis taraf zyada. ✅ पक्का = 6 me se 5+ saath + spread theek + badi candle nahi. Baaki ⚠ कमज़ोर (sirf LIMIT / STOP). Vote barabar = bhi कमज़ोर LIMIT, disha Trend Navigator ki (user 23 Dec: WAIT nahi chahiye). WAIT sirf news lock / data nahi / candle band. Order type brain5 jaisa (x = is candle me chaal ATR me; RANGE me pakka bhi 0.5 ATR par LIMIT). SL / TP nahi (PERSONAL FX S6). Score = 6 vote ka confidence jod (BUY taaqat %). "क्यों" 3 line + "कब गलत" (pichhli 3 candle ka low / high).
+- **Naya `src/councilui.js`:** sone ka gola (Chief AI beech me, 10 agent chaaron or, rekha rang = vote, ghera = confidence, ulta agent jhapakta), BUY / SELL taaqat patti, har agent ki baat chat jaisi (key number + source + jaanch ka samay). Gola ka agent dabao = uski chat line chamakti.
+- **app.js:** ANALYSIS ab `council()` se (S.brain = council nateeja) — AUTO, tone (sirf ✅ पक्का), MT5 button (sl 0 tp 0, body me team / score bhi), 🏛 record / CSV, पिछली जाँचें sab waise hi. Purana brain5 / 🧠 gola code bacha (Price Action agent usi ka 4-hissa card). Purane 9 kadam "📜 पुरानी जाँच देखें" button me.
+- **Saare pair:** UI_PAIRS = USOIL, XAUUSD + 28 forex (pehle 8 + USOIL). Binance order flow / volume sirf USOIL + gold me; baaki pair par Order Flow "अंदाज़ा (1-min)" aur Volume "1-min candle का फैलाव" saaf likha.
+- **Laptop link:** `?desk=1` (ya 1100px+ chaudi screen) = ek page: baayen pair + TradingView chart + buttons, daayen 🏛 gola + faisla + "क्यों", aur chat. URL: https://ankushchhajed7-cmd.github.io/SAMU-FX-PRIME/?desk=1
+- Tests 171 pass. Headless Chrome (asli US OIL 1-min fixture, feed / Binance / news mock): mobile 430px aur laptop 1920px dono me gola, chat, faisla card, MT5 button bane, koi error nahi. SACH: asli phone / laptop par live market me nahi dekha; council ka koi backtest abhi nahi (Lab me karna baaki).
+- Default chune (user ne 4 faisle nahi bataye, badal sakte hain): SL / TP PERSONAL FX ke paas, vote barabar = कमज़ोर LIMIT, Lab backtest build ke saath-saath (abhi baaki).
+
 ## v1.0.40 — 🤖 AUTO फिर पहले वाले समय पर: हर 5m candle के 2:30 पर (23 Dec 2026, user)
 - User: "Abhi her minute msi analysis ho raha hai..1 st system mai alag tha analysis time" -> poochne par "पहले वाला समय".
 - AUTO ab v1.0.32 se pehle jaisa: har 5 minute candle ke 2:30 par ek ANALYSIS (der ho to 4:45 tak). Har-minute wala band. MT5 feed band ho tab bhi wahi 2:30 (pehle bhi yahi tha).

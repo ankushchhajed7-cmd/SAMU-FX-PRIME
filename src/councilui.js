@@ -1,0 +1,79 @@
+/* SAMU FX PRIME v1.1.0 — 🏛 AI COUNCIL ka design (user 25 Dec 2026: Design B chuna).
+   Beech me Chief AI ka sone wala gola, 10 agent chaaron or (har ek ka apna rang + icon), rekha ka rang = vote, ghera = confidence.
+   Neeche BUY / SELL taaqat ki patti, aur har agent ki baat chat jaisi (asli data + source + samay).
+   Sirf HTML / SVG string banata (DOM nahi) — tests/council.test.mjs. */
+const IC = {
+  news: '<path d="M5 6h11v13H7a2 2 0 0 1-2-2z"/><path d="M16 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 12h5M8 15h3"/>',
+  shield: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+  trend: '<path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/>',
+  candle: '<path d="M8 3v4M8 15v6M16 3v3M16 17v4"/><rect x="6" y="7" width="4" height="8" rx="1"/><rect x="14" y="6" width="4" height="11" rx="1"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  drop: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/><path d="M9 14a3 3 0 0 0 3 3"/>',
+  bank: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+  bars: '<path d="M5 20V12M10 20V6M15 20v-9M20 20V9"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/>'
+};
+export const icon = (k, c, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || ''}</svg>`;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+export const VCOL = {BUY: '#2fd48a', SELL: '#ff5a63', OK: '#5aa9ff', WARN: '#ffb547', STOP: '#ff5a63', CTX: '#ff6fcf', INFO: '#c9c9d1', '—': '#6b6f74'};
+export const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})` };
+const istHm = t => { const d = new Date(t + 5.5 * 3600e3); let h = d.getUTCHours(); const m = String(d.getUTCMinutes()).padStart(2, '0'), s = String(d.getUTCSeconds()).padStart(2, '0'), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${m}:${s} ${ap}` };
+export const vpill = (a, cls = '') => `<span class="cvp ${cls}" style="--vc:${VCOL[a.v] || '#6b6f74'}">${esc(a.vt)}</span>`;
+
+/* Chief AI ka gola. fmt = bhaav likhne ka fn, S = size (px, viewBox) */
+export function councilSvg(B, fmt, S = 400){
+  const cx = S / 2, cy = S / 2, R = S * .355, nr = S * .052, cr = S * .2, small = S < 520, F = small ? 1.45 : 1, n = B.agents.length;
+  const go = B.final !== 'WAIT', fc = B.final === 'BUY' ? '#2fd48a' : B.final === 'SELL' ? '#ff5a63' : '#c9c9d1', ok = go && B.q === 'ok';
+  const fg = B.final === 'BUY' ? 'cobuy' : B.final === 'SELL' ? 'cosell' : 'cosil';
+  let s = `<defs>
+   <linearGradient id="cog" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#d4af37"/><stop offset=".6" stop-color="#7a5c18"/><stop offset="1" stop-color="#f0d27c"/></linearGradient>
+   <linearGradient id="cos" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#8b8e97"/><stop offset="1" stop-color="#e6e8ed"/></linearGradient>
+   <linearGradient id="cobuy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8ffe3"/><stop offset=".5" stop-color="#36d98f"/><stop offset="1" stop-color="#119a5f"/></linearGradient>
+   <linearGradient id="cosell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd0d3"/><stop offset=".5" stop-color="#ff5a63"/><stop offset="1" stop-color="#b8222c"/></linearGradient>
+   <linearGradient id="cosil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b8bbc2"/><stop offset="1" stop-color="#7d8089"/></linearGradient>
+   <radialGradient id="coc"><stop offset="0" stop-color="${B.final === 'SELL' ? '#2a1416' : '#13231b'}"/><stop offset=".7" stop-color="#0e0f0f"/><stop offset="1" stop-color="#0a0a0c"/></radialGradient>
+   <radialGradient id="coglow"><stop offset="0" stop-color="${hexA(fc, .32)}"/><stop offset="1" stop-color="${hexA(fc, 0)}"/></radialGradient>
+   <filter id="cobl"><feGaussianBlur stdDeviation="${S * .012}"/></filter></defs>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="${cr * 1.9}" fill="url(#coglow)"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="url(#cos)" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="3 7"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="${R * .72}" fill="none" stroke="rgba(212,175,55,.18)" stroke-width="1"/>`;
+  const P = B.agents.map((a, i) => { const t = -Math.PI / 2 + i * 2 * Math.PI / n; return {a, t, x: cx + R * Math.cos(t), y: cy + R * Math.sin(t)} });
+  P.forEach(({a, t, x, y}) => { const col = VCOL[a.v] || '#6b6f74', x2 = cx + (cr + 6) * Math.cos(t), y2 = cy + (cr + 6) * Math.sin(t), dim = a.v === '—';
+    s += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-opacity="${dim ? .2 : .55}" stroke-width="${(1 + (a.conf || 0) / 40).toFixed(2)}"${dim ? ' stroke-dasharray="3 4"' : ''}/>`;
+    if(!dim) s += `<circle cx="${((x + x2) / 2).toFixed(1)}" cy="${((y + y2) / 2).toFixed(1)}" r="${(S * .006).toFixed(1)}" fill="${col}"/>` });
+  P.forEach(({a, t, x, y}) => { const c = a.c, vc = VCOL[a.v] || '#6b6f74', k = nr * 1.05 / 12, fr = Math.max(0, Math.min(100, a.conf || 0)) / 100;
+    s += `<g class="cnode${a.opp ? ' copp' : ''}${ok && a.v === B.final ? ' cwith' : ''}" data-k="${a.k}">`;
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(nr * 1.6).toFixed(1)}" fill="${hexA(c, .16)}" filter="url(#cobl)"/>`;
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${nr.toFixed(1)}" fill="#121218" stroke="${c}" stroke-width="2.2"/>`;
+    if(fr > 0) s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(nr + 5).toFixed(1)}" fill="none" stroke="${vc}" stroke-width="2" stroke-dasharray="${(2 * Math.PI * (nr + 5) * fr).toFixed(1)} 999" transform="rotate(-90 ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+    s += `<g transform="translate(${(x - 12 * k).toFixed(1)} ${(y - 12 * k).toFixed(1)}) scale(${k.toFixed(3)})" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[a.ic] || ''}</g>`;
+    const below = Math.sin(t) > -0.3, ly = below ? y + nr + S * .04 : y - nr - S * .045, fs = S * .024 * (small ? 1.1 : 1);
+    s += `<text x="${x.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${c}" font-size="${fs.toFixed(1)}" font-weight="800">${esc(a.name)}</text>`;
+    const pw = S * .075 * F * (String(a.vt).length > 6 ? 1.35 : 1), ph = S * .03 * F, py = ly + S * .012;
+    s += `<rect x="${(x - pw / 2).toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" rx="${(ph / 2).toFixed(1)}" fill="${hexA(vc, .14)}" stroke="${vc}" stroke-width="1"/><text x="${x.toFixed(1)}" y="${(py + ph * .72).toFixed(1)}" text-anchor="middle" fill="${vc}" font-size="${(S * .019 * F).toFixed(1)}" font-weight="800">${esc(a.vt)}</text></g>` });
+  s += `<circle cx="${cx}" cy="${cy}" r="${cr + 4}" fill="none" stroke="url(#cog)" stroke-width="5"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="${cr}" fill="url(#coc)"/>`;
+  const sc = Math.max(0, Math.min(100, B.score || 0)) / 100;
+  s += `<circle cx="${cx}" cy="${cy}" r="${cr - 12}" fill="none" stroke="#24232a" stroke-width="7"/>`;
+  if(go) s += `<circle cx="${cx}" cy="${cy}" r="${cr - 12}" fill="none" stroke="url(#cog)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * (cr - 12) * sc).toFixed(1)} 999" transform="rotate(-90 ${cx} ${cy})"/>`;
+  s += `<text x="${cx}" y="${(cy - cr * .42).toFixed(1)}" text-anchor="middle" fill="#d4af37" font-size="${(S * .02 * F).toFixed(1)}" font-weight="800" letter-spacing="3">CHIEF AI</text>`;
+  s += `<text x="${cx}" y="${(cy + cr * .16).toFixed(1)}" text-anchor="middle" fill="url(#${fg})" font-size="${(S * (go ? .105 : .07)).toFixed(1)}" font-weight="900" class="cofin">${esc(go ? B.final : 'रुकें')}</text>`;
+  s += `<text x="${cx}" y="${(cy + cr * .42).toFixed(1)}" text-anchor="middle" fill="#f5f2eb" font-size="${(S * .026 * (small ? 1.15 : 1)).toFixed(1)}" font-weight="800">${esc(go ? `${B.type} · ${fmt(B.levels.entry)}` : (B.why[0] || ''))}</text>`;
+  if(go) s += `<text x="${cx}" y="${(cy + cr * .64).toFixed(1)}" text-anchor="middle" fill="${ok ? '#2fd48a' : '#ffb547'}" font-size="${(S * .021 * F).toFixed(1)}" font-weight="800">${ok ? '✓ पक्का' : '⚠ कमज़ोर'} · Score ${B.score}</text>`;
+  return `<svg viewBox="0 0 ${S} ${S}" class="cosvg" role="img" aria-label="AI COUNCIL: ${esc(B.final)}">${s}</svg>`;
+}
+/* BUY / SELL taaqat: 6 vote ka confidence jod */
+export function strengthBar(B){
+  const v = B.agents.filter(a => a.vote), bw = v.filter(a => a.v === 'BUY').reduce((p, a) => p + (a.conf || 0), 0), sw = v.filter(a => a.v === 'SELL').reduce((p, a) => p + (a.conf || 0), 0);
+  const b = bw + sw > 0 ? Math.round(bw / (bw + sw) * 100) : 50;
+  return `<div class="cstr"><div class="cstrh"><b class="pos">BUY ताक़त ${b}%</b><small>वोट × confidence</small><b class="neg">${100 - b}% SELL</b></div><div class="cstrb"><i style="width:${b}%"></i><i></i></div></div>`;
+}
+/* har agent ki baat — chat jaisi */
+export function chatHtml(B){
+  return B.agents.map(a => { const c = a.c;
+    return `<div class="cmsg" data-k="${a.k}" style="--ac:${c}"><div class="cav">${icon(a.ic, c, 18)}</div><div class="cbub">
+      <div class="chd"><b>${esc(a.name)}</b><small>${esc(a.hi)}</small>${vpill(a)}</div>
+      <div class="ctx">${esc(a.t)}</div>
+      <div class="cft"><span class="ckey">${esc(a.key || '—')}</span><span class="csrc"><i></i>${esc(a.src || '')} · ${istHm(a.at || B.at)}</span></div></div></div>` }).join('');
+}
