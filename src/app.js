@@ -21,10 +21,11 @@ import {council} from './council.js';   /* v1.1.0 🏛 AI COUNCIL: 10 agent + Ch
 import {councilSvg, strengthBar, chatHtml, icon as coIcon} from './councilui.js';
 import {marketState} from './market.js';   /* v1.1.1 🔒 बाज़ार बंद (छुट्टी / शनि-रवि / gold-oil break / रुका data) */
 import {parseKeys, keysLink} from './keyslink.js';   /* v1.1.1 📋 laptop link */
+import {chiefHtml, cardsHtml, footHtml} from './deskui.js';   /* v1.1.2 laptop = Design A (Command Center) */
 import {usdPer} from './train.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.1';
+export const VERSION = '1.1.2';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -296,6 +297,32 @@ function brainUI(B){
 /* v1.1.0 🏛 AI COUNCIL card (user 25 Dec: Design B — "बी सही है"). Mobile: gola -> taaqat -> faisla -> chat. Laptop (body.desk): baayen gola + faisla, daayen chat.
    Order, MT5 button, tone, record sab purane 🧠 jaise (S.brain = council ka nateeja). */
 const desk = () => document.body.classList.contains('desk');
+/* v1.1.2 (user 25 Dec: "सेम टू सेम" Design A laptop preview): chart ke daayen CHIEF AI box, neeche 10 agent card 5-5, phir क्यों / Levels / आज का सच */
+function deskChief(B){ const dc = $('deskChief'); if(!dc) return; const f = v => fx(B ? B.sym : S.sym, v);
+  dc.innerHTML = chiefHtml(B, f, B ? {mt5: p5BtnTxt(), box: p5SendHtml()} : {});
+  const m = $('p5Mt5'); if(m) m.onclick = () => sendP5();
+  const mark = (me, txt) => { const e = S.brainE; if(!e || !B || e.at !== B.at){ toast('यह फ़ैसला record में नहीं जुड़ा (इसी pair का पिछला order अभी चालू है या बाज़ार बंद)'); return }
+    e.me = me; saveBrain(); toast(txt); const t = $('dTook'), k = $('dSkip'); if(t) t.classList.toggle('on', me === 'took'); if(k) k.classList.toggle('on', me === 'skip') };
+  const t = $('dTook'), k = $('dSkip'); if(t) t.onclick = () => mark('took', '✓ लिखा: आपने यह order लिया'); if(k) k.onclick = () => mark('skip', '✓ लिखा: आपने यह order छोड़ा');
+  if(B && S.brainE && S.brainE.at === B.at && S.brainE.me){ (S.brainE.me === 'took' ? t : k)?.classList.add('on') }
+}
+function deskUI(B, box){
+  const sym = B.sym, f = v => fx(sym, v), go = B.final !== 'WAIT';
+  const recL = S.brainL.filter(e => e.sym === sym && e.ck), st = brainStats(recL);
+  const d0 = Math.floor((Date.now() + 5.5 * 3600e3) / 864e5) * 864e5 - 5.5 * 3600e3, td = S.brainL.filter(e => e.ck && e.at >= d0), ts = brainStats(td);
+  const day = {n: td.length, win: ts.win, lock: ts.lock, rest: ts.open + ts.pend};
+  const lg = S.brLog.filter(e => e.sym === sym).slice(0, 60), nT = lg.filter(e => e.f !== 'WAIT' && !/⚠/.test(e.f)).length;
+  const logH = lg.length ? `<details class="brdet"><summary>🏛 पिछली जाँचें (${lg.length}, ${nT} पक्के)</summary><div class="brlog">${lg.map(e => `<div><b>${hm(e.at)}</b> <code>${e.v}</code> <span class="${e.f === 'WAIT' || /⚠/.test(e.f) ? '' : 'pos'}">${esc(e.f)}</span>${e.sp != null ? ` · sp ${fx(sym, e.sp)}` : ''}${e.w ? ` · ${esc(e.w)}` : ''}${e.a ? '' : ' · हाथ से'}</div>`).join('')}</div></details>` : '';
+  deskChief(B);
+  box.innerHTML = `${setupHtml(B)}${cardsHtml(B, f)}${footHtml(B, f, day)}${logH}
+   <div class="rec">🏛 Council का record (${esc(SPECS[sym].n)}): ${st.n} बंद · ${st.win} जीते · ${st.lock} बार −$2 · कुल ${st.sum >= 0 ? '+' : '−'}$${Math.abs(st.sum).toFixed(2)}${st.open || st.pend ? ` · ${st.open} चालू, ${st.pend} इंतज़ार` : ''}${st.n < 30 ? ' (30 से कम, अभी भरोसा मत करें)' : ''}</div>
+   <div class="two" style="margin-top:6px"><button class="chip" id="brCsv">⬇ 🏛 record CSV</button></div>`;
+  $('brCsv').onclick = () => brainCsv();
+  { const ls = $('lkSave'); if(ls) ls.onclick = () => { try{ const k = parseKeys($('lkCode').value); LS.set('ov', Object.assign(LS.get('ov', {}), k)); toast('✅ Keys आ गईं — अब ANALYSIS चल रहा है'); peek(); run(null) }catch(e){ toast('Keys पढ़ी नहीं गईं: ' + e.message) } } }
+  autoUI(); toneSync();
+  clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
+  if(go && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && !(S.p5c && S.p5c.sent)) b.innerHTML = p5SendHtml() });
+}
 function councilEmpty(s, sym, now, why){
   const sp = SPECS[sym], lk = S.lock || {}, recL = S.brainL.filter(e => e.sym === sym && e.ck), st = brainStats(recL);
   const B = council({sym, now, d: sp.d, per: usdPer(sym), spDef: spread(sym), news: {ok: !!S.news.ok, why: S.news.why, locked: !!lk.locked, next: lk.next, until: lk.until, ev: lk.ev},
@@ -315,6 +342,7 @@ function setupHtml(B){
 }
 function councilUI(B){
   const box = $('brBox'); if(!box) return; box.style.display = ''; box.classList.add('council'); $('pipe').classList.add('brok');
+  if(desk()) return deskUI(B, box);
   const sym = B.sym, L = B.levels, go = B.final !== 'WAIT', ok = go && B.q === 'ok', f = v => fx(sym, v);
   const recL = S.brainL.filter(e => e.sym === sym && e.ck), st = brainStats(recL);
   const TN = {MARKET: 'अभी के भाव पर', LIMIT: 'भाव वापस इस भाव तक आए तो', STOP: 'भाव इस भाव को तोड़े तो'};
@@ -324,9 +352,9 @@ function councilUI(B){
   const byH = st.by && st.by.length ? `<div class="rec">${st.by.map(g => `${esc(g.k)}: ${g.n} · ${g.pct}% जीत · ${g.sum >= 0 ? '+' : '−'}$${Math.abs(g.sum).toFixed(2)}`).join(' | ')}</div>` : '';
   const legend = [['#2fd48a', 'BUY वोट'], ['#ff5a63', 'SELL वोट'], ['#5aa9ff', 'रोक-जाँच ठीक'], ['#ff6fcf', 'बाज़ार की हालत'], ['#6b6f74', 'अभी राय नहीं']].map(l => `<span><i style="background:${l[0]}"></i>${l[1]}</span>`).join('');
   box.innerHTML = `${pairTag(sym)}<div class="cohd"><span class="cot">🏛 AI COUNCIL</span><span class="lbl">${hm(B.at)} · 10 agent, एक फ़ैसला · हर अंक live data से</span></div>
-   <div class="cogrid"><div class="coleft">
+   <div class="cogrid"><div class="coleft"><div class="coA">
     <div class="coorb">${councilSvg(B, f, desk() ? 640 : 400)}</div>
-    ${B.big ? '' : strengthBar(B)}<div class="coleg">${legend}</div>
+    ${B.big ? '' : strengthBar(B)}<div class="coleg">${legend}</div></div><div class="coB">
     <div class="codec ${side}${ok ? ' glow' : ''}" style="--c:${ok ? (B.final === 'BUY' ? 'var(--up)' : 'var(--dn)') : 'var(--warn)'}">
      <div class="codt"><span class="cobig">${go ? B.final : 'रुकें'}</span><div class="codi"><b>${go ? `${B.type} · ${TN[B.type]} · ${f(L.entry)}` : esc(B.why.join(' · '))}</b>
       ${go ? `<small>${ok ? '✅ पक्का' : '⚠ कमज़ोर'} · टीम ${B.team}/6 ${B.final} · Score ${B.score}${B.against ? ` · ${B.against} उल्टा` : ''}</small>` : ''}<small id="brLeft"></small></div></div>
@@ -338,7 +366,7 @@ function councilUI(B){
     </div>
     ${setupHtml(B)}
     ${go ? `<div class="cowhy"><b>क्यों ${B.final}</b>${B.reasons.map(r => `<div>◆ ${esc(r)}</div>`).join('')}${B.wrong ? `<div class="cowr"><b>कब गलत:</b> ${esc(B.wrong)}</div>` : ''}</div>` : ''}
-   </div><div class="coright"><div class="cot2">COUNCIL · <span>चर्चा: हर agent की diagnosis, असली data और जाँच के समय के साथ</span></div>${chatHtml(B)}</div></div>
+   </div></div><div class="coright"><div class="cot2">COUNCIL · <span>चर्चा: हर agent की diagnosis, असली data और जाँच के समय के साथ</span></div><div class="cochat">${chatHtml(B)}</div></div></div>
    ${logH}
    <div class="rec">🏛 Council का record (${esc(SPECS[sym].n)}): ${st.n} बंद · ${st.win} जीते · ${st.lock} बार −$2 · कुल ${st.sum >= 0 ? '+' : '−'}$${Math.abs(st.sum).toFixed(2)}${st.nofill ? ` · ${st.nofill} नहीं भरे` : ''}${st.open || st.pend ? ` · ${st.open} चालू, ${st.pend} इंतज़ार` : ''}${st.n < 30 ? ' (30 से कम, अभी भरोसा मत करें)' : ''}</div>
    ${byH}<div class="two" style="margin-top:6px"><button class="chip" id="brCsv">⬇ 🏛 record CSV</button></div>`;
@@ -354,8 +382,8 @@ function councilUI(B){
 function brainCsv(){
   try{
     const ist = t => t ? new Date(t + 5.5 * 3600e3).toISOString().replace('T', ' ').slice(0, 16) : '';
-    const rows = [['समय (IST)', 'pair', 'दिशा', 'type', 'पक्का/कमज़ोर', 'entry', '4/4', 'confidence', 'spread', 'हाल', 'नतीजा', '$']]
-      .concat(S.brainL.map(e => [ist(e.at), e.name || e.sym, e.dir, e.type, e.q === 'ok' ? 'पक्का' : e.q === 'weak' ? 'कमज़ोर' : '', e.entry, e.n4 != null ? e.n4 + '/4' : '', e.conf != null ? e.conf : '', e.sp, e.st, e.res || '', e.usd != null ? e.usd : '']));
+    const rows = [['समय (IST)', 'pair', 'दिशा', 'type', 'पक्का/कमज़ोर', 'entry', '4/4', 'confidence', 'spread', 'हाल', 'नतीजा', '$', 'आपने']]
+      .concat(S.brainL.map(e => [ist(e.at), e.name || e.sym, e.dir, e.type, e.q === 'ok' ? 'पक्का' : e.q === 'weak' ? 'कमज़ोर' : '', e.entry, e.n4 != null ? e.n4 + '/4' : '', e.conf != null ? e.conf : '', e.sp, e.st, e.res || '', e.usd != null ? e.usd : '', e.me === 'took' ? 'लिया' : e.me === 'skip' ? 'छोड़ा' : '']));
     const csv = '\ufeff' + rows.map(r => r.map(x => { const v = String(x == null ? '' : x); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v }).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
     a.download = 'SAMU FX PRIME brain ' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); toast('⬇ CSV download हो रही है');
@@ -402,6 +430,11 @@ const BR_LIVE = 2 * 60e3;
 const limLeft = B => B && B.type && B.type !== 'MARKET' && B.levels && B.levels.exp ? B.levels.exp - Date.now() : 0;   /* v1.0.38: LIMIT + STOP */
 const p5Live = () => { const B = S.brain; return !!(B && B.final !== 'WAIT' && (B.type === 'MARKET' ? Date.now() < (B.levels && B.levels.exp ? B.levels.exp : B.at + BR_LIVE) : limLeft(B) > 30e3)) };   /* v1.0.38: MARKET = isi 5m candle tak */
 function p5BtnTxt(){ const c = S.p5c, B = S.brain; if(!B) return '';
+  if(desk()){   /* v1.1.2: laptop Chief box me chhota (Design A: "MT5 पर भेजो") */
+    if(c && c.sent) return 'MT5 पर भेजा ✓';
+    if(B.final === 'WAIT') return 'MT5 नहीं';
+    return p5Live() ? 'MT5 पर भेजो' : '⏱ समय गया';
+  }
   if(c && c.sent) return `🚀 ${SPECS[c.sym].n} MT5 पर भेजा ✓`;
   if(B.final === 'WAIT') return '⏸ 🧠 WAIT — MT5 नहीं';
   if(B.type !== 'MARKET') return p5Live() ? `🚀 ${SPECS[B.sym].n} ${B.final} ${B.type} ${fx(B.sym, B.levels.entry)} → MT5 · PERSONAL FX` : `⏱ ${B.type} का समय गया — अगली जाँच`;
@@ -508,7 +541,7 @@ async function run(shot, auto){
       const B = council({p5, b1: g1 ? g1.bars : [], b5: g5.bars, b15: g15.bars, b1h: g1h.bars, live, sym, now, d: sp.d, per: usdPer(sym), sp: spreadOf(qsp, spread(sym)), spDef: spread(sym),
         news: {ok: !!S.news.ok, why: S.news.why, locked: !!lk.locked, next: lk.next, until: lk.until, ev: lk.ev}, bn, rec: {n: st.n, win: st.win, sum: st.sum, ok: {n: stOk.n, win: stOk.win}}, src: {feed: g5.src, at: now},
         mkt: marketState(now, sym, g5.bars.length ? g5.bars[g5.bars.length - 1].t : null, 300e3)});
-      S.brain = B; logBrain(B, auto); const be = B.closed ? null : addBrain(S.brainL, B, {name: sp.n, per: usdPer(sym), d: sp.d, spDef: spread(sym)}); if(be){ be.ck = 1; saveBrain() }
+      S.brain = B; logBrain(B, auto); S.brainE = null; const be = B.closed ? null : addBrain(S.brainL, B, {name: sp.n, per: usdPer(sym), d: sp.d, spDef: spread(sym)}); if(be){ be.ck = 1; saveBrain(); S.brainE = be }
       councilUI(B); if(auto) autoAlert(B, sym);
       if(B.closed){ const sr = $('src'); sr.className = 'src'; sr.textContent = `🔒 ${B.big} · ${B.sub}` }
     }catch(e){ const bx = $('brBox'); if(bx){ bx.style.display = ''; bx.innerHTML = `<div class="err">🏛 AI Council नहीं चला: ${esc(e.message)}</div>` } }
@@ -1187,6 +1220,6 @@ $('refBtn').onclick = async () => {
 /* ---------- start ---------- */
 $('ver').textContent = 'v' + VERSION;
 /* v1.1.0 (user 25 Dec: "लैपटॉप का एक लिंक"): ?desk=1 ya chaudi screen = laptop layout (ek page: chart + gola + chat) */
-if(/[?&]desk\b/.test(location.search) || window.innerWidth >= 1100) document.body.classList.add('desk');
+if(/[?&]desk\b/.test(location.search) || window.innerWidth >= 1100){ document.body.classList.add('desk'); deskChief(null) }
 chips(); if(C2_ON) c2Boot(); mountTV(); lockUI(); refreshNews(true); peek(); updateTrades(); autoUI();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

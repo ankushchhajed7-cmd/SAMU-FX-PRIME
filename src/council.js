@@ -56,7 +56,7 @@ export function council({p5 = null, b1 = [], b5 = [], b15 = [], b1h = [], live =
   else if(news.ok === false) put('news', {v: 'WARN', vt: 'पता नहीं', conf: 0, t: `News calendar नहीं मिला (${news.why || 'Firebase'})। MT5 / ForexFactory में ख़ुद देखें।`, key: 'calendar नहीं', src: 'MT5 calendar'});
   else { const nx = news.next, h = nx ? (nx.t - now) / 3600e3 : null;
     put('news', {v: 'OK', vt: 'साफ़', conf: 100, t: nx ? `अगली बड़ी news ${h < 1 ? Math.max(1, Math.round(h * 60)) + ' मिनट' : r1(h) + ' घंटे'} बाद: ${nx.title} (${nx.cur}, ${ist(nx.t)})।` : 'अभी आगे कोई बड़ी (High) news calendar में नहीं।',
-      key: nx ? (h < 1 ? Math.round(h * 60) + ' मिनट' : r1(h) + ' घंटे') : 'साफ़', src: 'MT5 calendar'}) }
+      key: nx ? (h < 1 ? Math.round(h * 60) + ' मिनट' : r1(h) + ' घंटे') : 'साफ़', src: 'MT5 calendar', ev: nx ? {title: nx.title, cur: nx.cur, t: nx.t} : null}) }
 
   /* 02 Risk Guardian — spread + chaal + candle ka samay */
   const spMax = SP_MAX * TGT_USD / per, spv = sp && sp.v != null ? sp.v : null, spBad = spv != null && spv > spMax;
@@ -66,7 +66,7 @@ export function council({p5 = null, b1 = [], b5 = [], b15 = [], b1h = [], live =
   { const bad = [];
     if(spBad) bad.push(`spread ${fx(spv)} सीमा ${fx(spMax)} से ज़्यादा`);
     if(hot) bad.push(`अभी बहुत बड़ी candle (${r1(lastR / atrAvg)} गुना)`);
-    put('risk', {v: bad.length ? 'WARN' : 'OK', vt: bad.length ? 'सावधान' : 'ठीक', conf: bad.length ? 40 : 100,
+    put('risk', {v: bad.length ? 'WARN' : 'OK', vt: bad.length ? 'सावधान' : 'ठीक', conf: bad.length ? 40 : 100, spv, spMax, hot, big: atrAvg > 0 ? r1(lastR / atrAvg) : null,
       t: bad.length ? bad.join(' · ') + '। पक्का order नहीं, सिर्फ़ कमज़ोर।' : `${spv != null ? `Spread ${fx(spv)} (सीमा ${fx(spMax)})` : 'Spread पता नहीं (MT5 में देखें)'}, चाल सामान्य।`,
       key: spv != null ? 'Spread ' + fx(spv) : 'Spread —', src: spv != null ? 'MT5 feed (live)' : feedName}) }
 
@@ -76,14 +76,14 @@ export function council({p5 = null, b1 = [], b5 = [], b15 = [], b1h = [], live =
   const t15 = tfSide(c15, 20), t1h = tfSide(c1h, 20), tsum = t5 + t15 + t1h;
   const TN = s => s > 0 ? '▲' : s < 0 ? '▼' : '•';
   { const v = tsum >= 2 ? 'BUY' : tsum <= -2 ? 'SELL' : '—';
-    put('trend', {v, vt: v, conf: Math.abs(tsum) === 3 ? 85 : Math.abs(tsum) === 2 ? 65 : 0, tf: [['5m', t5], ['15m', t15], ['1H', t1h]],
+    put('trend', {v, vt: v, conf: Math.abs(tsum) === 3 ? 85 : Math.abs(tsum) === 2 ? 65 : 0, tf: [['5m', t5], ['15m', t15], ['1H', t1h]], sp: c5.slice(-36).map(b => b.c),
       t: c5.length < 60 ? '5m candles कम (EMA50 के लिए 60 चाहिए)' : `5m ${TN(t5)} · 15m ${TN(t15)} · 1H ${TN(t1h)} — ${v === '—' ? 'तीनों एक तरफ़ नहीं' : `3 में से ${Math.abs(tsum) === 3 ? 3 : 2} ${v === 'BUY' ? 'ऊपर' : 'नीचे'}`}।`,
       key: `${[t5, t15, t1h].filter(x => x === sgn(v)).length || 0}/3 TF`}) }
 
   /* 04 Price Action — purana ⚡ 5m card (4 hisse: chal rahi candle, 1-min, 3 candle, EMA20) = 1 vote */
   if(p5 && Array.isArray(p5.parts)){
     const n = p5.parts.filter(x => sgn(p5.dir) * x.v > 0.05).length, v = p5.even || n < 3 ? '—' : p5.dir;
-    put('pa', {v, vt: v, conf: v === '—' ? 0 : p5.conf, n4: n, parts: p5.parts.map(x => [x.k, x.v]),
+    put('pa', {v, vt: v, conf: v === '—' ? 0 : p5.conf, n4: n, parts: p5.parts.map(x => [x.k, x.v]), cs: c5.slice(-8).map(b => [b.o, b.h, b.l, b.c]),
       t: `${n}/4 हिस्से ${p5.dir} के साथ (चल रही 5m candle, 1-min दबाव, 3 candle, EMA20) · confidence ${p5.conf}%${p5.even ? ' · दबाव लगभग बराबर' : ''}।`, key: `${n}/4 · ${p5.conf}%`});
   } else put('pa', {t: '5m candles नहीं मिलीं', key: '—'});
 
@@ -121,19 +121,19 @@ export function council({p5 = null, b1 = [], b5 = [], b15 = [], b1h = [], live =
   }
 
   /* 08 Volume Scout — Binance 1m volume (USOIL / gold), warna 5m candle range; disha = pichhli 5 candle ka jod */
-  { let ratio = null, dir = 0, how = '';
+  { let ratio = null, dir = 0, how = '', vb = null;
     if(Array.isArray(bn) && bn.length >= 15){
       const R = bn.filter(r => Array.isArray(r) && +r[0] + TF1 <= now), last = R.slice(-5), base = R.slice(-25, -5);
       const av = base.reduce((p, r) => p + +r[5], 0) / (base.length || 1), lv = last.reduce((p, r) => p + +r[5], 0) / (last.length || 1);
-      if(av > 0){ ratio = lv / av; dir = Math.sign(last.reduce((p, r) => p + (+r[4] - +r[1]), 0)); how = 'Binance 1m volume' }
+      if(av > 0){ ratio = lv / av; dir = Math.sign(last.reduce((p, r) => p + (+r[4] - +r[1]), 0)); how = 'Binance 1m volume'; vb = {v: R.slice(-14).map(r => +r[5]), avg: av} }
     }
     if(ratio == null && c1.length >= 25){
       const last = c1.slice(-5), base = c1.slice(-25, -5), rg = b => b.h - b.l;
       const av = base.reduce((p, b) => p + rg(b), 0) / base.length, lv = last.reduce((p, b) => p + rg(b), 0) / last.length;
-      if(av > 0){ ratio = lv / av; dir = Math.sign(last.reduce((p, b) => p + (b.c - b.o), 0)); how = '1-min candle का फैलाव (volume नहीं)' }
+      if(av > 0){ ratio = lv / av; dir = Math.sign(last.reduce((p, b) => p + (b.c - b.o), 0)); how = '1-min candle का फैलाव (volume नहीं)'; vb = {v: c1.slice(-14).map(rg), avg: av} }
     }
     const v = ratio != null && ratio >= 1.2 && dir ? (dir > 0 ? 'BUY' : 'SELL') : '—';
-    put('vol', {v, vt: v, conf: v === '—' ? 0 : pct(45 + (ratio - 1) * 40), ratio: ratio != null ? r1(ratio) : null,
+    put('vol', {v, vt: v, conf: v === '—' ? 0 : pct(45 + (ratio - 1) * 40), ratio: ratio != null ? r1(ratio) : null, vb,
       t: ratio == null ? 'Volume data नहीं मिला' : `पिछले 5 मिनट ${r1(ratio)} गुना (20 मिनट के औसत से)${v === '—' ? ', कोई ख़ास ज़ोर नहीं' : ', ' + (v === 'BUY' ? 'हरी' : 'लाल') + ' candle पर ज़ोर'} · ${how}।`,
       key: ratio != null ? r1(ratio) + '× volume' : '—', src: how.startsWith('Binance') ? 'Binance' : feedName}) }
 
