@@ -25,7 +25,7 @@ import {chiefHtml, cardsHtml, footHtml} from './deskui.js';   /* v1.1.2 laptop =
 import {usdPer} from './train.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.2';
+export const VERSION = '1.1.3';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -41,7 +41,7 @@ function toast(m){ const t = $('toast'); t.textContent = m; t.style.display = 'b
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
 
 const TVI = {'5min': '5', '15min': '15', '1h': '60'};
-const UI_PAIRS = ['USOIL', 'XAU/USD', ...FX];   /* v1.1.0 (user 25 Dec: "यूएस ऑयल, गोल्ड, सारे पेयर ... ऑल फॉरेक्स पेयर ऐड करना"): 28 forex + gold + oil. Purana: [...MKTS, 'USOIL'] */   /* v1.0.13 (user 17 Dec): US30 hataya (broker min lot 0.05, user ko 0.05 nahi chahiye), USOIL joda. US30 ka purana record waisa hi */
+const UI_PAIRS = ['USOIL', 'XAU/USD', 'BTC/USD', ...FX];   /* v1.1.3 (user 26 Dec: "लैपटॉप वर्जन में BTC का पेयर ऐड करना"): BTCUSD (Exness BTCUSDm) */   /* v1.1.0 (user 25 Dec: "यूएस ऑयल, गोल्ड, सारे पेयर ... ऑल फॉरेक्स पेयर ऐड करना"): 28 forex + gold + oil. Purana: [...MKTS, 'USOIL'] */   /* v1.0.13 (user 17 Dec): US30 hataya (broker min lot 0.05, user ko 0.05 nahi chahiye), USOIL joda. US30 ka purana record waisa hi */
 const SPR = {US30: 2, USOIL: 0.04};                 /* v1.0.3: US30 (sirf MT5 feed se) */
 const spread = sym => SPR[sym] != null ? SPR[sym] : spOf(sym);
 /* v1.0.31 (user 22 Dec: "चार्ट नंबर 2 ... निकाल देना ... बाद में हम अलग से पेज पे देखेंगे"): band, code waisa hi. true = wapas */
@@ -77,7 +77,7 @@ function clearRes(){ S.res = null; S.bars = null; clearInterval(S.timer); $('pip
 
 /* ---------- 📈 TradingView live chart (user: "yahan TradingView ka auto chart, setting karke ANALYSIS dabaunga") — sirf dekhne ke liye ---------- */
 const TV30 = {OANDA: 'OANDA:US30USD', FOREXCOM: 'FOREXCOM:DJI', PEPPERSTONE: 'PEPPERSTONE:US30'};
-const tvSym = sym => sym === 'US30' ? TV30[S.cfg.tvSrc || 'OANDA'] || 'OANDA:US30USD' : sym === 'USOIL' ? 'TVC:USOIL' : (S.cfg.tvSrc || 'OANDA') + ':' + SPECS[sym].n;
+const tvSym = sym => sym === 'US30' ? TV30[S.cfg.tvSrc || 'OANDA'] || 'OANDA:US30USD' : sym === 'USOIL' ? 'TVC:USOIL' : sym === 'BTC/USD' ? 'BITSTAMP:BTCUSD' : (S.cfg.tvSrc || 'OANDA') + ':' + SPECS[sym].n;
 function mountTV(force){
   if(C2_ON) c2Mount(S.sym, S.tf, force);   /* v1.0.27: chart नंबर 2 bhi usi pair / TF par · v1.0.31: abhi band */
   const key = S.sym + '|' + S.tf + '|' + S.cfg.tvSrc; if(!force && S.tvKey === key) return; S.tvKey = key;

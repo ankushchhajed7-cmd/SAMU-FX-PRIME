@@ -13,13 +13,15 @@ export function nyParts(now){
 }
 const HOL = {'12-25': 'Christmas की छुट्टी', '1-1': 'नए साल की छुट्टी'};
 const BREAK = ['XAU/USD', 'USOIL', 'US30'];
+export const ALWAYS = ['BTC/USD'];   /* v1.1.3: BTC 24/7 — shani-ravi / chhutti band nahi (sirf data ruka ho to) */
 /* {closed, why, short, kind: 'weekend'|'holiday'|'break'|'stale'|''} */
 export function marketState(now = Date.now(), sym = '', lastBarT = null, tfMs = 300e3){
   const p = nyParts(now), hol = HOL[p.mon + '-' + p.day];
   const fresh = lastBarT != null && isFinite(lastBarT) && now - (lastBarT + tfMs) <= 20 * 60e3;   /* taaza candle aa rahi = broker khula, chhutti / break ka andaaza chhodo */
-  if(hol && !fresh) return {closed: true, kind: 'holiday', short: '🔒 बाज़ार बंद', tag: hol, why: `🔒 बाज़ार बंद — ${hol} (New York ${p.day}/${p.mon})। ${p.wd === 5 ? 'फिर हफ़्ते की छुट्टी, सोमवार तड़के (IST करीब 2:30–3:30) खुलेगा।' : 'Broker अगले दिन खोलेगा।'}`};
+  const aw = ALWAYS.includes(sym);
+  if(hol && !fresh && !aw) return {closed: true, kind: 'holiday', short: '🔒 बाज़ार बंद', tag: hol, why: `🔒 बाज़ार बंद — ${hol} (New York ${p.day}/${p.mon})। ${p.wd === 5 ? 'फिर हफ़्ते की छुट्टी, सोमवार तड़के (IST करीब 2:30–3:30) खुलेगा।' : 'Broker अगले दिन खोलेगा।'}`};
   const wk = p.wd === 6 || (p.wd === 5 && p.h >= 17) || (p.wd === 0 && p.h < 17);
-  if(wk) return {closed: true, kind: 'weekend', short: '🔒 बाज़ार बंद', tag: 'शनि-रवि की छुट्टी', why: '🔒 बाज़ार बंद — हफ़्ते की छुट्टी (शनिवार-रविवार)। सोमवार तड़के (IST करीब 2:30–3:30) खुलेगा।'};
+  if(wk && !aw) return {closed: true, kind: 'weekend', short: '🔒 बाज़ार बंद', tag: 'शनि-रवि की छुट्टी', why: '🔒 बाज़ार बंद — हफ़्ते की छुट्टी (शनिवार-रविवार)। सोमवार तड़के (IST करीब 2:30–3:30) खुलेगा।'};
   if(BREAK.includes(sym) && p.h === 17 && !fresh) return {closed: true, kind: 'break', short: '🔒 बाज़ार बंद', tag: 'रोज़ का 1 घंटे का break', why: '🔒 बाज़ार बंद — gold / oil का रोज़ का 1 घंटे का break। करीब 1 घंटे में खुलेगा।'};
   if(lastBarT != null && isFinite(lastBarT)){
     const age = now - (lastBarT + tfMs);

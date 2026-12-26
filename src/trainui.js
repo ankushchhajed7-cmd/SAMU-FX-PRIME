@@ -18,7 +18,7 @@ const dmy = t => new Date(t).toLocaleDateString('en-IN', {...IST, day: 'numeric'
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
 const fx = (sym, v) => isFinite(v) ? (+v).toFixed(SPECS[sym] ? SPECS[sym].d : 5) : '—';
 const usd = v => (v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Math.abs(v || 0).toFixed(2);
-const PAIRS = ['USOIL', ...MKTS];
+const PAIRS = ['USOIL', ...MKTS, 'BTC/USD'];   /* v1.1.3: BTC bhi (📚 STUDY) */
 const TF5 = 300e3, TF1 = 60e3;
 const RES = {RIGHT: ['✅', 'सही', 'pos'], WRONG: ['❌', 'गलत', 'neg'], TIMEOUT: ['⏱', 'समय खत्म', ''], OPEN: ['⏳', 'चल रहा', '']};
 

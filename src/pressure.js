@@ -128,7 +128,7 @@ export function orderFlow({b1 = [], t0 = 0, open = 0, live = 0, now = Date.now()
    Binance ki har 1-min kline me "taker buy base volume" hota hai = market order se KHARIDNE wala volume (asli aggressor). Bechne wala = volume − taker buy.
    Ye Binance ka apna market hai (CME / Exness nahi), par bhaav gold / WTI ke saath chalta hai. Free, bina account, public data.
    rows = Binance /fapi/v1/klines arrays [openTime, o, h, l, c, volume, closeTime, quoteVol, trades, takerBuyBase, ...] */
-export const BN_SYM = {'XAU/USD': 'XAUUSDT', USOIL: 'CLUSDT'};
+export const BN_SYM = {'XAU/USD': 'XAUUSDT', USOIL: 'CLUSDT', 'BTC/USD': 'BTCUSDT'};   /* v1.1.3: BTC = Binance BTCUSDT (asli taker data) */
 export const OFR_MIN = 0.1;   /* kharidaar 55% se upar = BUY, 45% se neeche = SELL */
 export function realFlow(rows, {t0 = 0, now = Date.now()} = {}){
   if(!Array.isArray(rows)) return null;
