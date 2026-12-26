@@ -1,5 +1,13 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.3 — ₿ BTCUSD pair जुड़ा (laptop + mobile) (26 Dec 2026, user)
+- User: "समूह एपेक्स प्राइम लैपटॉप वर्जन में BTC का पेयर ऐड करना।"
+- Laptop (`?desk=1` / 1100px+) aur mobile ek hi app — pair list me **BTCUSD** (USOIL, XAUUSD ke baad). Wahi sab: 🏛 AI Council gola + Chief faisla, MT5 button (pair "BTCUSD", EA broker suffix khud lagata, jaise XAUUSDm), ⚖ dabaav, 📚 STUDY (अभ्यास page par bhi BTC).
+- Data: MT5 Data Feed (BTCUSD; Pairs line me pehle se) warna TwelveData BTC/USD. Order flow: Binance **BTCUSDT** asli taker data (free). Chart 1: TradingView **BITSTAMP:BTCUSD**.
+- Spread default 6.4 bhaav (user ke Exness par ~640 point); seema 0.8 × $0.25 = 20 bhaav. 0.01 lot par $1 = 100 bhaav, $0.25 = 25 bhaav.
+- 🔒 बाज़ार बंद: BTC 24/7 — shani-ravi / Christmas / naya saal par band nahi (sirf aakhri candle 20 min se purani ho to "data रुका"). Baaki pair ka niyam nahi badla.
+- Tests 187 pass (naya `tests/btc.test.mjs` 2). jsdom laptop (`?desk=1`, BTC mock feed ~85,900, spread 6.4): Council card, faisla SELL STOP, MT5 order {pair BTCUSD, SELLSTOP, sl 0, tp 0, exp 4}, ⚖ aur STUDY chale, koi error nahi. SACH: asli laptop / live BTC feed par nahi dekha; Data Feed EA me BTCUSD na ho to TwelveData se aayega.
+
 ## v1.1.2 — 💻 Laptop = "Design A · Command Center" हूबहू (25 Dec 2026, user)
 - User (laptop photo, Edge): "स्क्रीन हाफ दिख रही है ... फुल स्क्रीन ... नीचे एनालिसिस का एक बटन पूरे पट्टे में ... 3 स्क्वायर कॉलम" -> phir Design A laptop preview ki photo: "सेम टू सेम इस तरह से"। Beech ka faisla hissa (v1.1.1) sirf ~280px chauda tha, "बाज़ार बंद — Christmas…" ek-ek shabd me toot raha tha.
 - **Naya `src/deskui.js`** (pure, `tests/desk.test.mjs` 6 test): `chiefHtml` (CHIEF AI · अंतिम फ़ैसला: bada BUY / SELL / 🔒 बाज़ार बंद, type + bhaav, ✓ पक्का / ⚠ कमज़ोर, AI SCORE ghera, 6 vote agent icon + vote, News / Risk / बाज़ार, buttons **MT5 पर भेजो · मैंने लिया · छोड़ा**, tone, AUTO), `cardsHtml` (10 agent rangeen card 5-5 ki 2 row, 1250px se kam par 4), har card me apna chhota chart sirf asli data se: News (agli news + samay), Risk (spread patti vs seema), Trend (5m / 15m / 1H ▲▼ + 5m close sparkline), Price Action (aakhri 8 5m candle + 4 hisse), Momentum (RSI gauge), Order Flow (ख़रीद / बिक्री % patti), Smart Money (aaj high / bhaav / low), Volume (14 bar + 20 min ka ausat), Regime (TREND / हल्का TREND / RANGE + ADX), Record (jeet / haar dots, 0 ho to 0/30); `footHtml` (क्यों BUY / SELL / रुकें + कब गलत, LEVELS: pichhle ghante high / low + aaj high / low, आज का सच: aaj ke 🏛 फ़ैसले / सही / गलत (−$2) / बाक़ी).

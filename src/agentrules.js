@@ -43,7 +43,7 @@ export const GROUPS = [
 export const MINREC = 10;                                       /* v1.2: v1.0 jaisa — PAKKA ke liye record me kam se kam itne trade */
 export const FILL_ATR = 0.1;                                    /* LIMIT bhara = bhaav entry se itne ATR aage gaya */
 /* record ka spread (Exness standard jaisa, bhaav me). Live spread pal-pal badalta — record ke liye ye tay */
-export const spOf = sym => sym === 'XAU/USD' ? 0.25 : /JPY/.test(sym) ? 0.012 : 0.00012;
+export const spOf = sym => sym === 'BTC/USD' ? 6.4 : sym === 'XAU/USD' ? 0.25 :   /* v1.1.3: BTC Exness spread ~6.4 bhaav (640 point) */ /JPY/.test(sym) ? 0.012 : 0.00012;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sgn = v => v > 0 ? 1 : v < 0 ? -1 : 0;

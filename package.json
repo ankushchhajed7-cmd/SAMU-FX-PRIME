@@ -1,10 +1,10 @@
 {
   "name": "samu-fx-prime",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "private": true,
   "type": "module",
   "description": "SAMU FX PRIME — ek ANALYSIS button, ek final trade (SAMUSIGNAL AI ka saral naya roop).",
   "scripts": {
-    "test": "node --test tests/pipeline.test.mjs tests/news.test.mjs tests/pressure.test.mjs tests/ledger.test.mjs tests/mt5.test.mjs tests/version.test.mjs tests/engine.test.mjs tests/agent.test.mjs tests/pattern.test.mjs tests/investor.test.mjs tests/keepalive.test.mjs tests/rsi.test.mjs tests/train.test.mjs tests/regime.test.mjs tests/brain.test.mjs tests/brain5.test.mjs tests/council.test.mjs tests/market.test.mjs tests/desk.test.mjs"
+    "test": "node --test tests/pipeline.test.mjs tests/news.test.mjs tests/pressure.test.mjs tests/ledger.test.mjs tests/mt5.test.mjs tests/version.test.mjs tests/engine.test.mjs tests/agent.test.mjs tests/pattern.test.mjs tests/investor.test.mjs tests/keepalive.test.mjs tests/rsi.test.mjs tests/train.test.mjs tests/regime.test.mjs tests/brain.test.mjs tests/brain5.test.mjs tests/btc.test.mjs tests/council.test.mjs tests/market.test.mjs tests/desk.test.mjs"
   }
 }
