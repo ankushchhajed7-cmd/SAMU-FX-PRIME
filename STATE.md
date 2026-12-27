@@ -1,5 +1,14 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.10 — नीचे के 5 tab पूरी चौड़ाई, पूरी app की जाँच (27 Dec 2026, user photo)
+- User: "लास्ट वाली पट्टी ... आखिरी हिस्सा ब्लाइंड दिख रहा है ... सारे ऑप्शन एक ही लाइन में बराबर" → nav grid repeat(7) से repeat(5): Analysis · Screener · Gold · EA जाँच · और पूरी चौड़ाई में बराबर (phone + laptop)।
+- "बाकी सारी चीज़ों को एक बार और लुक कर लेना" — जाँच:
+  - अगली बड़ी news: सिर्फ़ समय लिखा था (photo में "MNI Chicago ... 8:15 pm" किसी और दिन की थी)। अब आज नहीं तो दिन भी: "कल 8:15 pm", "31 Dec 8:15 pm" (`dhm`, lock वाली line में भी)।
+  - Rec 86% grey सही है (नियम 30+ order और 50%+ जीत)। अब 30 से कम पर गिनती दिखती है: "Rec 86% · 7/30", ताकि grey का कारण दिखे।
+  - Trend line: TradingView के SuperTrend जैसा ही (flip पर हरी बिंदु, 3 candle हरा, फिर लाल) — photo में नियम से मेल, कोई बदलाव नहीं।
+  - हटाए अभ्यास / Trades: nav में कोई link या बटन नहीं बचा; पुराना record "और" में CSV से।
+- Tests: 211 pass (board.test.mjs v1.1.10)। jsdom phone + laptop: nav 5 tab, कोई error नहीं, MT5 PUT ठीक (sl 0)।
+
 ## v1.1.9 — 🔔 TONE ऊपर की line में, MT5 पट्टी Rose Gold, laptop पर chart और फ़ैसला एक line (27 Dec 2026, user)
 - User: "टोन ... ऑन ऑफ का ऑप्शन एनालिसिस स्कैन ऑटो वाली लाइन में ऐड करना" → 4 बटन एक line: 🔍 ANALYSIS · 📡 SCAN · 🤖 AUTO · 🔔 TONE (`#toneTop`, data-tone)। नाम पूरे दिखें (photo में "AUTO ..." कटा था), font छोटा, लाइन टूट सकती है। फ़ैसले के नीचे और auto timer box वाला TONE बटन हटा (timer box में tone की आवाज़ बदलने वाला बटन रहा)। AUTO का समझाने वाला text छोटा।
 - User: MT5 वाली हरी पट्टी BUY box में घुलती थी → 6 रंग का preview, user ने "4 Rose Gold" चुना: `.mt5big` Rose Gold चमकदार (ऊपर चमक), काले अक्षर। Phone और laptop Chief box दोनों।

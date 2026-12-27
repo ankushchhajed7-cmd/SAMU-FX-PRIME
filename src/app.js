@@ -29,13 +29,16 @@ import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 De
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.9';
+export const VERSION = '1.1.10';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
 const TFMS = {'1min': 60e3, '5min': 300e3, '15min': 900e3, '1h': 3600e3};
 const IST = {timeZone: 'Asia/Kolkata'};
 const hm = t => new Date(t).toLocaleTimeString('en-IN', {...IST, hour: 'numeric', minute: '2-digit', hour12: true});
+/* v1.1.10 (user photo): "अगली बड़ी news ... 8:15 pm" aaj ki nahi thi par din nahi likha tha — ab aaj nahi to din bhi (जैसे "कल 8:15 pm", "31 Dec 8:15 pm") */
+const dayKey = t => Math.floor((t + 5.5 * 3600e3) / 864e5);
+const dhm = t => { const d = dayKey(t) - dayKey(Date.now()); return (d === 0 ? '' : d === 1 ? 'कल ' : new Date(t).toLocaleDateString('en-IN', {...IST, day: 'numeric', month: 'short'}) + ' ') + hm(t) };
 const fx = (sym, v) => isFinite(v) ? (+v).toFixed(SPECS[sym] ? SPECS[sym].d : 5) : '—';
 const short = sym => SPECS[sym].n;
 /* v1.0.13 (user 17 Dec: US30 ka analysis, trade USOIL par - galti): kaun sa pair, bada aur saaf */
@@ -150,14 +153,14 @@ function lockUI(){
   if(L.locked){
     g.disabled = sb.disabled = true; g.textContent = '🔒 ANALYSIS बंद · ' + mmss(L.until - Date.now());
     n.className = 'note lockn';
-    n.textContent = `📰 ${L.ev.title} (${L.ev.cur}, ${hm(L.ev.t)}) — बड़ी news से 30 मिनट पहले और 30 मिनट बाद ANALYSIS बंद रहता है। ${hm(L.until)} पर अपने आप खुलेगा।`;
+    n.textContent = `📰 ${L.ev.title} (${L.ev.cur}, ${dhm(L.ev.t)}) — बड़ी news से 30 मिनट पहले और 30 मिनट बाद ANALYSIS बंद रहता है। ${hm(L.until)} पर अपने आप खुलेगा।`;
     return;
   }
   if(!S.busy){ g.disabled = sb.disabled = false }
   g.textContent = '🔍 ANALYSIS';
   n.className = 'note' + (S.news.ok ? '' : ' lockn');
   n.textContent = !S.news.ok ? `⚠ News calendar नहीं मिला (${S.news.why || '—'}) — news का समय खुद देख लें।`
-    : L.next ? `अगली बड़ी news: ${L.next.title} (${L.next.cur}) ${hm(L.next.t)} पर। उससे 30 मिनट पहले ANALYSIS बंद होगा।` : 'एक बटन, पूरी जाँच, एक फ़ैसला।';
+    : L.next ? `अगली बड़ी news: ${L.next.title} (${L.next.cur}) ${dhm(L.next.t)} पर। उससे 30 मिनट पहले ANALYSIS बंद होगा।` : 'एक बटन, पूरी जाँच, एक फ़ैसला।';
 }
 setInterval(lockUI, 1000);
 setInterval(() => refreshNews(false), 5 * 60e3);

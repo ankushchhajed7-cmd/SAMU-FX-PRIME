@@ -149,5 +149,5 @@ export function gridHtml(B){
   const card = a => { const s = a.v === 'SELL' ? 'sell' : a.v === 'BUY' ? 'buy' : 'none', c = Math.max(0, Math.min(100, Math.round(+a.conf || 0)));
     return `<div class="ag ${s}${go && a.v === B.final ? ' cwith' : ''}" data-k="${a.k}"><div class="ag1"><span class="cbi">${icon(a.ic, '#fff', 16)}</span><span class="agv">${esc(a.vt)}</span></div><b>${esc(a.name)}</b><span class="cbbl"><i class="cbbar"><i style="width:${c}%"></i></i><small>${c ? c + '%' : '—'}</small></span></div>` };
   return `<div class="aghd">🏛 AI COUNCIL · 10 agent · <span>फ़ैसले वाले चमकते हैं</span></div><div class="aggrid">${V.map(card).join('')}</div>
-   <div class="cbgates">${G.map(a => { const g = gateTone(a); return `<div class="cbg ${g}" data-k="${a.k}">${icon(a.ic, GTC[g], 16)}<b>${esc(((gl[a.k] || '') + ' ' + a.vt).trim())}</b></div>` }).join('')}</div>`;
+   <div class="cbgates">${G.map(a => { const g = gateTone(a); return `<div class="cbg ${g}" data-k="${a.k}">${icon(a.ic, GTC[g], 16)}<b>${esc(((gl[a.k] || '') + ' ' + a.vt).trim() + (a.k === 'rec' && a.n && a.n < 30 ? ` · ${a.n}/30` : ''))}</b></div>` }).join('')}</div>`;   /* v1.1.10: Rec me 30 se kam order ho to ginti (jaise 7/30) — isiliye grey, user photo Rec 86% */
 }
