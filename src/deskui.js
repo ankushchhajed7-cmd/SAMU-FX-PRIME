@@ -2,7 +2,7 @@
    Upar baayen bada chart (TradingView, app.js me), daayen CHIEF AI faisla box; neeche 10 agent ke rangeen square card (5-5 ki 2 row),
    har card me apna chhota chart / gauge (sirf asli data, na ho to "—"); sabse neeche क्यों BUY, Levels, आज का सच.
    Mobile par Design B (gola) waisa hi. Sirf HTML string — tests/desk.test.mjs. */
-import {icon, VCOL, hexA} from './councilui.js';
+import {icon, VCOL, hexA, gateTone} from './councilui.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const ROLE = {gate: 'रोक-जाँच', vote: 'दिशा', ctx: 'हालत', info: 'सबूत'};
@@ -27,7 +27,8 @@ export function chiefHtml(B, f, ctl = {}){
   const big = !B ? '—' : go ? B.final : B.big ? '🔒 ' + B.big : 'रुकें';
   const line = !B ? 'ऊपर pair चुनें और 🔍 ANALYSIS दबाएँ' : go ? `${B.type} · ${TN[B.type]} ${f(B.levels.entry)}` : (B.sub || B.why[0] || '');
   const g = k => B && B.agents.find(a => a.k === k);
-  const gates = B ? [[vc(g('news').v), 'News ' + g('news').vt], [vc(g('risk').v), 'Risk ' + g('risk').vt], ['#ff6fcf', (g('reg').vt === '—' ? 'बाज़ार ?' : g('reg').vt + ' बाज़ार')]] : [];
+  const gc = a => gateTone(a) === 'ok' ? '#2fd48a' : '#6b6f74';   /* v1.1.7: ठीक = हरा, बाकी grey */
+  const gates = B ? [[gc(g('news')), 'News ' + g('news').vt], [gc(g('risk')), 'Risk ' + g('risk').vt], ['#6b6f74', (g('reg').vt === '—' ? 'बाज़ार ?' : g('reg').vt + ' बाज़ार')]] : [];
   const team = B ? `टीम वोट · ${B.votes.buy} BUY · ${B.votes.sell} SELL · ${6 - B.votes.buy - B.votes.sell} राय नहीं` : 'टीम वोट';
   const wc = a => go && a.v === B.final ? ' dwith' : '';   /* v1.1.4: faisle wale agent blink */
   const icons = (B ? voters : []).map(a => `<div class="dvt"><div class="dav${wc(a)}" style="--ac:${a.c}">${icon(a.ic, a.c, 18)}</div>${pill(a, 10.5)}</div>`).join('') || '<div class="dnone">6 agent ANALYSIS के बाद</div>';

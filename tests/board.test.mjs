@@ -19,7 +19,7 @@ test('photo वाला SELL 5/6: पट्टी, 5 बनाम 1, SELL ब�
   assert.equal(cnt(colOf(h, 'sell'), /class="cbr/g), 5); assert.equal(cnt(colOf(h, 'buy'), /class="cbr/g), 1);
   assert.ok(colOf(h, 'buy').includes('Trend Navigator'));
   assert.match(h, /राय नहीं · 0/); assert.match(h, /सब 6 ने राय दी/);
-  assert.equal(cnt(h, /class="cbg"/g), 4);
+  assert.equal(cnt(h, /class="cbg /g), 4);
 });
 test('फ़ैसले वाले agent blink: SELL पर 5 (SELL वाले), BUY वाला नहीं', () => {
   const h = boardHtml(mk('SELL', 'ok', photo), f);
@@ -36,4 +36,15 @@ test('laptop (band:false): पट्टी नहीं, बाकी बोर�
   assert.ok(!/class="cbv/.test(boardHtml(mk('SELL', 'ok', photo), f, {band: false})));
   const W = boardHtml(mk('WAIT', null, {}, {big: 'बाज़ार बंद', why: ['Christmas']}), f);
   assert.match(W, /🔒 बाज़ार बंद/); assert.ok(!/cwith/.test(W)); assert.equal(cnt(W, /कोई नहीं/g), 2);
+});
+
+/* v1.1.7: रोक-जाँच के रंग */
+import {gateTone} from '../src/councilui.js';
+test('रोक-जाँच रंग: सिर्फ़ ठीक वाला हरा, बाकी पहले जैसा grey (लाल / पीला नहीं)', () => {
+  assert.equal(gateTone({k: 'news', v: 'OK'}), 'ok'); assert.equal(gateTone({k: 'news', v: 'STOP'}), 'off'); assert.equal(gateTone({k: 'news', v: 'WARN'}), 'off');
+  assert.equal(gateTone({k: 'risk', v: 'OK'}), 'ok'); assert.equal(gateTone({k: 'risk', v: 'WARN'}), 'off');
+  assert.equal(gateTone({k: 'reg', v: 'CTX', vt: 'RANGE'}), 'off');
+  assert.equal(gateTone({k: 'rec', n: 5, win: 5}), 'off'); assert.equal(gateTone({k: 'rec', n: 40, win: 24}), 'ok'); assert.equal(gateTone({k: 'rec', n: 40, win: 12}), 'off');
+  const h = boardHtml(mk('SELL', 'ok', photo), f);
+  assert.match(h, /class="cbg ok" data-k="news"/); assert.match(h, /class="cbg ok" data-k="risk"/); assert.match(h, /class="cbg off" data-k="reg"/); assert.match(h, /class="cbg off" data-k="rec"/);
 });

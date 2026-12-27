@@ -118,5 +118,12 @@ export function boardHtml(B, fmt, o = {}){
    <div class="cbcols">${col('sell', 'SELL की तरफ़', sell)}${col('buy', 'BUY की तरफ़', buy)}</div>
    <div class="cbnone"><b>राय नहीं · ${none.length}</b><small>${none.length ? esc(none.map(a => a.name).join(', ')) : `सब ${V.length} ने राय दी`}</small></div>
    <div class="cbgl">रोक-जाँच (वोट नहीं करते, सिर्फ़ रोक सकते हैं)</div>
-   <div class="cbgates">${G.map(a => `<div class="cbg" data-k="${a.k}" style="--vc:${VCOL[a.v] || '#6b6f74'}">${icon(a.ic, '#9fc6ff', 18)}<b>${esc((gl[a.k] != null ? gl[a.k] : a.name) + (gl[a.k] ? ' ' : '') + a.vt)}</b></div>`).join('')}</div></div>`;
+   <div class="cbgates">${G.map(a => { const g = gateTone(a); return `<div class="cbg ${g}" data-k="${a.k}">${icon(a.ic, GTC[g], 18)}<b>${esc((gl[a.k] != null ? gl[a.k] : a.name) + (gl[a.k] ? ' ' : '') + a.vt)}</b></div>` }).join('')}</div></div>`;
+}
+/* v1.1.7 (user 27 Dec: "सिर्फ जो पहरेदार ठीक बोल रहा है वो हरा हो ... बाकी ग्रे, लाल मत करना"):
+   sirf do haalat — ठीक = हरा (News साफ़, Risk ठीक, Record 30+ order me 50%+ जीत), baaki sab pehle jaisa grey. */
+export const GTC = {ok: '#2fd48a', off: '#9fc6ff'};
+export function gateTone(a){
+  if(a.k === 'rec') return a.n >= 30 && a.win / a.n >= 0.5 ? 'ok' : 'off';
+  return a.v === 'OK' ? 'ok' : 'off';
 }

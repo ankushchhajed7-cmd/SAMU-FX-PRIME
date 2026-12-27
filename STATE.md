@@ -1,5 +1,10 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.7 — 🛡 रोक-जाँच: ठीक वाला हरा, बाकी grey (27 Dec 2026, user)
+- User (27 Dec): grey box देखकर लगा "trade नहीं"; फिर: "सिर्फ जो पहरेदार ठीक बोल रहा है वो हरा हो ... ठीक नहीं बोल रहा उसका कलर वही रहने दो, ग्रे, उसको लाल मत करना" → `gateTone()` (councilui.js): News साफ़ / Risk ठीक / Record (30+ order में 50%+ जीत) = हरा box; बाकी (रुको, सावधान, पता नहीं, TREND/RANGE, Record नया) पहले जैसा grey। लाल या पीला कहीं नहीं।
+- Laptop Chief box की छोटी बिंदियाँ भी: ठीक = हरी, बाकी grey (बाज़ार वाली अब गुलाबी नहीं, grey)।
+- Tests: board.test.mjs में रंग वाला test। कुल 203 pass। jsdom phone + laptop ठीक।
+
 ## v1.1.6 — 🏛 दो तरफ़ का बोर्ड: एक नज़र में SELL / BUY / राय नहीं (27 Dec 2026, user ने Preview B चुना)
 - User (27 Dec, photo): "देखते बराबर समझना चाहिए अभी क्या पोजीशन है, कितने सेल में है, कितने बाय में है, कितने पेंडिंग में" → 2 preview (A: गोला + पट्टी, B: दो तरफ़ का बोर्ड); user: "Preview B"।
 - Phone: AI COUNCIL गोला + BUY/SELL ताक़त पट्टी + रंगों की सूची हटे, उनकी जगह `boardHtml()` (councilui.js): ऊपर फ़ैसला पट्टी (▼ SELL / ▲ BUY, type · भाव, पक्का/कमज़ोर · Score), फिर "5 ▮▮▮▮▮▮ 1" वोट पट्टी (लाल SELL, धूसर राय नहीं, हरा BUY), SELL की तरफ़ (बाएँ, लाल) और BUY की तरफ़ (दाएँ, हरा) agent confidence के साथ, फिर "राय नहीं · N" (नाम), फिर 4 रोक-जाँच (News, Risk, Regime, Record)। नीचे वाला फ़ैसला card और चर्चा वैसे ही।
