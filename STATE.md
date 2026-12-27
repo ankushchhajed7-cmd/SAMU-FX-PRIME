@@ -1,5 +1,13 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.5 — 🏛 फ़ैसले वाले agent blink, badge साफ़, AI SCORE सही, S6 label हटा (27 Dec 2026, user)
+- User (27 Dec, photo): "जो भी एजेंट बाय के फैसले में है वो जो आइकॉन है वो ब्लिंक होते रहना चाहिए" → गोले (phone) में Chief AI की दिशा वाले हर agent का icon लगातार blink (`.cnode.cwith`, 1.1s), पक्का हो या कमज़ोर। Laptop: Chief box के 6 icon और 10 agent card के icon (`.dav.dwith`)। उल्टा agent अब blink नहीं करता (पहले लाल झपकता था), ताकि सिर्फ़ फ़ैसले वाले चमकें।
+- User (27 Dec): BUY / बराबर / साफ़ / ठीक / RANGE badge icon पर चढ़ते थे → `nodeLayout()` (councilui.js): ऊपर के 3 agent (News, Risk, Record) का badge icon के ऊपर, नाम badge के ऊपर; बाकी का नाम icon के नीचे, badge नाम के नीचे; बीच में 7px; side वाले label थोड़ा बाहर; viewBox ऊपर-नीचे 4% जगह। Test: 400px और 640px पर कोई नाम / badge किसी icon, दूसरे label या बीच के गोले पर नहीं।
+- AI SCORE (26-27 Dec photo: 1 और 3 वोट पर भी 100): अब सभी 6 voter से = (दिशा वालों का confidence − उल्टों का) ÷ 600 × 100, 0–100। 1 वोट ≈ 10–15। पक्का / कमज़ोर का नियम वही (5/6 टीम + spread)।
+- "PERSONAL FX (S6)" / "Strategy 6" लिखा हटाया → सिर्फ़ "PERSONAL FX" (laptop card, phone card, MT5 वाला संदेश), user अब S7 भी चलाते हैं।
+- Tests: tests/blink.test.mjs (blink BUY/SELL/रुकें, layout overlap 400/640, score, S6) + council test में score ≤ टीम। कुल 198 pass।
+- बाकी: phone और laptop पर असली देखना (blink, badge, score)।
+
 ## v1.1.4 — 📡 SCREENER: 32 pair, sirf STRONG BULLISH / STRONG BEARISH (mobile + laptop) (27 Dec 2026, user)
 - User: "एक स्क्रीनर का पेज जिसमें सारी पेयर्स का एनालिसिस ... सिर्फ एक ही सिग्नल ... स्ट्रॉन्ग बुलिश या स्ट्रॉन्ग बेरिश ... बुलिश और बेरिश भी नहीं चाहिए, वीक ... भी नहीं ... कोई भी डुप्लीकेशन नहीं ... All pairs including US30, BTC, Forex pair, gold" + "सेम पेज ... लैपटॉप वर्जन ... पर भी ऐड करना" -> Lab jaanch ke baad: "सूची की तरह बनाओ".
 - **Naya tab 📡 Screener** (nav me Analysis ke baad, ab 7 tab). Ek 🔍 ANALYSIS = MT5 feed se `feedAllBars` 15min + 1h (2 fetch, 32 pair ek saath, ~2 sec). Pair: XAUUSD, BTCUSD, USOIL, US30 + 28 forex (Data Feed EA ki Pairs line). Har pair ek hi baar (koi duplicate line nahi).

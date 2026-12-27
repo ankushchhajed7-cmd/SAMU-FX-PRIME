@@ -21,6 +21,24 @@ export const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba
 const istHm = t => { const d = new Date(t + 5.5 * 3600e3); let h = d.getUTCHours(); const m = String(d.getUTCMinutes()).padStart(2, '0'), s = String(d.getUTCSeconds()).padStart(2, '0'), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${m}:${s} ${ap}` };
 export const vpill = (a, cls = '') => `<span class="cvp ${cls}" style="--vc:${VCOL[a.v] || '#6b6f74'}">${esc(a.vt)}</span>`;
 
+/* v1.1.4: har agent ka icon, naam aur badge kahan — ek hi hisaab (test: tests/blink.test.mjs me koi box doosre par nahi).
+   Upar ke 3 agent (News, Risk, Record): badge icon ke theek upar, naam badge ke upar. Baaki sab: naam icon ke neeche, badge naam ke neeche.
+   Beech me 7px khaali jagah (confidence ka ghera icon se 6px bahar tak). PAD = viewBox upar / neeche ki extra jagah. */
+export const CO_PAD = .04;
+export function nodeLayout(agents, S = 400){
+  const cx = S / 2, cy = S / 2, R = S * .355, nr = S * .052, small = S < 520, F = small ? 1.45 : 1, n = agents.length, gap = 7;
+  const fs = S * .024 * (small ? 1.1 : 1), ph = S * .03 * F;
+  return agents.map((a, i) => { const t = -Math.PI / 2 + i * 2 * Math.PI / n, x = cx + R * Math.cos(t), y = cy + R * Math.sin(t), up = Math.sin(t) < -0.7;
+    const pw = S * .075 * F * (String(a.vt).length > 6 ? 1.35 : 1);
+    let py, ly;
+    if(up){ py = y - nr - gap - ph; ly = py - 4 }
+    else { ly = y + nr + gap + fs * .82; py = ly + 4 }
+    const nw = String(a.name).length * fs * .62, c = Math.cos(t);
+    /* side wale agent (Trend, Price Action, Regime, Volume): naam + badge thoda bahar ki taraf, taaki beech ke sone ke gole se na chhuen */
+    const lx = Math.max(nw / 2 + 2, Math.min(S - nw / 2 - 2, x + (Math.abs(c) > .5 ? Math.sign(c) * S * .028 : 0)));
+    return {a, t, x, y, lx, nr, fs, ph, pw, py, ly, up,
+      box: {ring: [x - nr - 6, y - nr - 6, x + nr + 6, y + nr + 6], name: [lx - nw / 2, ly - fs * .82, lx + nw / 2, ly + fs * .2], pill: [lx - pw / 2, py, lx + pw / 2, py + ph]}} });
+}
 /* Chief AI ka gola. fmt = bhaav likhne ka fn, S = size (px, viewBox) */
 export function councilSvg(B, fmt, S = 400){
   const cx = S / 2, cy = S / 2, R = S * .355, nr = S * .052, cr = S * .2, small = S < 520, F = small ? 1.45 : 1, n = B.agents.length;
@@ -38,20 +56,18 @@ export function councilSvg(B, fmt, S = 400){
   s += `<circle cx="${cx}" cy="${cy}" r="${cr * 1.9}" fill="url(#coglow)"/>`;
   s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="url(#cos)" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="3 7"/>`;
   s += `<circle cx="${cx}" cy="${cy}" r="${R * .72}" fill="none" stroke="rgba(212,175,55,.18)" stroke-width="1"/>`;
-  const P = B.agents.map((a, i) => { const t = -Math.PI / 2 + i * 2 * Math.PI / n; return {a, t, x: cx + R * Math.cos(t), y: cy + R * Math.sin(t)} });
+  const P = nodeLayout(B.agents, S);
   P.forEach(({a, t, x, y}) => { const col = VCOL[a.v] || '#6b6f74', x2 = cx + (cr + 6) * Math.cos(t), y2 = cy + (cr + 6) * Math.sin(t), dim = a.v === '—';
     s += `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-opacity="${dim ? .2 : .55}" stroke-width="${(1 + (a.conf || 0) / 40).toFixed(2)}"${dim ? ' stroke-dasharray="3 4"' : ''}/>`;
     if(!dim) s += `<circle cx="${((x + x2) / 2).toFixed(1)}" cy="${((y + y2) / 2).toFixed(1)}" r="${(S * .006).toFixed(1)}" fill="${col}"/>` });
-  P.forEach(({a, t, x, y}) => { const c = a.c, vc = VCOL[a.v] || '#6b6f74', k = nr * 1.05 / 12, fr = Math.max(0, Math.min(100, a.conf || 0)) / 100;
-    s += `<g class="cnode${a.opp ? ' copp' : ''}${ok && a.v === B.final ? ' cwith' : ''}" data-k="${a.k}">`;
+  P.forEach(({a, x, y, lx, fs, ph, pw, py, ly}) => { const c = a.c, vc = VCOL[a.v] || '#6b6f74', k = nr * 1.05 / 12, fr = Math.max(0, Math.min(100, a.conf || 0)) / 100;
+    s += `<g class="cnode${go && a.v === B.final ? ' cwith' : ''}" data-k="${a.k}">`;   /* v1.1.4 user 27 Dec: faisle wale agent ka icon lagaataar blink (पक्का ho ya कमज़ोर) */
     s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(nr * 1.6).toFixed(1)}" fill="${hexA(c, .16)}" filter="url(#cobl)"/>`;
     s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${nr.toFixed(1)}" fill="#121218" stroke="${c}" stroke-width="2.2"/>`;
     if(fr > 0) s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(nr + 5).toFixed(1)}" fill="none" stroke="${vc}" stroke-width="2" stroke-dasharray="${(2 * Math.PI * (nr + 5) * fr).toFixed(1)} 999" transform="rotate(-90 ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
     s += `<g transform="translate(${(x - 12 * k).toFixed(1)} ${(y - 12 * k).toFixed(1)}) scale(${k.toFixed(3)})" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[a.ic] || ''}</g>`;
-    const below = Math.sin(t) > -0.3, ly = below ? y + nr + S * .04 : y - nr - S * .045, fs = S * .024 * (small ? 1.1 : 1);
-    s += `<text x="${x.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${c}" font-size="${fs.toFixed(1)}" font-weight="800">${esc(a.name)}</text>`;
-    const pw = S * .075 * F * (String(a.vt).length > 6 ? 1.35 : 1), ph = S * .03 * F, py = ly + S * .012;
-    s += `<rect x="${(x - pw / 2).toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" rx="${(ph / 2).toFixed(1)}" fill="${hexA(vc, .14)}" stroke="${vc}" stroke-width="1"/><text x="${x.toFixed(1)}" y="${(py + ph * .72).toFixed(1)}" text-anchor="middle" fill="${vc}" font-size="${(S * .019 * F).toFixed(1)}" font-weight="800">${esc(a.vt)}</text></g>` });
+    s += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${c}" font-size="${fs.toFixed(1)}" font-weight="800">${esc(a.name)}</text>`;
+    s += `<rect x="${(lx - pw / 2).toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" rx="${(ph / 2).toFixed(1)}" fill="${hexA(vc, .14)}" stroke="${vc}" stroke-width="1"/><text x="${lx.toFixed(1)}" y="${(py + ph * .72).toFixed(1)}" text-anchor="middle" fill="${vc}" font-size="${(S * .019 * F).toFixed(1)}" font-weight="800">${esc(a.vt)}</text></g>` });
   s += `<circle cx="${cx}" cy="${cy}" r="${cr + 4}" fill="none" stroke="url(#cog)" stroke-width="5"/>`;
   s += `<circle cx="${cx}" cy="${cy}" r="${cr}" fill="url(#coc)"/>`;
   const sc = Math.max(0, Math.min(100, B.score || 0)) / 100;
@@ -61,7 +77,8 @@ export function councilSvg(B, fmt, S = 400){
   s += `<text x="${cx}" y="${(cy + cr * .16).toFixed(1)}" text-anchor="middle" fill="url(#${fg})" font-size="${(S * (go ? .105 : B.big ? .06 : .07)).toFixed(1)}" font-weight="900" class="cofin">${esc(go ? B.final : B.big ? '🔒 ' + B.big : 'रुकें')}</text>`;
   s += `<text x="${cx}" y="${(cy + cr * .42).toFixed(1)}" text-anchor="middle" fill="#f5f2eb" font-size="${(S * .026 * (small ? 1.15 : 1)).toFixed(1)}" font-weight="800">${esc(go ? `${B.type} · ${fmt(B.levels.entry)}` : (B.sub || B.why[0] || ''))}</text>`;
   if(go) s += `<text x="${cx}" y="${(cy + cr * .64).toFixed(1)}" text-anchor="middle" fill="${ok ? '#2fd48a' : '#ffb547'}" font-size="${(S * .021 * F).toFixed(1)}" font-weight="800">${ok ? '✓ पक्का' : '⚠ कमज़ोर'} · Score ${B.score}</text>`;
-  return `<svg viewBox="0 0 ${S} ${S}" class="cosvg" role="img" aria-label="AI COUNCIL: ${esc(B.final)}">${s}</svg>`;
+  const pad = S * CO_PAD;
+  return `<svg viewBox="0 ${(-pad).toFixed(1)} ${S} ${(S + 2 * pad).toFixed(1)}" class="cosvg" role="img" aria-label="AI COUNCIL: ${esc(B.final)}">${s}</svg>`;
 }
 /* BUY / SELL taaqat: 6 vote ka confidence jod */
 export function strengthBar(B){

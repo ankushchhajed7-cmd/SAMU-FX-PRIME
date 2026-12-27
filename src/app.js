@@ -27,7 +27,7 @@ import {scanAll} from './screener.js';   /* v1.1.4 📡 Screener (user 27 Dec: s
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.4';
+export const VERSION = '1.1.5';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -268,7 +268,7 @@ function brainUI(B){
   const TN = {MARKET: 'अभी के भाव पर', LIMIT: 'भाव वापस इस भाव तक आए तो', STOP: 'भाव इस भाव को तोड़े तो'};
   const lv = go && L ? `<div class="brlv">
       <div><span>${B.final} ${B.type} · ${TN[B.type]}</span><b style="color:var(--gold)">${fx(sym, L.entry)}</b></div></div>
-      <div class="note" style="margin:4px 0 0">${esc(B.ty || '')}। ${B.type === 'MARKET' ? 'इसी 5m candle के बंद होने तक' : '5 मिनट में न भरे तो रद्द'}। SL / TP नहीं — MT5 में लगने के बाद PERSONAL FX Strategy 6 ($0.25 lock, trailing, −$2 पर उल्टा trade)। ⚠ सिर्फ़ DEMO।</div>` : '';
+      <div class="note" style="margin:4px 0 0">${esc(B.ty || '')}। ${B.type === 'MARKET' ? 'इसी 5m candle के बंद होने तक' : '5 मिनट में न भरे तो रद्द'}। SL / TP नहीं — MT5 में लगने के बाद PERSONAL FX। ⚠ सिर्फ़ DEMO।</div>` : '';
   const gts = (B.gates || []).length ? `<div class="brgt">${B.gates.map(g => `<span class="${g.ok ? 'ok' : 'no'}">${g.ok ? '✓' : '✗'} ${esc(g.t)}</span>`).join('')}</div>` : '';
   const weakH = go && !ok ? `<div class="brweak">⚠ कमज़ोर order (पक्का = 4/4 point + 75%): ${esc((B.weak || []).join(' · '))}</div>` : '';
   const stopH = !go ? `<div class="brquiet">${esc(B.why.join(' · '))}</div>` : '';
@@ -360,7 +360,7 @@ function councilUI(B){
     <div class="codec ${side}${ok ? ' glow' : ''}" style="--c:${ok ? (B.final === 'BUY' ? 'var(--up)' : 'var(--dn)') : 'var(--warn)'}">
      <div class="codt"><span class="cobig">${go ? B.final : 'रुकें'}</span><div class="codi"><b>${go ? `${B.type} · ${TN[B.type]} · ${f(L.entry)}` : esc(B.why.join(' · '))}</b>
       ${go ? `<small>${ok ? '✅ पक्का' : '⚠ कमज़ोर'} · टीम ${B.team}/6 ${B.final} · Score ${B.score}${B.against ? ` · ${B.against} उल्टा` : ''}</small>` : ''}<small id="brLeft"></small></div></div>
-     ${go ? `<div class="note" style="margin:6px 0 0">${esc(B.ty || '')}। ${B.type === 'MARKET' ? 'इसी 5m candle के बंद होने तक' : '5 मिनट में न भरे तो रद्द'}। SL / TP नहीं — MT5 में लगने के बाद PERSONAL FX Strategy 6। ⚠ सिर्फ़ DEMO।</div>` : ''}
+     ${go ? `<div class="note" style="margin:6px 0 0">${esc(B.ty || '')}। ${B.type === 'MARKET' ? 'इसी 5m candle के बंद होने तक' : '5 मिनट में न भरे तो रद्द'}। SL / TP नहीं — MT5 में लगने के बाद PERSONAL FX। ⚠ सिर्फ़ DEMO।</div>` : ''}
      ${go && !ok ? `<div class="brweak">⚠ कमज़ोर (पक्का = 6 में से 5 साथ + spread ठीक): ${esc((B.weak || []).join(' · '))}</div>` : ''}
      <div class="brtone"><button class="atm-tone" type="button" data-tone="1"></button><button class="atm-sty" type="button" data-tsty="1"></button><small>tone सिर्फ़ ✅ पक्के order पर · 🤖 AUTO चालू हो तब</small></div>
      <div class="p5auto" id="brAuto"></div>
@@ -474,7 +474,7 @@ async function sendP5(){
   const lim = B.type !== 'MARKET', en = lim ? B.levels.entry : px, expM = lim ? Math.max(1, Math.floor(limLeft(B) / 60e3)) : 0;
   const fin = {dir: p.dir, type: B.type, entry: en, sl: en - sg * a, tp1: en + sg * a, q: B.q || 'weak'};   /* sl / tp1 sirf liveType ki doori ke liye — order me 0 jaata (v1.0.38) */
   const r = p.ready || {pct: 0, why: ''};
-  const msg = `🚀 ${B.kind === 'council' ? '🏛 AI COUNCIL' : '🧠 AI BRAIN (5m)'} से PERSONAL FX को trade\n\n📍 PAIR: ${sp.n} — ${sp.title}\n(MT5 पर यही pair लगेगा: ${brokerName(sym)})\n\n${sp.n} ${p.dir} ${lim ? B.type + ' ' + fx(sym, en) + '\n' + expM + ' मिनट में न भरा तो PERSONAL FX (v11.25 से) हटा देगा' : 'MARKET'}\nअभी का भाव ${fx(sym, px)}\n${B.kind === 'council' ? `🏛 ${B.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'} · टीम ${B.team}/6 · Score ${B.score}` : `🧠 ${B.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'} · ${B.n4}/4 point · confidence ${B.conf}%`}\nSL / TP नहीं — लगने के बाद PERSONAL FX Strategy 6 सँभालेगा` +
+  const msg = `🚀 ${B.kind === 'council' ? '🏛 AI COUNCIL' : '🧠 AI BRAIN (5m)'} से PERSONAL FX को trade\n\n📍 PAIR: ${sp.n} — ${sp.title}\n(MT5 पर यही pair लगेगा: ${brokerName(sym)})\n\n${sp.n} ${p.dir} ${lim ? B.type + ' ' + fx(sym, en) + '\n' + expM + ' मिनट में न भरा तो PERSONAL FX (v11.25 से) हटा देगा' : 'MARKET'}\nअभी का भाव ${fx(sym, px)}\n${B.kind === 'council' ? `🏛 ${B.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'} · टीम ${B.team}/6 · Score ${B.score}` : `🧠 ${B.q === 'ok' ? '✅ पक्का' : '⚠ कमज़ोर'} · ${B.n4}/4 point · confidence ${B.conf}%`}\nSL / TP नहीं — लगने के बाद PERSONAL FX सँभालेगा` +
     '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ कोई PERSONAL FX account online नहीं — order Firebase में रहेगा') + (lotNote(chosen) ? '\n' + lotNote(chosen) : '') +
     (real ? '\n\n🔴🔴 REAL ACCOUNT — असली पैसा! पक्का?' : '') +
     '\n\nLot (ऊपर लिखा), SL / TP और बाकी नियम PERSONAL FX EA के अपने होंगे। उस pair पर trade पहले से हो तो EA नहीं लगाएगा।\n\nभेजें?';
