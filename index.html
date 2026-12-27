@@ -138,8 +138,8 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--gold);font-weight:600
 .steps li.stop{opacity:.45}.steps li.stop span{color:var(--mu)}
 .helpc{border-color:#5a2a2a}.helpc b{color:var(--gold)}ol.help{margin:6px 0 10px;padding-left:20px;line-height:1.55;font-size:14px}ol.help li{margin:4px 0}
 .code{font-family:ui-monospace,monospace;font-size:12px;background:#0c0b09;border:1px solid #2a251c;border-radius:8px;padding:8px;word-break:break-all;user-select:all;color:#e9e2cf}
-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(6,1fr);background:#0a0907;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
-nav button{min-height:62px;border:0;background:none;font-size:12px;color:var(--mu);display:grid;place-items:center;padding:6px 0}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(7,1fr);background:#0a0907;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav button{min-height:62px;border:0;background:none;font-size:11.5px;color:var(--mu);display:grid;place-items:center;padding:6px 0}
 nav button i{font-style:normal;font-size:20px}
 nav button.on{color:var(--gold)}
 .seg{display:flex;background:#0c0b09;border:1px solid var(--line);border-radius:13px;padding:3px}
@@ -285,6 +285,33 @@ nav button.on{color:var(--gold)}
 .cft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}.ckey{font-size:11px;font-weight:700;color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:6px;padding:0 7px}
 .csrc{font-size:10.5px;color:var(--mu);display:inline-flex;align-items:center;gap:5px}.csrc i{width:6px;height:6px;border-radius:50%;background:var(--up);box-shadow:0 0 6px var(--up)}
 .cvp{font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;color:var(--vc);border:1px solid var(--vc);background:color-mix(in srgb,var(--vc) 14%,transparent);white-space:nowrap}
+/* v1.1.4 📡 SCREENER (user 27 Dec: sirf STRONG BULLISH / STRONG BEARISH, baaki WAIT; "सूची की तरह बनाओ") */
+.shd{font:800 21px Cinzel,serif;background:var(--goldm);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shd .tag{font:800 11px Hind,sans-serif;padding:1px 8px;border-radius:8px;background:var(--silm);color:#111;-webkit-text-fill-color:#111;margin-left:6px;vertical-align:middle}
+.ssub{color:var(--mu);font-size:13px}
+.sgo{width:100%;min-height:56px;border:0;border-radius:16px;background:var(--goldm);color:#1a1205;font-weight:800;font-size:18px;box-shadow:0 0 18px #e9c46a55;margin:10px 0 6px}
+.sgo:disabled{opacity:.6}
+.smeta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--mu);font-size:12.5px;margin:0 2px 6px}
+.ssec{margin:12px 0 6px;font-weight:800;font-size:14px;letter-spacing:.6px;display:flex;align-items:center;gap:8px}
+.ssec i{font-style:normal;padding:0 8px;border-radius:10px;border:1px solid currentColor;font-size:12px}.ssec span{font-weight:500;letter-spacing:0}
+.ssec.bull{color:var(--up)}.ssec.bear{color:var(--dn)}.ssec.wait{color:var(--mu)}
+.srow{width:100%;display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;margin:6px 0;border:2px solid transparent;text-align:left}
+.srow.bull{background:linear-gradient(#0b140e,#0b140e) padding-box,linear-gradient(135deg,#1e7a45,#7dffb4,#1e7a45) border-box;box-shadow:0 0 14px #3ddc8433}
+.srow.bear{background:linear-gradient(#160b0b,#160b0b) padding-box,linear-gradient(135deg,#8a2323,#ff9a9a,#8a2323) border-box;box-shadow:0 0 14px #ff5d5d33}
+.srow:disabled{cursor:default;opacity:1;color:inherit}
+.spn{font:800 17px Cinzel,serif;letter-spacing:.4px;min-width:84px}.spn small{display:block;font:600 11.5px Hind,sans-serif;color:var(--mu);letter-spacing:0}
+.sbd{flex:1;text-align:center;font-weight:900;font-size:14px;letter-spacing:.6px;padding:7px 4px;border-radius:10px;white-space:nowrap}
+.bull .sbd{color:#062b15;background:linear-gradient(135deg,#29b866,#b6ffd5,#29b866)}.bear .sbd{color:#2b0606;background:linear-gradient(135deg,#d64545,#ffd0d0,#d64545)}
+.sticks{display:flex;gap:3px;justify-content:center;margin-top:3px}.sticks span{width:15px;height:5px;border-radius:3px;background:currentColor;opacity:.75}
+.spx{text-align:right;font-weight:700;font-size:14px;min-width:72px}.spx small{display:block;color:var(--mu);font-weight:600;font-size:11px}
+.sempty{color:var(--mu);font-size:13px;padding:10px;border:1px dashed #2c2820;border-radius:12px}
+.swait{display:flex;flex-wrap:wrap;gap:5px;padding:10px;border-radius:14px;border:1px dashed #3a3427;background:#0a0908}
+.swait span{font-size:12px;color:#8c8576;padding:2px 8px;border-radius:9px;border:1px solid #2c2820}
+.soff{font-size:12px;color:var(--warn);margin-top:8px}
+.swarn{font-size:12.5px;color:#c9b98a;border:1px solid #4a3e20;background:#120f07;border-radius:12px;padding:8px 10px;margin:12px 0}
+body.desk .scols{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:16px}
+body.desk .scol{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 14px 12px;min-height:280px}
+body.desk .sgo{font-size:20px;min-height:60px}
 /* laptop: ek page (user 25 Dec: "लैपटॉप ... एक ही पेज पे पूरा स्क्रीन दिखे") */
 body.desk .frame{max-width:1880px}
 body.desk nav{max-width:1880px}
@@ -420,6 +447,15 @@ body.desk .cosetup{font-size:15px;margin-top:0}
   <div class="risk">Signal analysis है, guarantee नहीं। Trading में जोखिम है।</div>
  </section>
 
+ <section class="scr" id="s-scr">
+  <div class="shd">📡 SCREENER <span class="tag">32 pairs</span></div>
+  <div class="ssub">सिर्फ़ STRONG BULLISH / STRONG BEARISH · बाक़ी सब WAIT</div>
+  <button class="sgo" id="scrGo">🔍 ANALYSIS — सारे pairs जाँचो</button>
+  <div class="smeta" id="scrMeta"><span>अभी जाँच नहीं हुई</span></div>
+  <div id="scrOut"></div>
+  <div class="swarn">⚠ Lab जाँच (2.5 साल, 32 pairs): STRONG के बाद भाव random से ज़्यादा आगे नहीं चला (जीत 48% बनाम 50%)। इसे “कौन-सा pair देखें” की सूची मानें, अकेले trade signal नहीं। pair दबाएँ → उसी pair का 🔍 Analysis खुलेगा।</div>
+ </section>
+
  <section class="scr" id="s-tr">
   <div class="seg" id="trSeg"><button data-k="ledger">📜 सच्चा record</button><button class="on" data-k="paper">📝 Paper</button><button data-k="mine">✋ मेरे</button></div>
   <div class="stats" id="trStats"></div>
@@ -479,7 +515,7 @@ body.desk .cosetup{font-size:15px;margin-top:0}
   <div class="card" id="ivSetup"></div>
  </section>
 
- <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-train"><i>🎓</i>अभ्यास</button><button data-s="s-tr"><i>📒</i>Trades</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-inv"><i>🕵</i>EA जाँच</button><button data-s="s-more"><i>☰</i>और</button></nav>
+ <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-scr"><i>📡</i>Screener</button><button data-s="s-train"><i>🎓</i>अभ्यास</button><button data-s="s-tr"><i>📒</i>Trades</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-inv"><i>🕵</i>EA जाँच</button><button data-s="s-more"><i>☰</i>और</button></nav>
 </div>
 <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>

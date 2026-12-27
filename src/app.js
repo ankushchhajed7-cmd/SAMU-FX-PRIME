@@ -1,6 +1,6 @@
 /* SAMU FX PRIME — app (UI). v1.0.31: 🧠 MASTER AI BRAIN (src/brain.js) — 9 agent गोले में, strict faisla; Chart 2 abhi band (C2_ON). v1.0.27: 📊 chart नंबर 2 (src/chart2.js + src/regime.js). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
    v1.0.6 (user 17 Dec 2026): 🚀 MT5 पर भेजो chalu — sirf button + confirm par, PERSONAL FX EA (Firebase /personalfx/orders), src/mt5.js. */
-import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS, brokerName, binanceKlines} from './data.js';
+import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS, brokerName, binanceKlines, feedAllBars} from './data.js';
 import {SPECS, fromName, pipUsd, FEED_ONLY, FX} from './symbols.js';
 import {analyze} from './engine.js';
 import {analyzeMarket, MKTS, spOf, engName} from './agentrules.js';
@@ -23,9 +23,11 @@ import {marketState} from './market.js';   /* v1.1.1 🔒 बाज़ार ब
 import {parseKeys, keysLink} from './keyslink.js';   /* v1.1.1 📋 laptop link */
 import {chiefHtml, cardsHtml, footHtml} from './deskui.js';   /* v1.1.2 laptop = Design A (Command Center) */
 import {usdPer} from './train.js';
+import {scanAll} from './screener.js';   /* v1.1.4 📡 Screener (user 27 Dec: sirf STRONG BULLISH / STRONG BEARISH) */
+import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.3';
+export const VERSION = '1.1.4';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -970,7 +972,35 @@ $('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
-  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw() } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invUI(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw() } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invUI(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
+/* ---------- v1.1.4 📡 SCREENER (user 27 Dec 2026: "सारी पेयर्स ... सिर्फ स्ट्रॉन्ग बुलिश या स्ट्रॉन्ग बेरिश", phir "सूची की तरह बनाओ") ----------
+   Ek dabaav = MT5 feed se 32 pair ki 15m + 1H band candles (2 fetch), niyam src/screener.js (Lab v0.9.76). Pair dabao -> 🔍 Analysis usi pair par. */
+const SCR_LIST = ['XAU/USD', 'BTC/USD', 'USOIL', 'US30', ...FX].map(sym => ({sym, keys: ALIAS[SPECS[sym].n] || [SPECS[sym].n]}));
+const SCR = {rows: LS.get('scr', null), busy: false};
+const scrTime = t => new Date(t).toLocaleString('en-IN', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata'}) + ' IST';
+function scrShow(){
+  const R = SCR.rows;
+  if(!R || !R.rows){ $('scrOut').innerHTML = ''; return }
+  const n = R.rows.filter(r => r.st !== 'old' && r.st !== 'nodata').length;
+  $('scrMeta').innerHTML = `<span>आख़िरी जाँच: ${esc(scrTime(R.at))}</span><span>MT5 feed ✓ · ${n}/${R.rows.length}</span>`;
+  $('scrOut').innerHTML = screenerHtml(R.rows, sym => UI_PAIRS.includes(sym));
+}
+async function scrRun(){
+  if(SCR.busy) return; SCR.busy = true; const btn = $('scrGo'); btn.disabled = true; btn.textContent = '⏳ 32 pairs जाँच रहा हूँ…';
+  try{
+    const s = keys(), st = await feedStatus(s, true);
+    if(!st.ok) throw new Error('MT5 feed बंद: ' + whyHi(st.why, s) + '। Screener को VPS वाला Data Feed EA चाहिए (32 pairs एक साथ वहीं से आते हैं)।');
+    const [a15, a1h] = await Promise.all([feedAllBars(s, '15min'), feedAllBars(s, '1h')]);
+    const now = Date.now(), rows = scanAll(a15, a1h, SCR_LIST, now).map(r => ({sym: r.sym, st: r.st, live: r.live, why: r.why, checks: (r.checks || []).map(c => ({k: c.k, n: c.n, v: c.v}))}));
+    SCR.rows = {at: now, rows}; LS.set('scr', SCR.rows); scrShow();
+    const nb = rows.filter(r => r.st === 'BULL').length, ns = rows.filter(r => r.st === 'BEAR').length;
+    toast(nb + ns ? `📡 ${nb} STRONG BULLISH · ${ns} STRONG BEARISH` : '📡 अभी कोई STRONG नहीं — सब WAIT');
+  }catch(err){ $('scrMeta').innerHTML = `<span class="err">${esc(err.message || String(err))}</span>` }
+  finally{ SCR.busy = false; btn.disabled = false; btn.textContent = '🔍 ANALYSIS — सारे pairs जाँचो' }
+}
+$('scrGo').onclick = scrRun;
+$('scrOut').addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if(!b || S.busy) return;
+  setPair(b.dataset.sp); const an = $('nav').querySelector('[data-s="s-an"]'); if(an) an.click() });
 trainBoot({toast});   /* v1.0.26: chalu abhyaas ki jaanch app khulte hi (tab koi bhi ho) */
 /* v1.0.38 📚 STUDY (Chart 1 TradingView ke paas): aap BUY / SELL chunein (ya 🧠 ka), record 🎓 अभ्यास page par — 15 मिनट में सही / गलत */
 function studyRow(){
