@@ -1,5 +1,15 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.4 — 📡 SCREENER: 32 pair, sirf STRONG BULLISH / STRONG BEARISH (mobile + laptop) (27 Dec 2026, user)
+- User: "एक स्क्रीनर का पेज जिसमें सारी पेयर्स का एनालिसिस ... सिर्फ एक ही सिग्नल ... स्ट्रॉन्ग बुलिश या स्ट्रॉन्ग बेरिश ... बुलिश और बेरिश भी नहीं चाहिए, वीक ... भी नहीं ... कोई भी डुप्लीकेशन नहीं ... All pairs including US30, BTC, Forex pair, gold" + "सेम पेज ... लैपटॉप वर्जन ... पर भी ऐड करना" -> Lab jaanch ke baad: "सूची की तरह बनाओ".
+- **Naya tab 📡 Screener** (nav me Analysis ke baad, ab 7 tab). Ek 🔍 ANALYSIS = MT5 feed se `feedAllBars` 15min + 1h (2 fetch, 32 pair ek saath, ~2 sec). Pair: XAUUSD, BTCUSD, USOIL, US30 + 28 forex (Data Feed EA ki Pairs line). Har pair ek hi baar (koi duplicate line nahi).
+- **Niyam `src/screener.js`** (= SAMU Backtest Lab v0.9.76 `research/screener/screener.js`): 5 alag jaanch — 1H close + EMA50 vs EMA200 · 1H ADX(14) ≥ 25 + DI · 1H 12-ghante high/low dhaancha · 15m RSI(14) 55–75 / 25–45 · 15m close > EMA20 > EMA50 (ya ulta); aakhri 15m candle 2.5 ATR se badi = WAIT. Paanchon ek taraf = STRONG; baaki sab WAIT (sirf naam, chhote dabbe me). Sirf band candle. Aakhri band 15m candle 45 min se purani = "data नहीं / बाज़ार बंद" line.
+- STRONG line dabao -> 🔍 Analysis usi pair par (setPair). US30 Analysis pairs me nahi (17 Dec hataya) — uski line dikhti hai par dabti nahi.
+- Laptop (`?desk=1` / 1100px+): 3 column — STRONG BULLISH · STRONG BEARISH · WAIT. Mobile: upar-neeche.
+- Aakhri jaanch `sfp_scr` me (tab kholne par dikhe). MT5 feed band ho to saaf wajah (TwelveData free 8 credit/min me 32 pair nahi — isliye feed zaroori).
+- ⚠ card par: Lab (2.5 saal, 32 pair, Dukascopy M15): STRONG ke baad jeet 48.3% vs random 49.8% — "कौन-सा pair देखें" suchi, akela trade signal nahi.
+- Tests 199 pass (naya `tests/screener.test.mjs` 6). Headless Chrome, asli Dukascopy bhaav (24 Dec 18:15 UTC tak) mock feed se: mobile 430px + laptop 1366px, 32/32 jaanche, US30 STRONG BULLISH, USDCHF STRONG BEARISH, 30 WAIT; USDCHF dabane par Analysis + USDCHF chip; koi error nahi. SACH: asli phone / laptop / live feed par nahi dekha.
+
 ## v1.1.3 — ₿ BTCUSD pair जुड़ा (laptop + mobile) (26 Dec 2026, user)
 - User: "समूह एपेक्स प्राइम लैपटॉप वर्जन में BTC का पेयर ऐड करना।"
 - Laptop (`?desk=1` / 1100px+) aur mobile ek hi app — pair list me **BTCUSD** (USOIL, XAUUSD ke baad). Wahi sab: 🏛 AI Council gola + Chief faisla, MT5 button (pair "BTCUSD", EA broker suffix khud lagata, jaise XAUUSDm), ⚖ dabaav, 📚 STUDY (अभ्यास page par bhi BTC).
