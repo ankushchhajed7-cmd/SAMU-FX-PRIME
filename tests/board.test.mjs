@@ -78,3 +78,14 @@ test('v1.1.9: 4 बटन की line, Rose Gold MT5, laptop chart + Chief box �
   assert.match(H, /body\.desk #s-an>#tvBox\{grid-column:1;grid-row:4/); assert.match(H, /body\.desk #s-an>#deskChief\{grid-column:2;grid-row:4/);
   assert.ok(!/studyRow/.test(H));
 });
+
+/* v1.1.10: नीचे के 5 tab पूरी चौड़ाई, Rec में 30 से कम order की गिनती, news में दिन */
+test('v1.1.10: nav 5 बराबर हिस्से, Rec 7/30 (grey), 30+ पर गिनती नहीं, news में दिन', () => {
+  const H = rf2(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(H, /nav\{[^}]*grid-template-columns:repeat\(5,1fr\)/); assert.equal(cnt(H.split('<nav id="nav">')[1].split('</nav>')[0], /<button/g), 5);
+  const g = x => { const a = mk('SELL', 'ok', photo); a.agents = a.agents.map(z => z.k === 'rec' ? Object.assign(z, {vt: '86%', ...x}) : z); return gridHtml(a) };
+  const h7 = g({n: 7, win: 6}); assert.match(h7, /class="cbg off" data-k="rec"/); assert.match(h7, /86% · 7\/30/);
+  const h40 = g({n: 40, win: 30}); assert.match(h40, /class="cbg ok" data-k="rec"/); assert.ok(!/\/30/.test(h40));
+  const A = rf2(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(A, /अगली बड़ी news: \$\{L\.next\.title\} \(\$\{L\.next\.cur\}\) \$\{dhm\(L\.next\.t\)\}/); assert.match(A, /'कल '/);
+});
