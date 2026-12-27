@@ -156,7 +156,8 @@ export function council({p5 = null, b1 = [], b5 = [], b15 = [], b1h = [], live =
   const bw = buy.reduce((p, k) => p + A[k].conf, 0), sw = sell.reduce((p, k) => p + A[k].conf, 0);
   let dir = buy.length > sell.length ? 'BUY' : sell.length > buy.length ? 'SELL' : (A.trend.v !== '—' ? A.trend.v : p5 && p5.dir ? p5.dir : (bw >= sw ? 'BUY' : 'SELL'));
   const tie = buy.length === sell.length, n = dir === 'BUY' ? buy.length : sell.length, against = dir === 'BUY' ? sell.length : buy.length;
-  const score = bw + sw > 0 ? Math.round((dir === 'BUY' ? bw : sw) / (bw + sw) * 100) : 50;
+  /* v1.1.4 (user photo 26-27 Dec: 1 ya 3 vote par bhi Score 100): ab sabhi 6 voter se — disha wale ka confidence jod, ulte ka ghata, 6 × 100 me se */
+  const score = Math.max(0, Math.min(100, Math.round(((dir === 'BUY' ? bw : sw) - (dir === 'BUY' ? sw : bw)) / (voters.length * 100) * 100)));
   const why = [];
   /* v1.1.1: bazaar band / data nahi = saaf wajah pehle (laptop photo 25 Dec) */
   if(mkt && mkt.closed) why.push(mkt.why);

@@ -40,3 +40,14 @@ for(const S of [400, 640]) test(`gola ${S}px: कोई नाम / badge कि
   const cr = S * .2 + 7;   /* beech ka sone ka gola */
   L.forEach(p => [p.box.name, p.box.pill].forEach(b => { const nx = Math.max(b[0], Math.min(S / 2, b[2])), ny = Math.max(b[1], Math.min(S / 2, b[3])); assert.ok(Math.hypot(nx - S / 2, ny - S / 2) > cr, p.a.name + ' beech ke gole par') }));
 });
+
+/* v1.1.4: AI SCORE sabhi 6 voter se (photo: 1 vote par 100, 3 vote par 100) + S6 label hata */
+import {readFileSync as rf} from 'node:fs';
+import {council} from '../src/council.js';
+test('AI SCORE: 6 voter ke hisaab se, 0–100; S6 kahin nahi likha', () => {
+  for(const S of ['src/deskui.js', 'src/app.js']) assert.ok(!/PERSONAL FX \(S6\)|PERSONAL FX Strategy 6/.test(rf(new URL('../' + S, import.meta.url), 'utf8')), S);
+  const src = rf(new URL('../src/council.js', import.meta.url), 'utf8');
+  assert.match(src, /voters\.length \* 100/);
+  const B = council({sym: 'USOIL', now: Date.now(), d: 3, per: 10, news: {}, nodata: 'test'});
+  assert.ok(B.score >= 0 && B.score <= 100);
+});

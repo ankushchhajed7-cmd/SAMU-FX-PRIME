@@ -34,7 +34,7 @@ export function chiefHtml(B, f, ctl = {}){
   return `<div class="dchief ${side}${ok ? ' glow' : ''}">
    <div class="dch1"><span class="dcap">CHIEF AI · <b>अंतिम फ़ैसला</b></span>${go ? `<span class="dpill" style="--vc:${ok ? '#2fd48a' : '#ffb547'};font-size:14px">${ok ? '✓ पक्का' : '⚠ कमज़ोर'}</span>` : B ? '<span class="dpill" style="--vc:#c9c9d1;font-size:14px">रुकें</span>' : ''}</div>
    <div class="dch2"><div class="dchl"><div class="dbig">${esc(big)}</div><div class="dline">${esc(line)}</div>
-     <div class="dsub">${go ? `${esc(B.ty || '')} · SL / TP नहीं: MT5 के बाद PERSONAL FX (S6)` : B && B.why.length > 1 ? esc(B.why.slice(1).join(' · ')) : 'Lot / exit: PERSONAL FX (S6)'}</div><small id="brLeft"></small></div>
+     <div class="dsub">${go ? `${esc(B.ty || '')} · SL / TP नहीं: MT5 के बाद PERSONAL FX` : B && B.why.length > 1 ? esc(B.why.slice(1).join(' · ')) : 'Lot / exit: PERSONAL FX'}</div><small id="brLeft"></small></div>
      <div class="dscore">${ring(B ? B.score : 0, 150, go)}<div><b>${go ? B.score : '—'}</b><small>AI SCORE</small></div></div></div>
    <div class="dch3"><div><div class="dteam">${esc(team)}</div><div class="dvts">${icons}</div></div>
      <div class="dgates">${gates.map(x => `<div><i style="background:${x[0]}"></i>${esc(x[1])}</div>`).join('')}</div></div>

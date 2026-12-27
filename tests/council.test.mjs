@@ -30,7 +30,7 @@ test('Chief AI: hamesha BUY / SELL order (news nahi to), type MARKET / LIMIT / S
   assert.ok(['BUY', 'SELL'].includes(B.final));
   assert.ok(['MARKET', 'LIMIT', 'STOP'].includes(B.type));
   assert.ok(B.levels.entry > 0); assert.equal(B.levels.sl, undefined);
-  assert.ok(B.team >= 0 && B.team <= 6); assert.ok(B.score >= 0 && B.score <= 100);
+  assert.ok(B.team >= 0 && B.team <= 6); assert.ok(B.score >= 0 && B.score <= 100); assert.ok(B.score <= Math.ceil(B.team / 6 * 100), 'v1.1.4: score team se zyada nahi');
   assert.ok(B.reasons.length >= 2); assert.ok(B.wrong.includes('रद्द'));
 });
 test('पक्का sirf 5+/6 aur spread theek; कमज़ोर kabhi MARKET nahi', () => {
