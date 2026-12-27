@@ -8,7 +8,7 @@
 - Laptop (`?desk=1` / 1100px+): 3 column — STRONG BULLISH · STRONG BEARISH · WAIT. Mobile: upar-neeche.
 - Aakhri jaanch `sfp_scr` me (tab kholne par dikhe). MT5 feed band ho to saaf wajah (TwelveData free 8 credit/min me 32 pair nahi — isliye feed zaroori).
 - ⚠ card par: Lab (2.5 saal, 32 pair, Dukascopy M15): STRONG ke baad jeet 48.3% vs random 49.8% — "कौन-सा pair देखें" suchi, akela trade signal nahi.
-- Tests 199 pass (naya `tests/screener.test.mjs` 6). Headless Chrome, asli Dukascopy bhaav (24 Dec 18:15 UTC tak) mock feed se: mobile 430px + laptop 1366px, 32/32 jaanche, US30 STRONG BULLISH, USDCHF STRONG BEARISH, 30 WAIT; USDCHF dabane par Analysis + USDCHF chip; koi error nahi. SACH: asli phone / laptop / live feed par nahi dekha.
+- Tests 193 pass (naya `tests/screener.test.mjs` 6). Headless Chrome, asli Dukascopy bhaav (24 Dec 18:15 UTC tak) mock feed se: mobile 430px + laptop 1366px, 32/32 jaanche, US30 STRONG BULLISH, USDCHF STRONG BEARISH, 30 WAIT; USDCHF dabane par Analysis + USDCHF chip; koi error nahi. SACH: asli phone / laptop / live feed par nahi dekha.
 
 ## v1.1.3 — ₿ BTCUSD pair जुड़ा (laptop + mobile) (26 Dec 2026, user)
 - User: "समूह एपेक्स प्राइम लैपटॉप वर्जन में BTC का पेयर ऐड करना।"
