@@ -1,5 +1,13 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.6 — 🏛 दो तरफ़ का बोर्ड: एक नज़र में SELL / BUY / राय नहीं (27 Dec 2026, user ने Preview B चुना)
+- User (27 Dec, photo): "देखते बराबर समझना चाहिए अभी क्या पोजीशन है, कितने सेल में है, कितने बाय में है, कितने पेंडिंग में" → 2 preview (A: गोला + पट्टी, B: दो तरफ़ का बोर्ड); user: "Preview B"।
+- Phone: AI COUNCIL गोला + BUY/SELL ताक़त पट्टी + रंगों की सूची हटे, उनकी जगह `boardHtml()` (councilui.js): ऊपर फ़ैसला पट्टी (▼ SELL / ▲ BUY, type · भाव, पक्का/कमज़ोर · Score), फिर "5 ▮▮▮▮▮▮ 1" वोट पट्टी (लाल SELL, धूसर राय नहीं, हरा BUY), SELL की तरफ़ (बाएँ, लाल) और BUY की तरफ़ (दाएँ, हरा) agent confidence के साथ, फिर "राय नहीं · N" (नाम), फिर 4 रोक-जाँच (News, Risk, Regime, Record)। नीचे वाला फ़ैसला card और चर्चा वैसे ही।
+- Laptop: Chief box वैसा, उसके नीचे "🏛 टीम का बँटवारा" में वही बोर्ड (बिना ऊपर की पट्टी), फिर 10 agent card। बोर्ड में agent दबाएँ तो उसका card / चर्चा चमके।
+- फ़ैसले वाले agent का icon बोर्ड में भी blink (v1.1.5 जैसा)। councilSvg (गोला) का code रखा है, अभी दिखता नहीं।
+- Tests: tests/board.test.mjs (photo वाला SELL 5/6, कमज़ोर BUY + राय नहीं, laptop बिना पट्टी, बाज़ार बंद)। कुल 202 pass। jsdom में phone और laptop दोनों पर बोर्ड, blink, MT5 बटन ठीक, कोई error नहीं।
+- बाकी: असली phone और laptop screen पर देखना (यहाँ browser नहीं, design preview B वाला)।
+
 ## v1.1.5 — 🏛 फ़ैसले वाले agent blink, badge साफ़, AI SCORE सही, S6 label हटा (27 Dec 2026, user)
 - User (27 Dec, photo): "जो भी एजेंट बाय के फैसले में है वो जो आइकॉन है वो ब्लिंक होते रहना चाहिए" → गोले (phone) में Chief AI की दिशा वाले हर agent का icon लगातार blink (`.cnode.cwith`, 1.1s), पक्का हो या कमज़ोर। Laptop: Chief box के 6 icon और 10 agent card के icon (`.dav.dwith`)। उल्टा agent अब blink नहीं करता (पहले लाल झपकता था), ताकि सिर्फ़ फ़ैसले वाले चमकें।
 - User (27 Dec): BUY / बराबर / साफ़ / ठीक / RANGE badge icon पर चढ़ते थे → `nodeLayout()` (councilui.js): ऊपर के 3 agent (News, Risk, Record) का badge icon के ऊपर, नाम badge के ऊपर; बाकी का नाम icon के नीचे, badge नाम के नीचे; बीच में 7px; side वाले label थोड़ा बाहर; viewBox ऊपर-नीचे 4% जगह। Test: 400px और 640px पर कोई नाम / badge किसी icon, दूसरे label या बीच के गोले पर नहीं।

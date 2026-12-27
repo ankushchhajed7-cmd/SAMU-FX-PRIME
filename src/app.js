@@ -18,7 +18,7 @@ import {spreadOf, addBrain, feedBrain, brainStats} from './brain.js';   /* v1.0.
 import {brain5} from './brain5.js';   /* v1.0.38: faisla purane 5m card se */
 import {brainSvg5} from './brainsvg.js';
 import {council} from './council.js';   /* v1.1.0 🏛 AI COUNCIL: 10 agent + Chief AI (user 25 Dec: Design B) */
-import {councilSvg, strengthBar, chatHtml, icon as coIcon} from './councilui.js';
+import {chatHtml, boardHtml, icon as coIcon} from './councilui.js';
 import {marketState} from './market.js';   /* v1.1.1 🔒 बाज़ार बंद (छुट्टी / शनि-रवि / gold-oil break / रुका data) */
 import {parseKeys, keysLink} from './keyslink.js';   /* v1.1.1 📋 laptop link */
 import {chiefHtml, cardsHtml, footHtml} from './deskui.js';   /* v1.1.2 laptop = Design A (Command Center) */
@@ -27,7 +27,7 @@ import {scanAll} from './screener.js';   /* v1.1.4 📡 Screener (user 27 Dec: s
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.5';
+export const VERSION = '1.1.6';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -316,10 +316,11 @@ function deskUI(B, box){
   const lg = S.brLog.filter(e => e.sym === sym).slice(0, 60), nT = lg.filter(e => e.f !== 'WAIT' && !/⚠/.test(e.f)).length;
   const logH = lg.length ? `<details class="brdet"><summary>🏛 पिछली जाँचें (${lg.length}, ${nT} पक्के)</summary><div class="brlog">${lg.map(e => `<div><b>${hm(e.at)}</b> <code>${e.v}</code> <span class="${e.f === 'WAIT' || /⚠/.test(e.f) ? '' : 'pos'}">${esc(e.f)}</span>${e.sp != null ? ` · sp ${fx(sym, e.sp)}` : ''}${e.w ? ` · ${esc(e.w)}` : ''}${e.a ? '' : ' · हाथ से'}</div>`).join('')}</div></details>` : '';
   deskChief(B);
-  box.innerHTML = `${setupHtml(B)}${cardsHtml(B, f)}${footHtml(B, f, day)}${logH}
+  box.innerHTML = `${setupHtml(B)}${B.agents ? `<div class="dsec">🏛 टीम का बँटवारा · <span>एक नज़र में कौन किस तरफ़</span></div>${boardHtml(B, f, {band: false})}` : ''}${cardsHtml(B, f)}${footHtml(B, f, day)}${logH}
    <div class="rec">🏛 Council का record (${esc(SPECS[sym].n)}): ${st.n} बंद · ${st.win} जीते · ${st.lock} बार −$2 · कुल ${st.sum >= 0 ? '+' : '−'}$${Math.abs(st.sum).toFixed(2)}${st.open || st.pend ? ` · ${st.open} चालू, ${st.pend} इंतज़ार` : ''}${st.n < 30 ? ' (30 से कम, अभी भरोसा मत करें)' : ''}</div>
    <div class="two" style="margin-top:6px"><button class="chip" id="brCsv">⬇ 🏛 record CSV</button></div>`;
   $('brCsv').onclick = () => brainCsv();
+  box.querySelectorAll('.cbr, .cbg').forEach(g => g.addEventListener('click', () => { const m = box.querySelector(`.dag[data-k="${g.dataset.k}"]`); if(m){ m.classList.add('hit'); setTimeout(() => m.classList.remove('hit'), 1600); m.scrollIntoView({behavior: 'smooth', block: 'center'}) } }));   /* v1.1.6: board ka agent dabao to uska card */
   { const ls = $('lkSave'); if(ls) ls.onclick = () => { try{ const k = parseKeys($('lkCode').value); LS.set('ov', Object.assign(LS.get('ov', {}), k)); toast('✅ Keys आ गईं — अब ANALYSIS चल रहा है'); peek(); run(null) }catch(e){ toast('Keys पढ़ी नहीं गईं: ' + e.message) } } }
   autoUI(); toneSync();
   clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
@@ -352,11 +353,9 @@ function councilUI(B){
   const lg = S.brLog.filter(e => e.sym === sym).slice(0, 60), nT = lg.filter(e => e.f !== 'WAIT' && !/⚠/.test(e.f)).length;
   const logH = lg.length ? `<details class="brdet"><summary>🏛 पिछली जाँचें (${lg.length}, ${nT} पक्के) · ▲ BUY ▼ SELL · = नहीं (Trend, Price Action, Momentum, Order Flow, Smart Money, Volume)</summary><div class="brlog">${lg.map(e => `<div><b>${hm(e.at)}</b> <code>${e.v}</code> <span class="${e.f === 'WAIT' || /⚠/.test(e.f) ? '' : 'pos'}">${esc(e.f)}</span>${e.sp != null ? ` · sp ${fx(sym, e.sp)}` : ''}${e.w ? ` · ${esc(e.w)}` : ''}${e.a ? '' : ' · हाथ से'}</div>`).join('')}</div></details>` : '';
   const byH = st.by && st.by.length ? `<div class="rec">${st.by.map(g => `${esc(g.k)}: ${g.n} · ${g.pct}% जीत · ${g.sum >= 0 ? '+' : '−'}$${Math.abs(g.sum).toFixed(2)}`).join(' | ')}</div>` : '';
-  const legend = [['#2fd48a', 'BUY वोट'], ['#ff5a63', 'SELL वोट'], ['#5aa9ff', 'रोक-जाँच ठीक'], ['#ff6fcf', 'बाज़ार की हालत'], ['#6b6f74', 'अभी राय नहीं']].map(l => `<span><i style="background:${l[0]}"></i>${l[1]}</span>`).join('');
   box.innerHTML = `${pairTag(sym)}<div class="cohd"><span class="cot">🏛 AI COUNCIL</span><span class="lbl">${hm(B.at)} · 10 agent, एक फ़ैसला · हर अंक live data से</span></div>
    <div class="cogrid"><div class="coleft"><div class="coA">
-    <div class="coorb">${councilSvg(B, f, desk() ? 640 : 400)}</div>
-    ${B.big ? '' : strengthBar(B)}<div class="coleg">${legend}</div></div><div class="coB">
+    ${boardHtml(B, f)}</div><div class="coB">
     <div class="codec ${side}${ok ? ' glow' : ''}" style="--c:${ok ? (B.final === 'BUY' ? 'var(--up)' : 'var(--dn)') : 'var(--warn)'}">
      <div class="codt"><span class="cobig">${go ? B.final : 'रुकें'}</span><div class="codi"><b>${go ? `${B.type} · ${TN[B.type]} · ${f(L.entry)}` : esc(B.why.join(' · '))}</b>
       ${go ? `<small>${ok ? '✅ पक्का' : '⚠ कमज़ोर'} · टीम ${B.team}/6 ${B.final} · Score ${B.score}${B.against ? ` · ${B.against} उल्टा` : ''}</small>` : ''}<small id="brLeft"></small></div></div>
@@ -376,7 +375,7 @@ function councilUI(B){
   $('brCsv').onclick = () => brainCsv();
   { const ls = $('lkSave'); if(ls) ls.onclick = () => { try{ const k = parseKeys($('lkCode').value); LS.set('ov', Object.assign(LS.get('ov', {}), k)); toast('✅ Keys आ गईं — अब ANALYSIS चल रहा है'); peek(); run(null) }catch(e){ toast('Keys पढ़ी नहीं गईं: ' + e.message) } } }
   autoUI(); toneSync();
-  box.querySelectorAll('.cnode').forEach(g => g.addEventListener('click', () => { const m = box.querySelector(`.cmsg[data-k="${g.dataset.k}"]`); if(m){ m.classList.add('hit'); setTimeout(() => m.classList.remove('hit'), 1600); m.scrollIntoView({behavior: 'smooth', block: 'center'}) } }));
+  box.querySelectorAll('.cbr, .cbg').forEach(g => g.addEventListener('click', () => { const m = box.querySelector(`.cmsg[data-k="${g.dataset.k}"]`); if(m){ m.classList.add('hit'); setTimeout(() => m.classList.remove('hit'), 1600); m.scrollIntoView({behavior: 'smooth', block: 'center'}) } }));
   clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
   if(go && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && !(S.p5c && S.p5c.sent)) b.innerHTML = p5SendHtml() });
 }
