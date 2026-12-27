@@ -1,5 +1,14 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.8 — 📱 एक page पर पूरा फ़ैसला (27 Dec 2026, user का final plan, preview "एकदम परफेक्ट")
+- User: "अभी इसे एकदम परफेक्ट फाइनल करना ... एक ही पेज पे सब डिसीजन होना चाहिए" — Analysis page, ऊपर से नीचे: TradingView chart → ANALYSIS · 📡 SCAN · 🤖 AUTO एक line में → SCAN के chip (▲ STRONG BULLISH हरे, ▼ STRONG BEARISH लाल, चुना pair ✓; chip छुएँ = उसी pair का पूरा ANALYSIS) → फ़ैसला (`decisionHtml`: ▼ SELL / ▲ BUY, type · भाव, पक्का/कमज़ोर · Score, SELL/राय नहीं/BUY पट्टी) → **सिर्फ़ एक बड़ा "MT5 पर भेजो"** (user: "मैंने लिया" और "छोड़ा" हटाओ, laptop Chief box से भी) → 🔔 TONE / AUTO → 10 agent (`gridHtml`: 6 वोट वाले छोटे box, एक line में 3, फ़ैसले वाले चमकते/blink; नीचे 4 रोक-जाँच, ठीक = हरा) → 📈 Trend line → "🗨 और देखें" में agent की बात, क्यों, पिछली जाँचें, record, CSV।
+- 📈 Trend line (`src/trend.js`): SuperTrend (ATR 10, x3), closed 5m candles, app का अपना SVG chart (TradingView widget में अपना indicator नहीं लगता)। User की परिभाषा: trend जारी = लाल line; पलटते ही 3 candle हरी ("⚡ trend बदला"), फिर नई दिशा में लाल। ऊपर "▲ ऊपर · जारी / ▼ नीचे · जारी" और कितनी देर से।
+- नीचे की पट्टी से 🎓 अभ्यास और 📒 Trades हटे (user: "रिमूव कर दिया तो भी चलेगा")। उनका record phone में (LocalStorage) बचा; "और" में 📦 पुराना record: 🏛 Council / 📒 Trades / 🎓 अभ्यास CSV। 📚 STUDY बटन हटा (अभ्यास में लिखता था)। ⚖ दबाव बटन वैसा। Record Auditor पर असर नहीं (🏛 Council का अपना record)। Screener tab रखा।
+- सब छोटा (user: "थोड़ा छोटा कर देना जिससे पेज की साइज़ छोटी हो"): pair box, बड़ा SELL/BUY, बटन, screenshot बटन, समझाने वाली lines।
+- Laptop: वही क्रम (chart + Chief box, फिर बटन, SCAN chip, फिर 6 agent एक line में + रोक-जाँच + trend line, फिर 10 card, क्यों / Levels / आज का सच)। Chief box में सिर्फ़ बड़ा MT5।
+- Tests: board.test.mjs (decision, grid, scan chip) + tests/trend.test.mjs। कुल 209 pass। jsdom phone + laptop: क्रम, MT5 PUT (SELLLIMIT, sl 0), blink 3, nav 5 tab, CSV बटन, कोई error नहीं।
+- बाकी: असली phone / laptop screen पर देखना (यहाँ browser नहीं)।
+
 ## v1.1.7 — 🛡 रोक-जाँच: ठीक वाला हरा, बाकी grey (27 Dec 2026, user)
 - User (27 Dec): grey box देखकर लगा "trade नहीं"; फिर: "सिर्फ जो पहरेदार ठीक बोल रहा है वो हरा हो ... ठीक नहीं बोल रहा उसका कलर वही रहने दो, ग्रे, उसको लाल मत करना" → `gateTone()` (councilui.js): News साफ़ / Risk ठीक / Record (30+ order में 50%+ जीत) = हरा box; बाकी (रुको, सावधान, पता नहीं, TREND/RANGE, Record नया) पहले जैसा grey। लाल या पीला कहीं नहीं।
 - Laptop Chief box की छोटी बिंदियाँ भी: ठीक = हरी, बाकी grey (बाज़ार वाली अब गुलाबी नहीं, grey)।

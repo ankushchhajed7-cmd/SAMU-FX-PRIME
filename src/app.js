@@ -18,16 +18,18 @@ import {spreadOf, addBrain, feedBrain, brainStats} from './brain.js';   /* v1.0.
 import {brain5} from './brain5.js';   /* v1.0.38: faisla purane 5m card se */
 import {brainSvg5} from './brainsvg.js';
 import {council} from './council.js';   /* v1.1.0 🏛 AI COUNCIL: 10 agent + Chief AI (user 25 Dec: Design B) */
-import {chatHtml, boardHtml, icon as coIcon} from './councilui.js';
+import {chatHtml, boardHtml, decisionHtml, gridHtml, icon as coIcon} from './councilui.js';
+import {trendState, trendSvg, trendHead} from './trend.js';   /* v1.1.8 📈 trend line */
 import {marketState} from './market.js';   /* v1.1.1 🔒 बाज़ार बंद (छुट्टी / शनि-रवि / gold-oil break / रुका data) */
 import {parseKeys, keysLink} from './keyslink.js';   /* v1.1.1 📋 laptop link */
 import {chiefHtml, cardsHtml, footHtml} from './deskui.js';   /* v1.1.2 laptop = Design A (Command Center) */
 import {usdPer} from './train.js';
-import {scanAll} from './screener.js';   /* v1.1.4 📡 Screener (user 27 Dec: sirf STRONG BULLISH / STRONG BEARISH) */
+import {scanAll} from './screener.js';
+import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 Dec: sirf STRONG BULLISH / STRONG BEARISH) */
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.7';
+export const VERSION = '1.1.8';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -74,7 +76,7 @@ function chips(){
 }
 $('pairs').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if(!b || S.busy) return; setPair(b.dataset.p) });
 $('tfs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if(!b || S.busy) return; S.tf = b.dataset.t; LS.set('tf', S.tf); clearRes(); chips(); mountTV(); peek() });
-function setPair(p){ S.sym = p; LS.set('sym', p); clearRes(); chips(); mountTV(); lockUI(); peek() }
+function setPair(p){ S.sym = p; LS.set('sym', p); clearRes(); chips(); mountTV(); lockUI(); peek(); if(typeof scanBoxUI === 'function') scanBoxUI() }
 function clearRes(){ S.res = null; S.bars = null; clearInterval(S.timer); $('pipe').innerHTML = ''; $('res').innerHTML = ''; $('shotBox').innerHTML = '' }
 
 /* ---------- 📈 TradingView live chart (user: "yahan TradingView ka auto chart, setting karke ANALYSIS dabaunga") — sirf dekhne ke liye ---------- */
@@ -316,11 +318,11 @@ function deskUI(B, box){
   const lg = S.brLog.filter(e => e.sym === sym).slice(0, 60), nT = lg.filter(e => e.f !== 'WAIT' && !/⚠/.test(e.f)).length;
   const logH = lg.length ? `<details class="brdet"><summary>🏛 पिछली जाँचें (${lg.length}, ${nT} पक्के)</summary><div class="brlog">${lg.map(e => `<div><b>${hm(e.at)}</b> <code>${e.v}</code> <span class="${e.f === 'WAIT' || /⚠/.test(e.f) ? '' : 'pos'}">${esc(e.f)}</span>${e.sp != null ? ` · sp ${fx(sym, e.sp)}` : ''}${e.w ? ` · ${esc(e.w)}` : ''}${e.a ? '' : ' · हाथ से'}</div>`).join('')}</div></details>` : '';
   deskChief(B);
-  box.innerHTML = `${setupHtml(B)}${B.agents ? `<div class="dsec">🏛 टीम का बँटवारा · <span>एक नज़र में कौन किस तरफ़</span></div>${boardHtml(B, f, {band: false})}` : ''}${cardsHtml(B, f)}${footHtml(B, f, day)}${logH}
+  box.innerHTML = `${setupHtml(B)}${B.agents ? `<div class="dsec">🏛 टीम · <span>एक नज़र में कौन किस तरफ़</span></div>${gridHtml(B)}${trendBlock(sym)}` : ''}${cardsHtml(B, f)}${footHtml(B, f, day)}${logH}
    <div class="rec">🏛 Council का record (${esc(SPECS[sym].n)}): ${st.n} बंद · ${st.win} जीते · ${st.lock} बार −$2 · कुल ${st.sum >= 0 ? '+' : '−'}$${Math.abs(st.sum).toFixed(2)}${st.open || st.pend ? ` · ${st.open} चालू, ${st.pend} इंतज़ार` : ''}${st.n < 30 ? ' (30 से कम, अभी भरोसा मत करें)' : ''}</div>
    <div class="two" style="margin-top:6px"><button class="chip" id="brCsv">⬇ 🏛 record CSV</button></div>`;
   $('brCsv').onclick = () => brainCsv();
-  box.querySelectorAll('.cbr, .cbg').forEach(g => g.addEventListener('click', () => { const m = box.querySelector(`.dag[data-k="${g.dataset.k}"]`); if(m){ m.classList.add('hit'); setTimeout(() => m.classList.remove('hit'), 1600); m.scrollIntoView({behavior: 'smooth', block: 'center'}) } }));   /* v1.1.6: board ka agent dabao to uska card */
+  box.querySelectorAll('.ag, .cbg').forEach(g => g.addEventListener('click', () => { const m = box.querySelector(`.dag[data-k="${g.dataset.k}"]`); if(m){ m.classList.add('hit'); setTimeout(() => m.classList.remove('hit'), 1600); m.scrollIntoView({behavior: 'smooth', block: 'center'}) } }));   /* v1.1.6: board ka agent dabao to uska card */
   { const ls = $('lkSave'); if(ls) ls.onclick = () => { try{ const k = parseKeys($('lkCode').value); LS.set('ov', Object.assign(LS.get('ov', {}), k)); toast('✅ Keys आ गईं — अब ANALYSIS चल रहा है'); peek(); run(null) }catch(e){ toast('Keys पढ़ी नहीं गईं: ' + e.message) } } }
   autoUI(); toneSync();
   clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
@@ -343,6 +345,13 @@ function setupHtml(B){
    <div class="note">या link / code यहाँ paste करें:</div>
    <div class="two"><input id="lkCode" autocomplete="off" placeholder="link या SAI1:… code यहाँ paste करें"><button class="ok" id="lkSave" type="button">Save</button></div></div>`;
 }
+/* v1.1.8: chune pair ki trend line (closed 5m candles, run() me S.tb5) — laal = jaari, palatne ke baad 3 candle hari */
+function trendBlock(sym){
+  const tb = S.tb5 && S.tb5.sym === sym ? S.tb5.bars : null, T = tb ? trendState(tb) : null, h = trendHead(T);
+  return `<div class="trbox"><div class="trh"><b>📈 ${esc(SPECS[sym].n)} · TREND LINE · 5m</b><span class="trp ${h.cls}">${esc(h.t)}</span></div>
+   ${tb ? trendSvg(tb, v => fx(sym, v)) : '<div class="note">ANALYSIS के बाद दिखेगा</div>'}
+   <div class="trl"><span><i class="r"></i>लाल = trend जारी</span><span><i class="g"></i>हरा = trend बदला (3 candle)</span>${h.s ? `<span class="trs">${esc(h.s)}</span>` : ''}</div></div>`;
+}
 function councilUI(B){
   const box = $('brBox'); if(!box) return; box.style.display = ''; box.classList.add('council'); $('pipe').classList.add('brok');
   if(desk()) return deskUI(B, box);
@@ -353,29 +362,26 @@ function councilUI(B){
   const lg = S.brLog.filter(e => e.sym === sym).slice(0, 60), nT = lg.filter(e => e.f !== 'WAIT' && !/⚠/.test(e.f)).length;
   const logH = lg.length ? `<details class="brdet"><summary>🏛 पिछली जाँचें (${lg.length}, ${nT} पक्के) · ▲ BUY ▼ SELL · = नहीं (Trend, Price Action, Momentum, Order Flow, Smart Money, Volume)</summary><div class="brlog">${lg.map(e => `<div><b>${hm(e.at)}</b> <code>${e.v}</code> <span class="${e.f === 'WAIT' || /⚠/.test(e.f) ? '' : 'pos'}">${esc(e.f)}</span>${e.sp != null ? ` · sp ${fx(sym, e.sp)}` : ''}${e.w ? ` · ${esc(e.w)}` : ''}${e.a ? '' : ' · हाथ से'}</div>`).join('')}</div></details>` : '';
   const byH = st.by && st.by.length ? `<div class="rec">${st.by.map(g => `${esc(g.k)}: ${g.n} · ${g.pct}% जीत · ${g.sum >= 0 ? '+' : '−'}$${Math.abs(g.sum).toFixed(2)}`).join(' | ')}</div>` : '';
-  box.innerHTML = `${pairTag(sym)}<div class="cohd"><span class="cot">🏛 AI COUNCIL</span><span class="lbl">${hm(B.at)} · 10 agent, एक फ़ैसला · हर अंक live data से</span></div>
-   <div class="cogrid"><div class="coleft"><div class="coA">
-    ${boardHtml(B, f)}</div><div class="coB">
-    <div class="codec ${side}${ok ? ' glow' : ''}" style="--c:${ok ? (B.final === 'BUY' ? 'var(--up)' : 'var(--dn)') : 'var(--warn)'}">
-     <div class="codt"><span class="cobig">${go ? B.final : 'रुकें'}</span><div class="codi"><b>${go ? `${B.type} · ${TN[B.type]} · ${f(L.entry)}` : esc(B.why.join(' · '))}</b>
-      ${go ? `<small>${ok ? '✅ पक्का' : '⚠ कमज़ोर'} · टीम ${B.team}/6 ${B.final} · Score ${B.score}${B.against ? ` · ${B.against} उल्टा` : ''}</small>` : ''}<small id="brLeft"></small></div></div>
-     ${go ? `<div class="note" style="margin:6px 0 0">${esc(B.ty || '')}। ${B.type === 'MARKET' ? 'इसी 5m candle के बंद होने तक' : '5 मिनट में न भरे तो रद्द'}। SL / TP नहीं — MT5 में लगने के बाद PERSONAL FX। ⚠ सिर्फ़ DEMO।</div>` : ''}
-     ${go && !ok ? `<div class="brweak">⚠ कमज़ोर (पक्का = 6 में से 5 साथ + spread ठीक): ${esc((B.weak || []).join(' · '))}</div>` : ''}
-     <div class="brtone"><button class="atm-tone" type="button" data-tone="1"></button><button class="atm-sty" type="button" data-tsty="1"></button><small>tone सिर्फ़ ✅ पक्के order पर · 🤖 AUTO चालू हो तब</small></div>
-     <div class="p5auto" id="brAuto"></div>
-     <div class="acts"${go ? '' : ' style="display:none"'}><button class="mt5 on" id="p5Mt5">${p5BtnTxt()}</button><div id="p5Box2">${p5SendHtml()}</div></div>
-    </div>
-    ${setupHtml(B)}
+  /* v1.1.8 (user 27 Dec final plan, "एकदम परफेक्ट"): ek page — faisla + sirf bada MT5 button, 10 agent chhote box, trend line; baaki sab "और देखें" me */
+  box.innerHTML = `${setupHtml(B)}${pairTag(sym)}
+   ${decisionHtml(B, f, {mt5: p5BtnTxt(), box: p5SendHtml()})}
+   <div class="brtone"><button class="atm-tone" type="button" data-tone="1"></button><button class="atm-sty" type="button" data-tsty="1"></button><small>tone सिर्फ़ ✅ पक्के order पर · 🤖 AUTO चालू हो तब</small></div>
+   <div class="p5auto" id="brAuto"></div>
+   ${gridHtml(B)}
+   ${trendBlock(sym)}
+   <details class="brdet" id="coMore"><summary>🗨 और देखें: हर agent की बात · क्यों · record</summary>
+    ${go ? `<div class="note" style="margin:6px 0 0">${esc(B.ty || '')}। ${B.type === 'MARKET' ? 'इसी 5m candle के बंद होने तक' : '5 मिनट में न भरे तो रद्द'}। SL / TP नहीं — MT5 में लगने के बाद PERSONAL FX। ⚠ सिर्फ़ DEMO।</div>` : ''}
+    ${go && !ok ? `<div class="brweak">⚠ कमज़ोर (पक्का = 6 में से 5 साथ + spread ठीक): ${esc((B.weak || []).join(' · '))}</div>` : ''}
     ${go ? `<div class="cowhy"><b>क्यों ${B.final}</b>${B.reasons.map(r => `<div>◆ ${esc(r)}</div>`).join('')}${B.wrong ? `<div class="cowr"><b>कब गलत:</b> ${esc(B.wrong)}</div>` : ''}</div>` : ''}
-   </div></div><div class="coright"><div class="cot2">COUNCIL · <span>चर्चा: हर agent की diagnosis, असली data और जाँच के समय के साथ</span></div><div class="cochat">${chatHtml(B)}</div></div></div>
-   ${logH}
-   <div class="rec">🏛 Council का record (${esc(SPECS[sym].n)}): ${st.n} बंद · ${st.win} जीते · ${st.lock} बार −$2 · कुल ${st.sum >= 0 ? '+' : '−'}$${Math.abs(st.sum).toFixed(2)}${st.nofill ? ` · ${st.nofill} नहीं भरे` : ''}${st.open || st.pend ? ` · ${st.open} चालू, ${st.pend} इंतज़ार` : ''}${st.n < 30 ? ' (30 से कम, अभी भरोसा मत करें)' : ''}</div>
-   ${byH}<div class="two" style="margin-top:6px"><button class="chip" id="brCsv">⬇ 🏛 record CSV</button></div>`;
+    <div class="cochat">${chatHtml(B)}</div>
+    ${logH}
+    <div class="rec">🏛 Council का record (${esc(SPECS[sym].n)}): ${st.n} बंद · ${st.win} जीते · ${st.lock} बार −$2 · कुल ${st.sum >= 0 ? '+' : '−'}$${Math.abs(st.sum).toFixed(2)}${st.nofill ? ` · ${st.nofill} नहीं भरे` : ''}${st.open || st.pend ? ` · ${st.open} चालू, ${st.pend} इंतज़ार` : ''}</div>
+    ${byH}<div class="two" style="margin-top:6px"><button class="chip" id="brCsv">⬇ 🏛 record CSV</button></div></details>`;
   $('p5Mt5').onclick = () => sendP5();
   $('brCsv').onclick = () => brainCsv();
   { const ls = $('lkSave'); if(ls) ls.onclick = () => { try{ const k = parseKeys($('lkCode').value); LS.set('ov', Object.assign(LS.get('ov', {}), k)); toast('✅ Keys आ गईं — अब ANALYSIS चल रहा है'); peek(); run(null) }catch(e){ toast('Keys पढ़ी नहीं गईं: ' + e.message) } } }
   autoUI(); toneSync();
-  box.querySelectorAll('.cbr, .cbg').forEach(g => g.addEventListener('click', () => { const m = box.querySelector(`.cmsg[data-k="${g.dataset.k}"]`); if(m){ m.classList.add('hit'); setTimeout(() => m.classList.remove('hit'), 1600); m.scrollIntoView({behavior: 'smooth', block: 'center'}) } }));
+  box.querySelectorAll('.ag, .cbg').forEach(g => g.addEventListener('click', () => { const d = $('coMore'); if(d) d.open = true; const m = box.querySelector(`.cmsg[data-k="${g.dataset.k}"]`); if(m){ m.classList.add('hit'); setTimeout(() => m.classList.remove('hit'), 1600); m.scrollIntoView({behavior: 'smooth', block: 'center'}) } }));
   clearInterval(S.p5timer); S.p5timer = setInterval(p5Tick, 1000); p5Tick();
   if(go && (!S.mt5.at || Date.now() - S.mt5.at > 60e3)) loadAccts().then(() => { const b = $('p5Box2'); if(b && !(S.p5c && S.p5c.sent)) b.innerHTML = p5SendHtml() });
 }
@@ -527,6 +533,7 @@ async function run(shot, auto){
     S.live = live; $('px').textContent = fx(sym, live);
     const b15 = closed(g15.bars, '15min', now), b1h = closed(g1h.bars, '1h', now), btf = closed(gtf.bars, tf, now);
     S.bars = gtf.bars; draw();
+    S.tb5 = {sym, bars: closed(g5.bars, '5min', now)};   /* v1.1.8 📈 trend line */
     step(0, 'done', `${g15.src === 'mt5' ? 'MT5 feed (Exness)' : 'TwelveData'} · ${btf.length} candle (${TFS.find(x => x[0] === tf)[1]}) + 15m + 1H`);
     /* 2 ⚡ 5 min dabaav (user: pehla diagnosis) */
     step(1, 'run', 'अभी की 5m candle देख रहे हैं…');
@@ -979,13 +986,16 @@ const SCR = {rows: LS.get('scr', null), busy: false};
 const scrTime = t => new Date(t).toLocaleString('en-IN', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata'}) + ' IST';
 function scrShow(){
   const R = SCR.rows;
-  if(!R || !R.rows){ $('scrOut').innerHTML = ''; return }
+  if(!R || !R.rows){ $('scrOut').innerHTML = ''; scanBoxUI(); return }
   const n = R.rows.filter(r => r.st !== 'old' && r.st !== 'nodata').length;
   $('scrMeta').innerHTML = `<span>आख़िरी जाँच: ${esc(scrTime(R.at))}</span><span>MT5 feed ✓ · ${n}/${R.rows.length}</span>`;
   $('scrOut').innerHTML = screenerHtml(R.rows, sym => UI_PAIRS.includes(sym));
+  scanBoxUI();
 }
+/* v1.1.8: Analysis page ke SCAN chip (chuna pair ✓) */
+function scanBoxUI(){ const b = $('scanBox'); if(b) b.innerHTML = SCR.rows && SCR.rows.rows ? scanChips(SCR.rows, S.sym, sym => UI_PAIRS.includes(sym)) : '' }
 async function scrRun(){
-  if(SCR.busy) return; SCR.busy = true; const btn = $('scrGo'); btn.disabled = true; btn.textContent = '⏳ 32 pairs जाँच रहा हूँ…';
+  if(SCR.busy) return; SCR.busy = true; const btn = $('scrGo'), sb = $('scanBtn'); btn.disabled = true; btn.textContent = '⏳ 32 pairs जाँच रहा हूँ…'; if(sb){ sb.disabled = true; sb.textContent = '⏳ SCAN…' }
   try{
     const s = keys(), st = await feedStatus(s, true);
     if(!st.ok) throw new Error('MT5 feed बंद: ' + whyHi(st.why, s) + '। Screener को VPS वाला Data Feed EA चाहिए (32 pairs एक साथ वहीं से आते हैं)।');
@@ -994,10 +1004,19 @@ async function scrRun(){
     SCR.rows = {at: now, rows}; LS.set('scr', SCR.rows); scrShow();
     const nb = rows.filter(r => r.st === 'BULL').length, ns = rows.filter(r => r.st === 'BEAR').length;
     toast(nb + ns ? `📡 ${nb} STRONG BULLISH · ${ns} STRONG BEARISH` : '📡 अभी कोई STRONG नहीं — सब WAIT');
-  }catch(err){ $('scrMeta').innerHTML = `<span class="err">${esc(err.message || String(err))}</span>` }
-  finally{ SCR.busy = false; btn.disabled = false; btn.textContent = '🔍 ANALYSIS — सारे pairs जाँचो' }
+  }catch(err){ $('scrMeta').innerHTML = `<span class="err">${esc(err.message || String(err))}</span>`; const b = $('scanBox'); if(b) b.innerHTML = `<div class="err">📡 SCAN नहीं चला: ${esc(err.message || String(err))}</div>` }
+  finally{ SCR.busy = false; btn.disabled = false; btn.textContent = '🔍 ANALYSIS — सारे pairs जाँचो'; if(sb){ sb.disabled = false; sb.textContent = '📡 SCAN' } }
 }
 $('scrGo').onclick = scrRun;
+/* v1.1.8: अभ्यास / Trades page hate, record "और" me CSV se */
+const dlCsv = (name, txt) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type: 'text/csv;charset=utf-8'})); a.download = 'SAMU FX PRIME ' + name + ' ' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove(); toast('⬇ CSV download') };
+const objCsv = rows => { const K = [...new Set(rows.flatMap(r => Object.keys(r || {})))], q = v => { const t = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t }; return '\ufeff' + [K.join(','), ...rows.map(r => K.map(k => q(r[k])).join(','))].join('\n') };
+{ const b = $('csvCo'); if(b) b.onclick = () => brainCsv() }
+{ const b = $('csvTr'); if(b) b.onclick = () => { if(!S.ledger.length) return toast('Trades record ख़ाली है'); dlCsv('trades record', toCSV(S.ledger)) } }
+{ const b = $('csvAb'); if(b) b.onclick = () => { const r = LS.get('train', []); if(!r.length) return toast('अभ्यास record ख़ाली है'); dlCsv('abhyas record', objCsv(r)) } }
+{ const b = $('scanBtn'); if(b) b.onclick = scrRun }
+/* v1.1.8: SCAN chip chhuo = usi pair ka poora ANALYSIS (isi page par) */
+{ const b = $('scanBox'); if(b) b.addEventListener('click', e => { const c = e.target.closest('[data-sp]'); if(!c || S.busy) return; setPair(c.dataset.sp); scanBoxUI(); run(null) }) }
 $('scrOut').addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if(!b || S.busy) return;
   setPair(b.dataset.sp); const an = $('nav').querySelector('[data-s="s-an"]'); if(an) an.click() });
 trainBoot({toast});   /* v1.0.26: chalu abhyaas ki jaanch app khulte hi (tab koi bhi ho) */

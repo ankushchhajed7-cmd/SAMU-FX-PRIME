@@ -31,7 +31,7 @@ test('Chief box BUY/SELL: बड़ा फ़ैसला, type + भाव, sco
   assert.match(h, new RegExp(`<div class="dbig">${B.final}</div>`));
   assert.ok(h.includes(f(B.levels.entry)));
   assert.equal((h.match(/class="dvt"/g) || []).length, 6);
-  ['id="p5Mt5"', 'id="dTook"', 'id="dSkip"', 'id="brLeft"', 'मैंने लिया', 'छोड़ा', 'AI SCORE'].forEach(x => assert.ok(h.includes(x), x));
+  ['id="p5Mt5"', 'id="brLeft"', 'AI SCORE'].forEach(x => assert.ok(h.includes(x), x));
 });
 test('Chief box बाज़ार बंद: 🔒 बाज़ार बंद + छुट्टी का नाम, order button छुपे', () => {
   const now = Date.parse('2026-12-25T05:30:00Z');

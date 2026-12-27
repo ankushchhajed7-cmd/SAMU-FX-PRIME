@@ -268,6 +268,39 @@ nav button.on{color:var(--gold)}
 @keyframes cwb{0%,100%{opacity:1;filter:brightness(1.35) drop-shadow(0 0 7px #f7e29a)}50%{opacity:.35;filter:none}}
 .dav.dwith{animation:dwb 1.1s ease-in-out infinite}
 @keyframes dwb{0%,100%{opacity:1;filter:brightness(1.35);box-shadow:0 0 22px 3px color-mix(in srgb,var(--ac) 70%,transparent)}50%{opacity:.35;filter:none;box-shadow:none}}
+/* v1.1.8 एक page पर पूरा फ़ैसला (user 27 Dec final plan) + सब थोड़ा छोटा ("थोड़ा छोटा कर देना जिससे पेज की साइज़ छोटी हो") */
+.anbtns{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:7px;margin-top:9px}
+.anbtns .big,.anbtns .auto,.anbtns .scanb{margin-top:0;min-height:44px;font-size:15px;border-radius:13px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anbtns .big{font-size:15px;letter-spacing:.5px}
+.scanb{border-radius:13px;border:1.6px solid #5aa9ff;background:#0e1622;color:#8fc4ff;font-weight:800}.scanb:disabled{opacity:.6}
+#autoNote{font-size:12px;line-height:1.35;margin-top:5px}#anNote{font-size:12px;margin-top:5px}
+#s-an .sec{min-height:38px;font-size:13.5px;margin-top:7px;border-radius:12px}
+#pipe .ptag{padding:5px 10px;margin:0 0 6px;border-width:1.6px}#pipe .ptag b{font-size:19px}#pipe .ptag span{font-size:12px}
+.scb{margin-top:8px;padding:8px 10px;border-radius:13px;background:#111116;border:1px solid #2a2b33}.scbh{font-size:12px;font-weight:800;color:#c9c9d1;margin-bottom:5px}.scbh span{font-weight:600;color:var(--mu)}
+.scl{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0}.scl>b{font-size:11.5px;margin-right:2px;white-space:nowrap}.scl small{color:#6b6f74;font-size:12px}
+.sch{min-height:28px;padding:0 10px;border-radius:14px;font-weight:800;font-size:12.5px;background:transparent}.sch.bull{border:1.4px solid #2fd48a;color:#2fd48a}.sch.bear{border:1.4px solid #ff5a63;color:#ff5a63}
+.sch.on.bull{background:#2fd48a;color:#0b0b0e}.sch.on.bear{background:#ff5a63;color:#0b0b0e}.sch:disabled{opacity:.45}.scw{text-align:right;font-size:11.5px;color:#6b6f74;font-weight:700}
+.dcs{padding:10px 12px;border-radius:16px;border:2px solid #6b6f74;background:#141418;display:flex;flex-direction:column;gap:7px}
+.dcs.sell{border-color:#ff5a63;background:linear-gradient(90deg,#3a1012,#140909)}.dcs.buy{border-color:#2fd48a;background:linear-gradient(90deg,#0d3121,#08130d)}
+.dcs1{display:flex;align-items:center;justify-content:space-between;gap:8px}.dcsbig{font:900 30px/1 Cinzel,serif;color:#c9c9d1;white-space:nowrap}.dcs.sell .dcsbig{color:#ff5a63}.dcs.buy .dcsbig{color:#2fd48a}
+.dcsr{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;min-width:0}.dcsr b{font-size:14px;color:#f5f2eb}.dcsr small{font-size:12px;font-weight:800;color:var(--mu)}.dcsr small.pos{color:#2fd48a}.dcsr small.warn{color:#ffb547}
+.dcs .cbtug{margin-top:0;gap:8px}.dcs .cbtug>b{font-size:24px;min-width:22px}.dcs .cbseg i{height:13px;border-radius:5px}.dcs .cbtugl{margin-top:-3px;font-size:11.5px}
+.mt5big{width:100%;min-height:46px;margin:2px 0 0;border-radius:13px;font-size:15px;font-weight:900}
+.aghd{margin:10px 0 6px;font-size:12.5px;font-weight:800;color:var(--gold)}.aghd span{color:var(--mu);font-weight:600}
+.aggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ag{display:flex;flex-direction:column;gap:5px;padding:7px 7px 6px;border-radius:12px;border:1.3px solid #3a3d44;background:#121218;cursor:pointer;min-width:0}
+.ag.sell{border-color:#ff5a63;background:rgba(255,90,99,.1)}.ag.buy{border-color:#2fd48a;background:rgba(47,212,138,.1)}
+.ag1{display:flex;align-items:center;justify-content:space-between;gap:4px}.ag .cbi{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#3a3d44;flex:none}.ag.sell .cbi{background:#ff5a63}.ag.buy .cbi{background:#2fd48a}
+.agv{padding:2px 7px;border-radius:9px;font-size:11px;font-weight:800;background:#2a2c33;color:#c9c9d1;white-space:nowrap}.ag.sell .agv{background:#ff5a63;color:#fff}.ag.buy .agv{background:#2fd48a;color:#0b0b0e}
+.ag>b{font-size:11.5px;line-height:1.2;color:#f5f2eb;overflow-wrap:anywhere}.ag .cbbl small{font-size:10.5px}.ag.sell .cbbar i{background:#ff5a63}.ag.buy .cbbar i{background:#2fd48a}.ag.none .cbbar i{background:#6b6f74}
+.ag.cwith{box-shadow:0 0 0 1.5px currentColor}.ag.sell.cwith{color:#ff5a63}.ag.buy.cwith{color:#2fd48a}.ag.cwith .cbi{animation:dwb2 1.1s ease-in-out infinite}
+.aggrid+.cbgates{margin-top:6px}.cbgates .cbg{padding:6px 3px;gap:3px}.cbgates .cbg b{font-size:11px}
+.trbox{margin-top:10px;padding:8px 8px 6px;border-radius:14px;background:#101014;border:1px solid #2a2b33}
+.trh{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}.trh b{font-size:12.5px;color:var(--gold)}
+.trp{padding:3px 9px;border-radius:11px;font-size:11.5px;font-weight:800;white-space:nowrap;border:1.3px solid #6b6f74;color:#c9c9d1}.trp.dn{border-color:#ff5a63;color:#ff5a63;background:rgba(255,90,99,.12)}.trp.up{border-color:#ff5a63;color:#ff5a63;background:rgba(255,90,99,.12)}.trp.chg{border-color:#2fd48a;color:#2fd48a;background:rgba(47,212,138,.14)}
+.trsvg{width:100%;height:auto;display:block}
+.trl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;font-weight:700;color:#c9c9d1;margin-top:3px}.trl i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}.trl i.r{background:#ff5a63}.trl i.g{background:#2fd48a}.trs{margin-left:auto;color:var(--mu)}
+body.desk .aggrid{grid-template-columns:repeat(6,1fr)}body.desk .trbox{max-width:980px;margin:10px auto}
 /* v1.1.6 दो तरफ़ का बोर्ड (Preview B) */
 .cboard{display:flex;flex-direction:column;gap:10px;margin:4px 0 2px}
 .cbv{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-radius:18px;border:2px solid #6b6f74;background:#141418}
@@ -446,12 +479,16 @@ body.desk .cosetup{font-size:15px;margin-top:0}
   <div class="chips" id="pairs"></div>
   <div class="chips" id="tfs" style="margin-top:6px"></div>
   <div class="price"><b id="px">—</b><span class="src" id="src">data देख रहे हैं…</span></div>
-  <div class="chh"><b>📈 Chart नंबर 1 · TradingView</b><button class="prs" id="prsBtn" title="अभी की 5m candle: BUY या SELL दबाव">⚖</button><button class="chip study" id="studyBtn">📚 STUDY</button></div>
+  <div class="chh"><b>📈 Chart नंबर 1 · TradingView</b><button class="prs" id="prsBtn" title="अभी की 5m candle: BUY या SELL दबाव">⚖</button></div>
   <div class="studyrow" id="prsRow" style="display:none"></div>
-  <div class="studyrow" id="studyRow" style="display:none"></div>
   <div class="tv" id="tvBox"></div>
   <div id="deskChief" class="deskonly"></div>
-  <div class="note" style="margin-top:6px">ऊपर TradingView chart में zoom / indicator जो चाहें लगाएँ। ANALYSIS ऊपर चुने pair और TF पर चलता है (भाव MT5 feed / TwelveData से)।</div>
+  <!-- v1.1.8 (user 27 Dec final plan): chart ke theek neeche ANALYSIS · SCAN · AUTO, phir scan ke chip, phir faisla -->
+  <div class="anbtns"><button class="big" id="goBtn">🔍 ANALYSIS</button><button class="scanb" id="scanBtn">📡 SCAN</button><button class="auto" id="autoBtn">🤖 AUTO बंद</button></div>
+  <div class="note" id="autoNote"></div>
+  <div id="scanBox"></div>
+  <div id="pipe"></div>
+  <div id="res"></div>
   <!-- v1.0.31 (user 22 Dec): Chart नंबर 2 abhi band — baad me alag page par. Code (src/chart2.js, src/regime.js) bacha hai, app.js me C2_ON = false -->
   <div id="c2Wrap" hidden>
   <div class="chh"><b>📊 Chart नंबर 2 · रंग वाला BUY / SELL</b><span id="c2Now"></span></div>
@@ -462,15 +499,10 @@ body.desk .cosetup{font-size:15px;margin-top:0}
   <div class="c2trades" id="c2Trades"></div>
   <details class="c2list" id="c2List"></details>
   </div>
-  <button class="big" id="goBtn">🔍 ANALYSIS</button>
-  <button class="auto" id="autoBtn">🤖 AUTO बंद</button>
-  <div class="note" id="autoNote"></div>
   <button class="sec" id="shotBtn">📸 चार्ट का screenshot डालो</button>
   <input type="file" id="file" accept="image/*" hidden>
   <div class="note" id="anNote">एक बटन, पूरी जाँच, एक फ़ैसला।</div>
   <div id="shotBox"></div>
-  <div id="pipe"></div>
-  <div id="res"></div>
   <div class="risk">Signal analysis है, guarantee नहीं। Trading में जोखिम है।</div>
  </section>
 
@@ -517,6 +549,7 @@ body.desk .cosetup{font-size:15px;margin-top:0}
    <div class="two"><button class="ok" id="kSave">Save</button></div>
    <div class="two" style="margin-top:6px"><button class="chip" id="kLink" type="button">📋 Laptop link copy</button></div>
    <div class="note">Laptop / दूसरे phone पर keys: यह link copy करके WhatsApp पर <b>सिर्फ़ अपने नंबर</b> पर भेजें, laptop पर खोलें। किसी और को न भेजें।</div></div>
+  <div class="card"><b>📦 पुराना record (CSV)</b><div class="note">अभ्यास और Trades के page हटे (v1.1.8), पर उनका record इसी phone में बचा है। यहाँ से Excel में देखें।</div><div class="two" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="chip" id="csvCo">⬇ 🏛 Council record</button><button class="chip" id="csvTr">⬇ 📒 Trades record</button><button class="chip" id="csvAb">⬇ 🎓 अभ्यास record</button></div></div>
   <div class="card"><b>📡 Data</b><div class="note" id="dataInfo">—</div></div>
  </section>
 
@@ -542,7 +575,7 @@ body.desk .cosetup{font-size:15px;margin-top:0}
   <div class="card" id="ivSetup"></div>
  </section>
 
- <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-scr"><i>📡</i>Screener</button><button data-s="s-train"><i>🎓</i>अभ्यास</button><button data-s="s-tr"><i>📒</i>Trades</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-inv"><i>🕵</i>EA जाँच</button><button data-s="s-more"><i>☰</i>और</button></nav>
+ <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-scr"><i>📡</i>Screener</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-inv"><i>🕵</i>EA जाँच</button><button data-s="s-more"><i>☰</i>और</button></nav>
 </div>
 <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
