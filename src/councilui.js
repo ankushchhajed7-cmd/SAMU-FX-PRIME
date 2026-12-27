@@ -94,3 +94,29 @@ export function chatHtml(B){
       <div class="ctx">${esc(a.t)}</div>
       <div class="cft"><span class="ckey">${esc(a.key || '—')}</span><span class="csrc"><i></i>${esc(a.src || '')} · ${istHm(a.at || B.at)}</span></div></div></div>` }).join('');
 }
+
+/* v1.1.6 (user 27 Dec: "Preview B") — दो तरफ़ का बोर्ड: एक नज़र में फ़ैसला, कितने SELL / BUY / राय नहीं।
+   Upar faisla patti (band:false = laptop, jahan Chief box pehle se), phir 5 बनाम 1 patti, SELL ki taraf baayen (laal) · BUY ki taraf daayen (hara),
+   har agent ke saath confidence; neeche राय नहीं wale aur 4 रोक-जाँच (News, Risk, Regime, Record — ye vote nahi karte).
+   Faisle wale agent ka icon blink (cwith, v1.1.5 jaisa). Sirf HTML string — tests/board.test.mjs. */
+export function boardHtml(B, fmt, o = {}){
+  const band = o.band !== false, go = B.final === 'BUY' || B.final === 'SELL', ok = go && B.q === 'ok';
+  const V = B.agents.filter(a => a.vote), G = B.agents.filter(a => !a.vote);
+  const sell = V.filter(a => a.v === 'SELL'), buy = V.filter(a => a.v === 'BUY'), none = V.filter(a => a.v !== 'BUY' && a.v !== 'SELL');
+  const side = B.final === 'SELL' ? 'sell' : B.final === 'BUY' ? 'buy' : 'wait';
+  const row = a => { const c = Math.max(0, Math.min(100, Math.round(+a.conf || 0)));
+    return `<div class="cbr${go && a.v === B.final ? ' cwith' : ''}" data-k="${a.k}"><span class="cbi">${icon(a.ic, '#fff', 19)}</span><span class="cbn"><b>${esc(a.name)}</b><span class="cbbl"><i class="cbbar"><i style="width:${c}%"></i></i><small>${c ? c + '%' : '—'}</small></span></span></div>` };
+  const col = (cls, h, L) => `<div class="cbcol ${cls}"><div class="cbh">${h} · ${L.length}</div>${L.length ? L.map(row).join('') : '<div class="cbno">कोई नहीं</div>'}</div>`;
+  const segs = [...sell.map(() => 's'), ...none.map(() => 'n'), ...buy.map(() => 'b')].map(k => `<i class="${k}"></i>`).join('');
+  const TN = {MARKET: 'अभी के भाव पर', LIMIT: 'LIMIT', STOP: 'STOP'};
+  const head = !band ? '' : `<div class="cbv ${side}"><span class="cbbig">${go ? (B.final === 'SELL' ? '▼ ' : '▲ ') + B.final : esc(B.big ? '🔒 ' + B.big : 'रुकें')}</span>
+    <span class="cbvr">${go ? `<b>${esc(TN[B.type] || B.type)} · ${esc(fmt(B.levels.entry))}</b><small class="${ok ? 'pos' : 'warn'}">${ok ? '✓ पक्का' : '⚠ कमज़ोर'} · Score ${B.score}</small>` : `<small>${esc(B.sub || B.why[0] || '')}</small>`}</span></div>`;
+  const gl = {news: 'News', risk: 'Risk', reg: '', rec: 'Record'};
+  return `<div class="cboard">${head}
+   <div class="cbtug"><b class="neg">${sell.length}</b><span class="cbseg">${segs}</span><b class="pos">${buy.length}</b></div>
+   <div class="cbtugl"><span class="neg">SELL</span><span>${V.length} वोट · ${none.length} बाकी</span><span class="pos">BUY</span></div>
+   <div class="cbcols">${col('sell', 'SELL की तरफ़', sell)}${col('buy', 'BUY की तरफ़', buy)}</div>
+   <div class="cbnone"><b>राय नहीं · ${none.length}</b><small>${none.length ? esc(none.map(a => a.name).join(', ')) : `सब ${V.length} ने राय दी`}</small></div>
+   <div class="cbgl">रोक-जाँच (वोट नहीं करते, सिर्फ़ रोक सकते हैं)</div>
+   <div class="cbgates">${G.map(a => `<div class="cbg" data-k="${a.k}" style="--vc:${VCOL[a.v] || '#6b6f74'}">${icon(a.ic, '#9fc6ff', 18)}<b>${esc((gl[a.k] != null ? gl[a.k] : a.name) + (gl[a.k] ? ' ' : '') + a.vt)}</b></div>`).join('')}</div></div>`;
+}
