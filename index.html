@@ -268,6 +268,14 @@ nav button.on{color:var(--gold)}
 @keyframes cwb{0%,100%{opacity:1;filter:brightness(1.35) drop-shadow(0 0 7px #f7e29a)}50%{opacity:.35;filter:none}}
 .dav.dwith{animation:dwb 1.1s ease-in-out infinite}
 @keyframes dwb{0%,100%{opacity:1;filter:brightness(1.35);box-shadow:0 0 22px 3px color-mix(in srgb,var(--ac) 70%,transparent)}50%{opacity:.35;filter:none;box-shadow:none}}
+/* v1.1.9 (user 27 Dec): TONE उसी line में (4 बटन), नाम पूरे; MT5 पट्टी Rose Gold चमकदार (user ने 4 चुना) */
+.anbtns{grid-template-columns:1.25fr 1fr 1fr 1fr;gap:6px}
+.anbtns .big,.anbtns .auto,.anbtns .scanb,.anbtns .tonb{min-height:46px;font-size:12.5px;padding:0 3px;white-space:normal;line-height:1.15;overflow:visible;text-overflow:clip;letter-spacing:0}
+.anbtns .big{font-size:12.5px;letter-spacing:.3px}
+.tonb{border-radius:13px;border:1.5px solid var(--line);background:#16140f;color:var(--mu);font-weight:800}.tonb.on{background:var(--silm);color:#111;border-color:transparent;box-shadow:0 0 10px #e9c46a55}
+.mt5big,.mt5.on.mt5big,.dbtns .dmt5.mt5big{position:relative;overflow:hidden;background:linear-gradient(135deg,#ffe4de 0%,#e8a093 45%,#9e5a4f 62%,#f7c6bc 100%);color:#2a0f0a;border:1px solid rgba(255,255,255,.55);box-shadow:0 4px 18px rgba(232,160,147,.35),inset 0 1px 0 rgba(255,255,255,.7);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.mt5big::after{content:"";position:absolute;left:3px;right:3px;top:2px;height:45%;border-radius:11px 11px 40% 40%;background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.06));pointer-events:none}
+.mt5big:disabled{filter:grayscale(.5);opacity:.75}
 /* v1.1.8 एक page पर पूरा फ़ैसला (user 27 Dec final plan) + सब थोड़ा छोटा ("थोड़ा छोटा कर देना जिससे पेज की साइज़ छोटी हो") */
 .anbtns{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:7px;margin-top:9px}
 .anbtns .big,.anbtns .auto,.anbtns .scanb{margin-top:0;min-height:44px;font-size:15px;border-radius:13px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -386,13 +394,10 @@ body.desk #s-an>.price{grid-column:2;grid-row:2;margin-top:6px}
 body.desk #pairs .chip,body.desk #tfs .chip{min-height:30px;padding:0 11px;font-size:12px}
 body.desk #pairs{gap:5px}
 body.desk #s-an>.chh{grid-column:1;grid-row:3}
-body.desk #s-an>#prsRow{grid-column:1;grid-row:4}
-body.desk #s-an>#studyRow{grid-column:1;grid-row:5}
-body.desk #s-an>#tvBox{grid-column:1;grid-row:6}
-body.desk #s-an>#deskChief{grid-column:2;grid-row:3/7;margin-top:8px}
-body.desk #s-an>#tvBox+#deskChief+.note{grid-row:7}
-body.desk #s-an>#goBtn{grid-column:1;grid-row:8;min-height:70px;font-size:24px;letter-spacing:3px}
-body.desk #s-an>#autoBtn{grid-column:2;grid-row:8;margin-top:12px;min-height:70px}
+body.desk #s-an>#prsRow{grid-column:1;grid-row:5}
+body.desk #s-an>#tvBox{grid-column:1;grid-row:4;align-self:start}
+body.desk #s-an>#deskChief{grid-column:2;grid-row:4;margin-top:0;align-self:start}   /* v1.1.9 (user photo): chart aur Chief box ek hi line se shuru, beech ki khaali jagah nahi */
+body.desk .anbtns{max-width:760px}
 body.desk .tv{height:max(430px,calc(100vh - 270px))}
 body.desk .council{background:none;border:0;padding:0;box-shadow:none}
 .dchief{height:100%;min-height:470px;display:flex;flex-direction:column;gap:12px;padding:18px 20px;border-radius:22px;border:1.5px solid #c9a03a;background:radial-gradient(500px 300px at 30% 15%,rgba(212,175,55,.08),transparent 70%),#100f0d;box-shadow:0 0 50px rgba(212,175,55,.14),inset 0 1px 0 rgba(255,243,196,.25)}
@@ -484,7 +489,7 @@ body.desk .cosetup{font-size:15px;margin-top:0}
   <div class="tv" id="tvBox"></div>
   <div id="deskChief" class="deskonly"></div>
   <!-- v1.1.8 (user 27 Dec final plan): chart ke theek neeche ANALYSIS · SCAN · AUTO, phir scan ke chip, phir faisla -->
-  <div class="anbtns"><button class="big" id="goBtn">🔍 ANALYSIS</button><button class="scanb" id="scanBtn">📡 SCAN</button><button class="auto" id="autoBtn">🤖 AUTO बंद</button></div>
+  <div class="anbtns"><button class="big" id="goBtn">🔍 ANALYSIS</button><button class="scanb" id="scanBtn">📡 SCAN</button><button class="auto" id="autoBtn">🤖 AUTO बंद</button><button class="tonb" id="toneTop" type="button" data-tone="1">🔕 TONE बंद</button></div>
   <div class="note" id="autoNote"></div>
   <div id="scanBox"></div>
   <div id="pipe"></div>
