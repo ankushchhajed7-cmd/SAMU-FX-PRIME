@@ -68,3 +68,13 @@ test('scanChips: STRONG BULLISH हरे, STRONG BEARISH लाल, चुन�
   assert.match(h, /▲ STRONG BULLISH/); assert.match(h, /▼ STRONG BEARISH/); assert.equal(cnt(h, /class="sch bull/g), 1); assert.equal(cnt(h, /class="sch bear/g), 2);
   assert.match(h, /class="sch bear on" data-sp="BTC\/USD">BTCUSD ✓/); assert.match(h, /WAIT 1/); assert.equal(scanChips(null, 'X'), '');
 });
+
+/* v1.1.9: TONE उसी line में, MT5 पट्टी Rose Gold, laptop पर chart और Chief box एक ही line (row 4) से */
+import {readFileSync as rf2} from 'node:fs';
+test('v1.1.9: 4 बटन की line, Rose Gold MT5, laptop chart + Chief box एक line', () => {
+  const H = rf2(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(H, /<div class="anbtns">.*id="goBtn".*id="scanBtn".*id="autoBtn".*id="toneTop"[^>]*data-tone="1"/);
+  assert.match(H, /\.mt5big[^{]*\{[^}]*#e8a093/);
+  assert.match(H, /body\.desk #s-an>#tvBox\{grid-column:1;grid-row:4/); assert.match(H, /body\.desk #s-an>#deskChief\{grid-column:2;grid-row:4/);
+  assert.ok(!/studyRow/.test(H));
+});

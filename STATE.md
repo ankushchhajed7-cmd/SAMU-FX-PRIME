@@ -1,5 +1,11 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.9 — 🔔 TONE ऊपर की line में, MT5 पट्टी Rose Gold, laptop पर chart और फ़ैसला एक line (27 Dec 2026, user)
+- User: "टोन ... ऑन ऑफ का ऑप्शन एनालिसिस स्कैन ऑटो वाली लाइन में ऐड करना" → 4 बटन एक line: 🔍 ANALYSIS · 📡 SCAN · 🤖 AUTO · 🔔 TONE (`#toneTop`, data-tone)। नाम पूरे दिखें (photo में "AUTO ..." कटा था), font छोटा, लाइन टूट सकती है। फ़ैसले के नीचे और auto timer box वाला TONE बटन हटा (timer box में tone की आवाज़ बदलने वाला बटन रहा)। AUTO का समझाने वाला text छोटा।
+- User: MT5 वाली हरी पट्टी BUY box में घुलती थी → 6 रंग का preview, user ने "4 Rose Gold" चुना: `.mt5big` Rose Gold चमकदार (ऊपर चमक), काले अक्षर। Phone और laptop Chief box दोनों।
+- User (पुरानी laptop photo): chart नीचे खिसका, Chief AI box ऊपर से → laptop grid में chart (#tvBox) और Chief box (#deskChief) दोनों row 4 से शुरू, "Chart नंबर 1" शीर्षक row 3; पुरानी study row और बीच की खाली जगह हटी।
+- Tests: board.test.mjs में v1.1.9 test। कुल 210 pass। jsdom phone + laptop ठीक।
+
 ## v1.1.8 — 📱 एक page पर पूरा फ़ैसला (27 Dec 2026, user का final plan, preview "एकदम परफेक्ट")
 - User: "अभी इसे एकदम परफेक्ट फाइनल करना ... एक ही पेज पे सब डिसीजन होना चाहिए" — Analysis page, ऊपर से नीचे: TradingView chart → ANALYSIS · 📡 SCAN · 🤖 AUTO एक line में → SCAN के chip (▲ STRONG BULLISH हरे, ▼ STRONG BEARISH लाल, चुना pair ✓; chip छुएँ = उसी pair का पूरा ANALYSIS) → फ़ैसला (`decisionHtml`: ▼ SELL / ▲ BUY, type · भाव, पक्का/कमज़ोर · Score, SELL/राय नहीं/BUY पट्टी) → **सिर्फ़ एक बड़ा "MT5 पर भेजो"** (user: "मैंने लिया" और "छोड़ा" हटाओ, laptop Chief box से भी) → 🔔 TONE / AUTO → 10 agent (`gridHtml`: 6 वोट वाले छोटे box, एक line में 3, फ़ैसले वाले चमकते/blink; नीचे 4 रोक-जाँच, ठीक = हरा) → 📈 Trend line → "🗨 और देखें" में agent की बात, क्यों, पिछली जाँचें, record, CSV।
 - 📈 Trend line (`src/trend.js`): SuperTrend (ATR 10, x3), closed 5m candles, app का अपना SVG chart (TradingView widget में अपना indicator नहीं लगता)। User की परिभाषा: trend जारी = लाल line; पलटते ही 3 candle हरी ("⚡ trend बदला"), फिर नई दिशा में लाल। ऊपर "▲ ऊपर · जारी / ▼ नीचे · जारी" और कितनी देर से।

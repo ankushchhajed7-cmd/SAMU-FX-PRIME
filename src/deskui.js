@@ -42,7 +42,6 @@ export function chiefHtml(B, f, ctl = {}){
    ${go && !ok ? `<div class="dweak">⚠ ${esc((B.weak || []).join(' · '))}</div>` : ''}
    <div class="dbtns"${go ? '' : ' style="display:none"'}><button class="mt5 on dmt5 mt5big" id="p5Mt5" type="button">${ctl.mt5 || 'MT5 पर भेजो'}</button></div>
    <div id="p5Box2"${go ? '' : ' style="display:none"'}>${ctl.box || ''}</div>
-   <div class="brtone"><button class="atm-tone" type="button" data-tone="1"></button><button class="atm-sty" type="button" data-tsty="1"></button><small>tone सिर्फ़ ✅ पक्के order पर · 🤖 AUTO चालू हो तब</small></div>
    <div class="p5auto" id="brAuto"></div></div>`;
 }
 

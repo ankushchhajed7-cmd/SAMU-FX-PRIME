@@ -29,7 +29,7 @@ import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 De
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.8';
+export const VERSION = '1.1.9';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -365,7 +365,6 @@ function councilUI(B){
   /* v1.1.8 (user 27 Dec final plan, "एकदम परफेक्ट"): ek page — faisla + sirf bada MT5 button, 10 agent chhote box, trend line; baaki sab "और देखें" me */
   box.innerHTML = `${setupHtml(B)}${pairTag(sym)}
    ${decisionHtml(B, f, {mt5: p5BtnTxt(), box: p5SendHtml()})}
-   <div class="brtone"><button class="atm-tone" type="button" data-tone="1"></button><button class="atm-sty" type="button" data-tsty="1"></button><small>tone सिर्फ़ ✅ पक्के order पर · 🤖 AUTO चालू हो तब</small></div>
    <div class="p5auto" id="brAuto"></div>
    ${gridHtml(B)}
    ${trendBlock(sym)}
@@ -649,7 +648,7 @@ function autoUI(){
   /* v1.0.14 user: timer card ke andar · v1.0.32: 🧠 card me bhi (ab wahi sabse upar) */
   const inC = $('brAuto') || $('p5Auto'), cardOn = !!(inC && inC.closest('.card') && inC.closest('.card').style.display !== 'none');
   [$('brAuto'), $('p5Auto')].forEach(x => { if(x) x.style.display = AU.on && x === inC && cardOn ? '' : 'none' });
-  if(!AU.on){ n.style.display = ''; n.textContent = 'चालू करें तो screen जागती रहेगी, हर 5 मिनट candle के 2:30 पर ANALYSIS अपने आप चलेगा, और 🔔 TONE चालू हो तो ✅ पक्का order आते ही tone बजेगी।'; toneSync(); return }
+  if(!AU.on){ n.style.display = ''; n.textContent = '🤖 AUTO: हर 5m candle के 2:30 पर ANALYSIS अपने आप · 🔔 TONE: ✅ पक्के order पर'; toneSync(); return }
   const now = Date.now(), nx = autoNext(now);
   /* v1.0.15 user: timer chhota/fika tha — ab bada, bold, gold mirror dabba (pehli nazar me dikhe); aakhri 10 sec chamakta
      v1.0.16 user: isi dabbe me 🔔 TONE चालू / बंद (yaad rehta). Dabba ek baar banta hai, har second sirf ankde badalte — taaki button ka tap na chhoote */
@@ -666,6 +665,7 @@ function autoUI(){
 const styName = () => (TONES.find(x => x[0] === S.cfg.toneStyle) || TONES[0])[1];
 /* v1.0.39 (user: "tone ka button show nahi ho raha naya chart pe"): 🧠 gole ke card me hamesha 🔔 TONE button (AUTO band ho tab bhi) */
 function toneSync(){
+  { const t = $('toneTop'); if(t){ t.classList.toggle('on', !!S.cfg.tone); t.textContent = S.cfg.tone ? '🔔 TONE चालू' : '🔕 TONE बंद' } }   /* v1.1.9: TONE upar ki line me */
   document.querySelectorAll('.brtone').forEach(r => { const t = r.querySelector('.atm-tone'), y = r.querySelector('.atm-sty'); r.style.display = AU.on ? 'none' : '';   /* AUTO chalu = timer dabbe me wahi button */
     t.classList.toggle('on', !!S.cfg.tone); t.textContent = S.cfg.tone ? '🔔 TONE चालू' : '🔕 TONE बंद'; y.style.display = S.cfg.tone ? '' : 'none'; y.textContent = styName() + ' ›' });
 }
@@ -674,7 +674,7 @@ function atmFill(el, st, left, locked, ringing){
   const q = c => el.querySelector(c);
   q('.atm').classList.toggle('lk', locked);
   q('.atm-s').textContent = st; q('.atm-s').style.display = st ? '' : 'none';
-  const tb = q('.atm-tone'); tb.classList.toggle('on', !!S.cfg.tone);
+  const tb = q('.atm-tone'); tb.classList.toggle('on', !!S.cfg.tone); tb.style.display = 'none';   /* v1.1.9: TONE ab upar ki line me (user) */
   tb.textContent = S.cfg.tone ? '🔔 TONE चालू' : '🔕 TONE बंद';
   const sb = q('.atm-sty'); sb.style.display = S.cfg.tone ? '' : 'none'; sb.textContent = styName() + ' ›';
   const pt = q('.atm-t'); pt.textContent = (ringing ? '🔔 ' : '⏱ ') + mmss(left);
