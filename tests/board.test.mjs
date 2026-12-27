@@ -48,3 +48,23 @@ test('रोक-जाँच रंग: सिर्फ़ ठीक वाल�
   const h = boardHtml(mk('SELL', 'ok', photo), f);
   assert.match(h, /class="cbg ok" data-k="news"/); assert.match(h, /class="cbg ok" data-k="risk"/); assert.match(h, /class="cbg off" data-k="reg"/); assert.match(h, /class="cbg off" data-k="rec"/);
 });
+
+/* v1.1.8 एक page: फ़ैसला + सिर्फ़ बड़ा MT5, 6 agent box (3 की line) + 4 रोक-जाँच, scan chip */
+import {decisionHtml, gridHtml} from '../src/councilui.js';
+import {scanChips} from '../src/screenerui.js';
+test('decisionHtml: ▼ SELL, गिनती, सिर्फ़ एक बड़ा MT5 बटन (मैंने लिया / छोड़ा नहीं)', () => {
+  const h = decisionHtml(mk('SELL', 'ok', photo), f, {mt5: 'MT5 पर भेजो'});
+  assert.match(h, /▼ SELL/); assert.match(h, /SELL 5/); assert.match(h, /BUY 1/); assert.match(h, /राय नहीं 0/);
+  assert.equal(cnt(h, /id="p5Mt5"/g), 1); assert.match(h, /mt5big/); assert.ok(!/मैंने लिया|छोड़ा|dTook|dSkip/.test(h)); assert.match(h, /id="brLeft"/);
+  assert.match(decisionHtml(mk('WAIT', null, {}, {big: 'बाज़ार बंद'}), f), /id="p5Mt5" type="button" style="display:none"/);
+});
+test('gridHtml: 6 वोट वाले box, फ़ैसले वाले 5 चमकें, 4 रोक-जाँच', () => {
+  const h = gridHtml(mk('SELL', 'ok', photo));
+  assert.equal(cnt(h, /class="ag /g), 6); assert.equal(cnt(h, /class="ag sell cwith"/g), 5); assert.equal(cnt(h, /class="ag buy"/g), 1); assert.equal(cnt(h, /class="cbg /g), 4);
+});
+test('scanChips: STRONG BULLISH हरे, STRONG BEARISH लाल, चुना pair ✓, WAIT गिनती', () => {
+  const R = {at: 1, rows: [{sym: 'EUR/USD', st: 'BULL'}, {sym: 'BTC/USD', st: 'BEAR'}, {sym: 'USOIL', st: 'BEAR'}, {sym: 'GBP/USD', st: 'WAIT'}]};
+  const h = scanChips(R, 'BTC/USD');
+  assert.match(h, /▲ STRONG BULLISH/); assert.match(h, /▼ STRONG BEARISH/); assert.equal(cnt(h, /class="sch bull/g), 1); assert.equal(cnt(h, /class="sch bear/g), 2);
+  assert.match(h, /class="sch bear on" data-sp="BTC\/USD">BTCUSD ✓/); assert.match(h, /WAIT 1/); assert.equal(scanChips(null, 'X'), '');
+});
