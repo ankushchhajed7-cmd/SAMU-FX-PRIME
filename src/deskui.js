@@ -29,7 +29,8 @@ export function chiefHtml(B, f, ctl = {}){
   const g = k => B && B.agents.find(a => a.k === k);
   const gates = B ? [[vc(g('news').v), 'News ' + g('news').vt], [vc(g('risk').v), 'Risk ' + g('risk').vt], ['#ff6fcf', (g('reg').vt === '—' ? 'बाज़ार ?' : g('reg').vt + ' बाज़ार')]] : [];
   const team = B ? `टीम वोट · ${B.votes.buy} BUY · ${B.votes.sell} SELL · ${6 - B.votes.buy - B.votes.sell} राय नहीं` : 'टीम वोट';
-  const icons = (B ? voters : []).map(a => `<div class="dvt"><div class="dav" style="--ac:${a.c}">${icon(a.ic, a.c, 18)}</div>${pill(a, 10.5)}</div>`).join('') || '<div class="dnone">6 agent ANALYSIS के बाद</div>';
+  const wc = a => go && a.v === B.final ? ' dwith' : '';   /* v1.1.4: faisle wale agent blink */
+  const icons = (B ? voters : []).map(a => `<div class="dvt"><div class="dav${wc(a)}" style="--ac:${a.c}">${icon(a.ic, a.c, 18)}</div>${pill(a, 10.5)}</div>`).join('') || '<div class="dnone">6 agent ANALYSIS के बाद</div>';
   return `<div class="dchief ${side}${ok ? ' glow' : ''}">
    <div class="dch1"><span class="dcap">CHIEF AI · <b>अंतिम फ़ैसला</b></span>${go ? `<span class="dpill" style="--vc:${ok ? '#2fd48a' : '#ffb547'};font-size:14px">${ok ? '✓ पक्का' : '⚠ कमज़ोर'}</span>` : B ? '<span class="dpill" style="--vc:#c9c9d1;font-size:14px">रुकें</span>' : ''}</div>
    <div class="dch2"><div class="dchl"><div class="dbig">${esc(big)}</div><div class="dline">${esc(line)}</div>
@@ -113,8 +114,9 @@ function gauge(v, c){
 
 /* 10 agent card (5-5 ki 2 row) */
 export function cardsHtml(B, f){
+  const go = B.final === 'BUY' || B.final === 'SELL', wc = a => go && a.v === B.final ? ' dwith' : '';
   return `<div class="dsec">10 AI AGENTS · <span>हर एक की अपनी जाँच</span></div><div class="dagents">${B.agents.map(a => `<div class="dag" data-k="${a.k}" style="--ac:${a.c}">
-    <div class="dahd"><div class="dav big" style="--ac:${a.c}">${icon(a.ic, a.c, 22)}</div><div class="danm"><small>AGENT ${a.no} · ${ROLE[a.role] || ''}</small><b>${esc(a.name)}</b><span>${esc(a.hi)}</span></div>${pill(a, 12.5)}</div>
+    <div class="dahd"><div class="dav big${wc(a)}" style="--ac:${a.c}">${icon(a.ic, a.c, 22)}</div><div class="danm"><small>AGENT ${a.no} · ${ROLE[a.role] || ''}</small><b>${esc(a.name)}</b><span>${esc(a.hi)}</span></div>${pill(a, 12.5)}</div>
     <div class="dmini">${mini(a, f, B)}</div>
     <div class="dtx">${esc(a.t)}</div>
     <div class="dconf"><div><i style="width:${Math.max(0, Math.min(100, +a.conf || 0))}%"></i></div><b>${+a.conf ? Math.round(a.conf) + '%' : '—'}</b></div>
