@@ -1,5 +1,15 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.11 — 📈 Chart नंबर 1 में Exness chart (28 Dec 2026, user)
+- User: "एक्सनेस मेटाटेड पे जो चार्ट चल रहा है रियल चार्ट उसे लगा सकते हैं क्या? सेम वही चार्ट, ट्रेडिंग वाला नहीं, एक्सनेस वाला" + "गोल BTC तीनों चाहिए और 5 मिनट टाइम फ्रेम वाला" (US OIL, gold, BTC)।
+- Exness का web terminal app के अंदर नहीं खुलता (login + दूसरे app में खुलने की रोक)। इसलिए: VPS के Exness MT5 पर पहले से चल रहा **SamuSignal Data Feed EA (v1.01)** Firebase `/feed/bars/5min/<SYM>` (250 band candles) + `/feed/live/<SYM>` (bann rahi candle, bid, ask, spread, हर LiveSec = 10 sec) भेजता है → app का अपना candle chart (`src/exchart.js`, SVG)। नया EA नहीं, EA में कोई बदलाव नहीं।
+- Chart नंबर 1 के शीर्षक में switch **Exness | TradingView** (cfg.chart, default `ex`)। Exness हमेशा 5m (pair chip के हिसाब से USOIL / XAUUSD / BTCUSD / बाकी forex), TF chip TradingView के लिए।
+- ऊपर: pair · 5m · bid (gold) · spread · "● live · N सेकंड पहले" (feed/meta.at) / "बाज़ार रुका" (आख़िरी tick 2 min+ पुराना) / "feed रुका" (meta 60 sec+); दूसरी line: 🏦 server · खाता (meta.acct → PERSONAL FX `/personalfx/accounts` का server, जैसे Exness-MT5Trial6) + आख़िरी (या छुई) candle का O H L C (IST)। Server में Exness न हो तो ⚠ चेतावनी।
+- Chart: candles (हरी / लाल), bid line gold + label, ask dotted + label, दाएँ भाव, नीचे IST घंटे (दिन बदले तो तारीख़)। − / + = कम / ज़्यादा candle (24–240, याद रहता है `sfp_exN`), ungli से खिसकाओ = पीछे की candles, tap = उस candle का OHLC, "⟲ अभी" = वापस live। Bid / ask line सिर्फ़ live हिस्से पर।
+- App हर 3 sec feed/live पढ़ता है (Analysis tab खुला और screen चालू हो तभी), नई candle बंद हो या 60 sec हो जाएँ तो bars दोबारा। Pair feed में नहीं = Pairs की पूरी line + 📋 copy (US30, USOIL समेत)। Feed बंद = साफ़ वजह, TradingView चुनने का रास्ता।
+- सिर्फ़ देखने के लिए — कोई order, trade logic, फ़ैसला या EA नहीं बदला।
+- Tests: tests/exchart.test.mjs (6) — कुल 217 pass। jsdom phone 412px + laptop 1366px (mock Exness feed): 70 / 120 candle, bid 58.724 / ask 58.738, + दबाने पर 53, TradingView ↔ Exness switch, gold पर बदलना, pair न हो / feed बंद के संदेश, कोई error नहीं। असली phone / live feed पर नहीं देखा (यहाँ browser नहीं)।
+
 ## v1.1.10 — नीचे के 5 tab पूरी चौड़ाई, पूरी app की जाँच (27 Dec 2026, user photo)
 - User: "लास्ट वाली पट्टी ... आखिरी हिस्सा ब्लाइंड दिख रहा है ... सारे ऑप्शन एक ही लाइन में बराबर" → nav grid repeat(7) से repeat(5): Analysis · Screener · Gold · EA जाँच · और पूरी चौड़ाई में बराबर (phone + laptop)।
 - "बाकी सारी चीज़ों को एक बार और लुक कर लेना" — जाँच:

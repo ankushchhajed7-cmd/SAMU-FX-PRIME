@@ -42,8 +42,8 @@ export async function feedStatus(s, force){
   const ago = m && m.at ? Math.round((Date.now() - m.at * 1000) / 60000) : 0;
   return {ok, meta: m, why: ok ? '' : FEED.err || (m && m.at ? `VPS ka Data Feed EA ${ago >= 120 ? Math.round(ago / 60) + ' ghante' : ago + ' min'} se band` : 'Data Feed EA ka data nahi mila')};
 }
-async function feedLive(s){
-  if(FEED.live && Date.now() - FEED.liveAt < 4000) return FEED.live;
+async function feedLive(s, maxAge = 4000){   /* v1.1.11: Exness chart 2.5 sec purana tak hi leta hai */
+  if(FEED.live && Date.now() - FEED.liveAt < maxAge) return FEED.live;
   const r = await fetch(fbUrl(s, 'feed/live'), {cache: 'no-store'});
   if(!r.ok) throw new Error('feed live HTTP ' + r.status);
   FEED.live = (await r.json()) || {}; FEED.liveAt = Date.now();
@@ -78,7 +78,7 @@ export function barsStale(str, tf, fetchedAt, now = Date.now()){
   const last = +String(str).slice(String(str).lastIndexOf(';') + 1).split(',')[0] * 1000, due = last + 2 * ms;
   return last > 0 && now >= due + 1500 && now < due + 3 * ms && now - fetchedAt > 2500;
 }
-async function feedBars(s, sym, tf){
+export async function feedBars(s, sym, tf){   /* v1.1.11: export — 📈 Exness chart */
   let L0 = null; if(ALIAS[SPECS[sym].n]){ try{ L0 = await feedLive(s) }catch(e){} }
   const k = feedKey(sym, L0), ck = tf + '|' + k, c = FEED.bars[ck];
   let str;

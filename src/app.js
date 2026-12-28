@@ -1,6 +1,7 @@
 /* SAMU FX PRIME — app (UI). v1.0.31: 🧠 MASTER AI BRAIN (src/brain.js) — 9 agent गोले में, strict faisla; Chart 2 abhi band (C2_ON). v1.0.27: 📊 chart नंबर 2 (src/chart2.js + src/regime.js). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
    v1.0.6 (user 17 Dec 2026): 🚀 MT5 पर भेजो chalu — sirf button + confirm par, PERSONAL FX EA (Firebase /personalfx/orders), src/mt5.js. */
-import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS, brokerName, binanceKlines, feedAllBars} from './data.js';
+import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS, brokerName, binanceKlines, feedAllBars, feedBars, feedLive, feedKey} from './data.js';
+import {EX_TF, EX_N, mergeLive, exSvg, ohlcTxt, barAt, feedSource, agoTxt} from './exchart.js';   /* v1.1.11 📈 Exness chart */
 import {SPECS, fromName, pipUsd, FEED_ONLY, FX} from './symbols.js';
 import {analyze} from './engine.js';
 import {analyzeMarket, MKTS, spOf, engName} from './agentrules.js';
@@ -29,7 +30,8 @@ import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 De
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.10';
+export const VERSION = '1.1.11';
+/* v1.1.11 (user 28 Dec): Chart नंबर 1 me 📈 Exness / TradingView switch — Exness = VPS ke Exness MT5 (Data Feed EA, Firebase /feed) ki 5m candles + bid / ask / spread se app ka apna chart (US OIL, gold, BTC aur baaki pair) */
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
@@ -54,7 +56,7 @@ const spread = sym => SPR[sym] != null ? SPR[sym] : spOf(sym);
 /* v1.0.31 (user 22 Dec: "चार्ट नंबर 2 ... निकाल देना ... बाद में हम अलग से पेज पे देखेंगे"): band, code waisa hi. true = wapas */
 const C2_ON = false;
 const S = {sym: LS.get('sym', 'XAU/USD'), tf: LS.get('tf', '15min'), busy: false, res: null, bars: null, live: 0,
-  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', alert: false, tone: false, toneStyle: 'alarm'}, LS.get('cfg', {})), ledger: LS.get('ledger', []), mt5: {accts: [], pick: LS.get('mt5pick', []), at: 0},
+  news: {ok: false, ev: []}, cfg: Object.assign({auto: true, ai: true, tvSrc: 'OANDA', chart: 'ex', alert: false, tone: false, toneStyle: 'alarm'}, LS.get('cfg', {})), ledger: LS.get('ledger', []), mt5: {accts: [], pick: LS.get('mt5pick', []), at: 0},
   trades: {paper: LS.get('paper', []), mine: LS.get('mine', [])}, seg: 'paper', timer: null, lastAg: null, brain: null, brainL: LS.get('brainL', [])};
 const saveBrain = () => LS.set('brainL', S.brainL);
 /* v1.0.35 (user 23 Dec: "कल रात से ... वेट ही बता रहा है"): har 🧠 jaanch ka chhota record (aakhri 300) — card par "पिछली जाँचें" */
@@ -87,6 +89,9 @@ const TV30 = {OANDA: 'OANDA:US30USD', FOREXCOM: 'FOREXCOM:DJI', PEPPERSTONE: 'PE
 const tvSym = sym => sym === 'US30' ? TV30[S.cfg.tvSrc || 'OANDA'] || 'OANDA:US30USD' : sym === 'USOIL' ? 'TVC:USOIL' : sym === 'BTC/USD' ? 'BITSTAMP:BTCUSD' : (S.cfg.tvSrc || 'OANDA') + ':' + SPECS[sym].n;
 function mountTV(force){
   if(C2_ON) c2Mount(S.sym, S.tf, force);   /* v1.0.27: chart नंबर 2 bhi usi pair / TF par · v1.0.31: abhi band */
+  c1Head();
+  if(S.cfg.chart !== 'tv'){ S.tvKey = ''; exMount(force); return }   /* v1.1.11: 📈 Exness chart (default) */
+  EX.mounted = false;
   const key = S.sym + '|' + S.tf + '|' + S.cfg.tvSrc; if(!force && S.tvKey === key) return; S.tvKey = key;
   const box = $('tvBox');
   box.innerHTML = '<div class="msg">TradingView chart खुल रहा है…</div><div class="tradingview-widget-container" style="height:100%;width:100%;position:relative"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>';
@@ -98,6 +103,102 @@ function mountTV(force){
     support_host: 'https://www.tradingview.com'});
   sc.onerror = () => { const m = box.querySelector('.msg'); if(m) m.textContent = 'TradingView नहीं खुला — internet देखें' };
   box.lastChild.appendChild(sc);
+}
+
+/* ---------- v1.1.11 📈 Exness chart (user 28 Dec 2026: "एक्सनेस मेटाटेड पे जो चार्ट चल रहा है ... सेम वही चार्ट, ट्रेडिंग वाला नहीं, एक्सनेस वाला" + "गोल BTC तीनों ... 5 मिनट") ----------
+   VPS ke Exness MT5 par SamuSignal Data Feed EA: /feed/bars/5min (band candles) + /feed/live (bann rahi candle, bid, ask, spread).
+   App har 3 sec live padhta hai, nayi candle band ho to bars dobara. Feed kis account ka: meta.acct -> PERSONAL FX /personalfx/accounts ka server. Sirf dekhna, koi order nahi. */
+const EX = {sym: '', bars: null, barsAt: 0, live: null, meta: null, src: null, err: '', why: '', n: Math.max(EX_N.min, Math.min(EX_N.max, +LS.get('exN', 0) || (innerWidth >= 1100 ? 120 : EX_N.def))), off: 0, sel: null, busy: false, acctAt: 0, accts: [], mounted: false, have: []};
+const EX_PAIRS_LINE = 'EURUSD,GBPUSD,USDJPY,USDCHF,USDCAD,AUDUSD,NZDUSD,EURJPY,EURGBP,EURCHF,EURCAD,EURAUD,EURNZD,GBPJPY,GBPCHF,GBPCAD,GBPAUD,GBPNZD,AUDJPY,AUDCHF,AUDCAD,AUDNZD,NZDJPY,NZDCHF,NZDCAD,CADCHF,CADJPY,CHFJPY,XAUUSD,BTCUSD,US30,USOIL';
+function c1Head(){
+  const t = $('c1T'), w = $('c1Sw'); if(!t || !w) return;
+  const ex = S.cfg.chart !== 'tv';
+  t.textContent = ex ? '📈 Chart नंबर 1 · Exness 5m' : '📈 Chart नंबर 1 · TradingView';
+  [...w.children].forEach(b => b.classList.toggle('on', (b.dataset.c === 'ex') === ex));
+}
+{ const w = $('c1Sw'); if(w) w.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if(!b) return; S.cfg.chart = b.dataset.c; LS.set('cfg', S.cfg); mountTV(true) }) }
+function exMount(force){
+  const box = $('tvBox');
+  if(!EX.mounted || force || EX.sym !== S.sym){
+    if(EX.sym !== S.sym){ EX.bars = null; EX.live = null; EX.off = 0; EX.sel = null; EX.err = ''; EX.why = '' }
+    box.innerHTML = '<div class="exhd" id="exHd"></div><div class="explot" id="exPlot"><div class="msg">Exness भाव आ रहे हैं…</div></div>'
+      + '<div class="exctl"><button type="button" data-z="-" aria-label="ज़्यादा candle">−</button><button type="button" data-z="+" aria-label="कम candle, बड़ी">+</button><button type="button" data-z="0" id="exNow" aria-label="अभी की candle पर">⟲ अभी</button></div>';
+    EX.mounted = true; EX.sym = S.sym;
+    exBind();
+  }
+  exDraw(); exTick(true);
+}
+function exDraw(){
+  const plot = $('exPlot'), hd = $('exHd'); if(!plot || !hd || S.cfg.chart === 'tv') return;
+  const sp = SPECS[S.sym], d = sp ? sp.d : 2, nm = sp ? sp.n : S.sym, L = EX.live, now = Date.now();
+  const bars = EX.bars ? mergeLive(EX.bars, L) : null;
+  /* upar ki line: pair · broker · spread · kitni der pehle */
+  const src = EX.src, who = src && src.server ? esc(src.server) + ' · ' + esc(src.acct) : src && src.acct ? 'खाता ' + esc(src.acct) : '';
+  const warn = src && src.exness === false ? `<div class="exwarn">⚠ यह feed Exness का नहीं (${esc(src.server)}) — Data Feed EA को Exness वाले MT5 के chart पर लगाएँ</div>` : '';
+  const age = L && L.t ? now - L.t * 1000 : null, fAge = EX.meta && EX.meta.at ? now - EX.meta.at * 1000 : null;
+  const stale = fAge != null && fAge > 60e3;
+  const spTxt = L && L.sp > 0 ? 'spread ' + (+L.sp).toFixed(d) : '';
+  const tick = L && L.b > 0 ? `<b class="exbid">${(+L.b).toFixed(d)}</b>` : '';
+  const live = stale ? `<span class="exst off">● feed रुका · ${agoTxt(fAge)}</span>` : L ? `<span class="exst${age != null && age > 120e3 ? ' cl' : ''}">● ${age != null && age > 120e3 ? 'बाज़ार रुका · आख़िरी भाव ' + agoTxt(age) : 'live · ' + agoTxt(fAge != null ? fAge : 0)}</span>` : '';
+  const selB = bars && EX.sel != null ? bars[EX.sel] : null, lastB = bars && bars.length ? bars[bars.length - 1] : null;
+  hd.innerHTML = `<div class="exr1"><b>${esc(nm)} · 5m</b>${tick}<span>${spTxt}</span>${live}</div><div class="exr2">${who ? '🏦 ' + who + ' · ' : ''}${ohlcTxt(selB || lastB, d)}</div>${warn}`;
+  const nowBtn = $('exNow'); if(nowBtn) nowBtn.classList.toggle('on', !!EX.off || EX.sel != null);
+  if(!bars || !bars.length){
+    plot.innerHTML = `<div class="msg">${EX.err ? exErrHtml() : 'Exness भाव आ रहे हैं…'}</div>`; return;
+  }
+  const W = plot.clientWidth || 400, H = plot.clientHeight || 360;
+  plot.innerHTML = exSvg({bars, bid: L && L.b, ask: L && L.a, W, H, n: EX.n, off: EX.off, d, sel: EX.sel}) + (EX.err ? `<div class="exerr">${exErrHtml()}</div>` : '');
+}
+function exErrHtml(){
+  if(EX.err === 'missing') return `Data Feed EA में <b>${esc(SPECS[S.sym] ? SPECS[S.sym].n : S.sym)}</b> नहीं है।<br><small>VPS पर Exness MT5 में Data Feed EA के Inputs (F7) → <b>Pairs</b> में यह line डालें:</small><div class="exline">${EX_PAIRS_LINE}</div><button type="button" class="chip" data-copy="pairs">📋 Line copy करें</button>`;
+  if(EX.err === 'nobars') return `${esc(SPECS[S.sym] ? SPECS[S.sym].n : S.sym)} का भाव आ रहा है, पर 5m candles अभी नहीं आईं।<br><small>Data Feed EA band candles हर 5 मिनट में भेजता है — थोड़ी देर में अपने आप दिखेंगी।</small>`;
+  if(EX.err === 'auth') return 'Firebase ने मना किया — "और" tab → Keys में Firebase Auth डालें।';
+  return 'VPS का Data Feed EA अभी Exness भाव नहीं भेज रहा।<br><small>(' + esc(EX.why || 'feed नहीं मिला') + ')</small><br><small>VPS पर Exness MT5 खुला हो और उसके किसी chart पर SamuSignal Data Feed EA लगा हो। तब तक ऊपर TradingView चुन सकते हैं।</small>';
+}
+async function exTick(force){
+  if(S.cfg.chart === 'tv' || EX.busy || !EX.mounted) return;
+  if(!force && (document.visibilityState !== 'visible' || !$('s-an').classList.contains('on'))) return;
+  EX.busy = true;
+  const sym = S.sym, s = keys();
+  try{
+    const st = await feedStatus(s); EX.meta = st.meta || EX.meta;
+    if(!st.ok && !(st.meta && st.meta.at)){ EX.err = /Auth/.test(st.why) ? 'auth' : 'off'; EX.why = st.why; return }
+    if(Date.now() - EX.acctAt > 5 * 60e3){ EX.acctAt = Date.now(); try{ EX.accts = await accounts(s) }catch(e){} }
+    EX.src = feedSource(EX.meta, EX.accts.length ? EX.accts : S.mt5.accts);
+    const L = await feedLive(s, 2500), k = feedKey(sym, L), q = L[k];
+    if(sym !== S.sym) return;
+    if(!q){ EX.err = 'missing'; EX.have = Object.keys(L || {}); EX.live = null; return }
+    EX.live = q;
+    const f = q.f && q.f[EX_TF], lastClosed = EX.bars && EX.bars.filter(b => !b.live).slice(-1)[0];
+    const need = !EX.bars || Date.now() - EX.barsAt > 60e3 || (f && lastClosed && f[0] * 1000 > lastClosed.t + 300e3);
+    if(need){
+      try{ const b = await feedBars(s, sym, EX_TF); if(sym !== S.sym) return; EX.bars = b.map((x, i) => i === b.length - 1 && f && x.t === f[0] * 1000 ? Object.assign({}, x, {live: true}) : x); EX.barsAt = Date.now(); EX.err = '' }
+      catch(e){ if(!EX.bars){ EX.err = /nahi|kam/.test(e.message) ? 'nobars' : 'off'; EX.why = e.message } }
+    } else EX.err = '';
+    if(!st.ok){ EX.why = st.why }
+  }catch(e){ EX.err = /40[13]/.test(e.message) ? 'auth' : 'off'; EX.why = e.message }
+  finally{ EX.busy = false; if(sym === S.sym) exDraw() }
+}
+setInterval(() => exTick(false), 3000);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') exTick(true) });
+addEventListener('resize', () => { if(EX.mounted && S.cfg.chart !== 'tv') exDraw() });
+function exBind(){
+  const box = $('tvBox'); if(box.dataset.exb) return; box.dataset.exb = '1';
+  box.addEventListener('click', e => {
+    const z = e.target.closest('[data-z]'), c = e.target.closest('[data-copy]');
+    if(c){ try{ navigator.clipboard.writeText(EX_PAIRS_LINE); toast('Pairs line copy हो गई') }catch(err){} return }
+    if(!z) return;
+    if(z.dataset.z === '0'){ EX.off = 0; EX.sel = null }
+    else{ EX.n = Math.max(EX_N.min, Math.min(EX_N.max, Math.round(EX.n * (z.dataset.z === '+' ? 0.75 : 1.33)))); LS.set('exN', EX.n) }
+    exDraw();
+  });
+  /* ungli / mouse se khiskao = peeche ki candles; chhota tap = us candle ka O H L C */
+  let p0 = null;
+  box.addEventListener('pointerdown', e => { const pl = e.target.closest('#exPlot'); if(!pl || !EX.bars) return; p0 = {x: e.clientX, off: EX.off, moved: false, left: pl.getBoundingClientRect().left, w: pl.clientWidth} });
+  box.addEventListener('pointermove', e => { if(!p0 || !EX.bars) return; const dx = e.clientX - p0.x; if(Math.abs(dx) < 6 && !p0.moved) return; p0.moved = true;
+    const cw = (Math.max(200, p0.w) - 62) / EX.n, len = mergeLive(EX.bars, EX.live).length; EX.off = Math.max(0, Math.min(len - Math.min(EX.n, len), Math.round(p0.off + dx / cw))); exDraw() });
+  const up = e => { if(!p0) return; if(!p0.moved && EX.bars){ const bars = mergeLive(EX.bars, EX.live), i = barAt(e.clientX - p0.left, p0.w, bars.length, EX.n, EX.off); EX.sel = i === EX.sel ? null : i; exDraw() } p0 = null };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', () => { p0 = null });
 }
 
 /* ---------- chart (SVG) ---------- */
@@ -981,7 +1082,7 @@ $('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
-  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw() } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invUI(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw(); if(S.cfg.chart !== 'tv'){ exDraw(); exTick(true) } } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invUI(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
 /* ---------- v1.1.4 📡 SCREENER (user 27 Dec 2026: "सारी पेयर्स ... सिर्फ स्ट्रॉन्ग बुलिश या स्ट्रॉन्ग बेरिश", phir "सूची की तरह बनाओ") ----------
    Ek dabaav = MT5 feed se 32 pair ki 15m + 1H band candles (2 fetch), niyam src/screener.js (Lab v0.9.76). Pair dabao -> 🔍 Analysis usi pair par. */
 const SCR_LIST = ['XAU/USD', 'BTC/USD', 'USOIL', 'US30', ...FX].map(sym => ({sym, keys: ALIAS[SPECS[sym].n] || [SPECS[sym].n]}));

@@ -37,6 +37,33 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .chart.mini{height:200px;margin-top:12px}
 .tv{height:430px;background:var(--card);border:2px solid #b8860b;box-shadow:0 0 0 1px rgba(184,134,11,.35);border-radius:14px;overflow:hidden;position:relative}
 .tv .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:14px;text-align:center;padding:20px}
+/* v1.1.11 📈 Exness chart (Chart नंबर 1) */
+.c1sw{display:inline-flex;margin-left:auto;border:1px solid #6b5a2c;border-radius:12px;overflow:hidden;flex:none}
+.c1sw button{border:0;background:transparent;color:#c9ced3;font:700 11.5px Hind,sans-serif;padding:2px 9px;min-height:26px}
+.c1sw button.on{background:var(--goldm);color:#1a1205}
+.chh .c1sw+.prs{margin-left:6px}
+.exhd{position:absolute;left:0;right:0;top:0;padding:5px 8px 0;z-index:2;pointer-events:none;background:linear-gradient(#0f0e0cf0,#0f0e0c00)}
+.exr1{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--mu)}
+.exr1>b:first-child{font:700 13px Cinzel,serif;background:var(--silm);-webkit-background-clip:text;background-clip:text;color:transparent}
+.exr1 .exbid{font:800 15px Hind,sans-serif;color:var(--gold)}
+.exst{margin-left:auto;color:var(--up);font-size:11.5px}.exst.cl{color:var(--warn)}.exst.off{color:var(--dn)}
+.exr2{font-size:11.5px;color:#bdb6a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.exr2 b.pos{color:var(--up)}.exr2 b.neg{color:var(--dn)}
+.exwarn{margin-top:3px;font-size:12px;color:var(--warn)}
+.explot{position:absolute;left:0;right:0;top:0;bottom:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.explot svg{display:block;width:100%;height:100%}
+.exsvg .exg{stroke:rgba(255,255,255,.05);stroke-width:1}
+.exsvg .exa{fill:#8a8f98;font:11px Hind,sans-serif}
+.exsvg .exu{fill:#26a69a}.exsvg .exuw{stroke:#26a69a;stroke-width:1}
+.exsvg .exd{fill:#ef5350}.exsvg .exdw{stroke:#ef5350;stroke-width:1}
+.exsvg .exsel{stroke:rgba(233,196,106,.55);stroke-width:1;stroke-dasharray:3 3}
+.exsvg .exbl{stroke:#e9c46a;stroke-width:1}.exsvg .exbb{fill:#e9c46a}.exsvg .exbt{fill:#1a1205;font:700 11px Hind,sans-serif}
+.exsvg .exkl{stroke:#9ca2a8;stroke-width:1;stroke-dasharray:2 3}.exsvg .exkb{fill:#3a3d42}.exsvg .exkt{fill:#e6e8ea;font:600 11px Hind,sans-serif}
+.exctl{position:absolute;left:6px;bottom:24px;display:flex;gap:5px;z-index:2}
+.exctl button{min-width:32px;min-height:30px;padding:0 8px;border-radius:9px;border:1px solid #5a4d2a;background:#0f0e0ccc;color:var(--gold);font-weight:700;font-size:14px}
+.exctl button#exNow{font-size:12px;display:none}.exctl button#exNow.on{display:block}
+.exerr{position:absolute;left:10px;right:70px;bottom:62px;z-index:2;background:#1a1410ee;border:1px solid #6b5a2c;border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink)}
+.tv .msg .exline,.exerr .exline{font:11px/1.35 monospace;word-break:break-all;background:#000;border:1px solid var(--line);border-radius:8px;padding:6px;margin:6px 0;color:#e6e8ea;text-align:left;user-select:all;-webkit-user-select:all}
+.tv .msg .chip,.exerr .chip{min-height:32px;font-size:12px;pointer-events:auto}
 /* v1.0.31 🧠 MASTER AI BRAIN */
 .brain{border:2px solid transparent;background:linear-gradient(#0f0e0c,#0f0e0c) padding-box,var(--goldm) border-box}
 .brsvg{width:100%;max-width:360px;display:block;margin:4px auto 0}
@@ -484,7 +511,7 @@ body.desk .cosetup{font-size:15px;margin-top:0}
   <div class="chips" id="pairs"></div>
   <div class="chips" id="tfs" style="margin-top:6px"></div>
   <div class="price"><b id="px">—</b><span class="src" id="src">data देख रहे हैं…</span></div>
-  <div class="chh"><b>📈 Chart नंबर 1 · TradingView</b><button class="prs" id="prsBtn" title="अभी की 5m candle: BUY या SELL दबाव">⚖</button></div>
+  <div class="chh"><b id="c1T">📈 Chart नंबर 1 · Exness 5m</b><span class="c1sw" id="c1Sw" role="group" aria-label="Chart किसका"><button type="button" data-c="ex" class="on">Exness</button><button type="button" data-c="tv">TradingView</button></span><button class="prs" id="prsBtn" title="अभी की 5m candle: BUY या SELL दबाव">⚖</button></div>
   <div class="studyrow" id="prsRow" style="display:none"></div>
   <div class="tv" id="tvBox"></div>
   <div id="deskChief" class="deskonly"></div>
