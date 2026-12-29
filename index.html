@@ -51,6 +51,7 @@ nav button{white-space:nowrap}
 .ofm{text-align:center;color:#c9ced3}.ofm i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:3px;vertical-align:2px;animation:blink 1.3s infinite}
 .ofn{text-align:right;padding-right:4px}.ofn.r{text-align:left;padding:0 0 0 4px}.ofr>b{text-align:right;padding-right:5px;font-weight:700}
 .ofb{height:13px;display:flex}.ofb.s{justify-content:flex-end}.ofb i{display:block;height:100%}.ofb.s i{background:var(--dn);border-radius:3px 0 0 3px}.ofb.b i{background:var(--up);border-radius:0 3px 3px 0}
+#s-an .anbtns button{min-height:46px;font-size:12.5px;padding:0 2px;letter-spacing:0;line-height:1.15;white-space:normal;overflow:visible}@media(max-width:380px){#s-an .anbtns button{font-size:11.5px}}
 .anbtns.ofbt{grid-template-columns:1.2fr 1fr 1fr}.anbtns.ofbt .auto,.anbtns.ofbt .tonb{font-size:13.5px;padding:0 2px;text-overflow:clip}@media(max-width:380px){.anbtns.ofbt .big{font-size:13px;letter-spacing:0}.anbtns.ofbt .auto,.anbtns.ofbt .tonb{font-size:12px}}
 .ofnx{margin-top:7px;text-align:center;font-size:13.5px;color:#c9ced3}.ofnx b{color:var(--gold);font-variant-numeric:tabular-nums}
 .ofres{margin-top:9px;border-radius:16px;padding:12px;text-align:center;border:2px solid #5a5e63;background:#0f0e0c}
@@ -61,7 +62,7 @@ nav button{white-space:nowrap}
 .ofhow{font-size:13px;color:#c9ced3;margin:9px 0}
 .ofres .mt5big{margin-top:9px;min-height:52px;font-size:17px}.ofres .atm-sig{margin:8px 0 0}
 .ofck{padding:10px 12px;margin-top:9px}.ofch{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;margin-bottom:4px}.ofch span{color:var(--gold);font-weight:700;white-space:nowrap}
-.ofc{display:grid;grid-template-columns:24px minmax(0,1fr) auto 92px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #1d1a15;font-size:14.5px}.ofc>i{font-style:normal;font-size:14px}.ofc small{display:block;font-size:12px;color:var(--mu);line-height:1.3}.ofc>b{font-variant-numeric:tabular-nums}.ofc.yes>b{color:var(--up)}.ofc.no>b{color:var(--dn)}.ofc em{font-style:normal;font-size:12px;color:var(--mu);text-align:right}
+.ofc{display:grid;grid-template-columns:24px minmax(0,1fr) auto 92px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #1d1a15;font-size:14.5px}.ofc>i{font-style:normal;font-size:14px}.ofc small{display:block;font-size:12px;color:var(--mu);line-height:1.3}.ofc>b{font-variant-numeric:tabular-nums}.ofc.yes>b{color:var(--up)}.ofc.no>b{color:var(--dn)}.ofc.wn>b{color:var(--warn)}.ofc em{font-style:normal;font-size:12px;color:var(--mu);text-align:right}
 .ofcg .ofc{font-size:13.5px}
 body.desk #s-of.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;max-width:1180px;margin:0 auto;align-items:start}body.desk #s-of>.risk{grid-column:1/-1}body.desk #s-of #ofChk .card{margin-top:0}
 /* v1.1.12 📈 EMA Demo (EA जाँच tab) */
@@ -347,7 +348,7 @@ nav button.on{color:var(--gold)}
 .mt5big::after{content:"";position:absolute;left:3px;right:3px;top:2px;height:45%;border-radius:11px 11px 40% 40%;background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.06));pointer-events:none}
 .mt5big:disabled{filter:grayscale(.5);opacity:.75}
 /* v1.1.8 एक page पर पूरा फ़ैसला (user 27 Dec final plan) + सब थोड़ा छोटा ("थोड़ा छोटा कर देना जिससे पेज की साइज़ छोटी हो") */
-.anbtns{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:7px;margin-top:9px}
+.anbtns{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:6px;margin-top:9px}
 .anbtns .big,.anbtns .auto,.anbtns .scanb{margin-top:0;min-height:44px;font-size:15px;border-radius:13px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .anbtns .big{font-size:15px;letter-spacing:.5px}
 .scanb{border-radius:13px;border:1.6px solid #5aa9ff;background:#0e1622;color:#8fc4ff;font-weight:800}.scanb:disabled{opacity:.6}

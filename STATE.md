@@ -1,5 +1,10 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.15 — 💧 न्यूज़ calendar न मिले तो ⚠, Analysis के 4 बटन एक line (29 Dec 2026)
+- Live जाँच (असली Binance) में दिखा: calendar न मिलने पर भी न्यूज़ पर ✅ आता था → अब ⚠ "पता नहीं"।
+- गोल करना: 69.6% अब "69%" दिखता है (पहले "70%" के साथ ❌)।
+- Analysis page: TONE दूसरी line में चला गया था (v1.1.9 का 4 बटन एक line वाला नियम पुराने CSS से दब गया था) → फिर एक line।
+
 ## v1.1.14 — 💧 Order Flow · BTC 5m: नया page, ANALYSIS + AUTO + TONE, MT5 डेमो (29 Dec 2026, user)
 - User (voice): "पहले BTC वाला बनाइए और ... एक नया ऑप्शन पेज जोड़ देना ... एनालिसिस का एक बटन ... ऑटो का एक बटन ... एक टोन का बटन" + "सपोर्ट के नीचे SL ... टीपी भी ट्रेल" + "$0.25 से $0.50" + "MT5 वाला बटन जोड़ देना ... डेमो अकाउंट" + "PERSONAL FX में स्ट्रैटेजी नंबर 9"।
 - नीचे 6वाँ tab **💧 Order Flow** (`s-of`)। Files: `src/orderflow.js` (हिसाब, pure; Lab भी यही चलाता है), `src/orderflowui.js` (HTML), `src/orderflowpage.js` (चलाना)।
