@@ -26,12 +26,14 @@ import {parseKeys, keysLink} from './keyslink.js';   /* v1.1.1 📋 laptop link 
 import {chiefHtml, cardsHtml, footHtml} from './deskui.js';   /* v1.1.2 laptop = Design A (Command Center) */
 import {usdPer} from './train.js';
 import {ED_URL, demoHtml, edValid} from './emademo.js';   /* v1.1.12 📈 EMA Demo */
+import {ofInit} from './orderflowpage.js';   /* v1.1.14 💧 ऑर्डर फ्लो */
 import {scanAll} from './screener.js';
 import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 Dec: sirf STRONG BULLISH / STRONG BEARISH) */
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.13';
+export const VERSION = '1.1.14';
+/* v1.1.14 (user 29 Dec): 💧 ऑर्डर फ्लो · BTC 5m page (src/orderflow.js, orderflowui.js, orderflowpage.js) — pehle minute par 5 check, ANALYSIS / AUTO / TONE, paper record, MT5 DEMO (PERSONAL FX v11.33 Strategy 9) */
 /* v1.1.12 (user 29 Dec): 📈 EMA Demo — EA जाँच tab me $100 ke paper khaate (Lab ka GitHub Action, src/emademo.js). Sirf dikhana, koi order nahi. */
 /* v1.1.11 (user 28 Dec): Chart नंबर 1 me 📈 Exness / TradingView switch — Exness = VPS ke Exness MT5 (Data Feed EA, Firebase /feed) ki 5m candles + bid / ask / spread se app ka apna chart (US OIL, gold, BTC aur baaki pair) */
 const $ = id => document.getElementById(id);
@@ -723,28 +725,29 @@ const AUTO_SEC = 15e3, AUTO_LATE = 55e3;
    har 5m candle ke 2:30 par ek ANALYSIS (v1.0.32 se pehle wala). Har-minute wala band. */
 const autoNext = (now = Date.now()) => { const t0 = Math.floor(now / 300e3) * 300e3; return now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT };
 const toneNext = (now = Date.now()) => { const t0 = Math.floor(now / 300e3) * 300e3; return now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT };
+let OFP = null; const ofAuto = () => !!(OFP && OFP.auto());   /* v1.1.14 💧 ऑर्डर फ्लो page */
 const AU = {on: false, lock: null, last: 0, res: '', planNx: 0, feedOk: true, y: null, sig: null, sigTill: 0, sigLast: {}};
 /* v1.0.24 (user 21 Dec 2026): screen band hone par bhi TONE. AUTO + TONE dono chalu = peeche bahut dheemi (sunai na de) awaaz
    + notification bar me "SAMU FX PRIME चालू" -> Chrome page ko nahi sulata, timer + beep chalte rehte. Koi ek band = ye bhi band.
    Notification ka ⏸ = TONE बंद. Battery thodi zyada lagti hai. */
 function bgSync(){
-  const want = AU.on && !!S.cfg.tone, st = bgState();
-  if(want && !st.on) bgStart({title: 'SAMU FX PRIME चालू', artist: '🤖 AUTO हर 5 मिनट (2:30) · 🔔 ✅ पक्के order पर TONE'}, bgStopped).then(() => autoUI());
+  const want = (AU.on && !!S.cfg.tone) || (ofAuto() && !!S.cfg.tone), st = bgState();   /* v1.1.14: 💧 page ka AUTO bhi */
+  if(want && !st.on) bgStart({title: 'SAMU FX PRIME चालू', artist: AU.on ? '🤖 AUTO हर 5 मिनट (2:30) · 🔔 ✅ पक्के order पर TONE' : '💧 ऑर्डर फ्लो AUTO · 🔔 BUY / SELL पर TONE'}, bgStopped).then(() => autoUI());
   else if(!want && st.on) bgStop();
 }
 function bgStopped(kind){
   if(kind === 'user'){ S.cfg.tone = false; LS.set('cfg', S.cfg); toneReset(); bgSync(); toast('🔕 TONE बंद (notification से)') }
   autoUI();
 }
-function toneReset(){ cancelRings(); AU.planNx = 0; AU.sigTill = 0 }
+function toneReset(){ cancelRings(); AU.planNx = 0; AU.sigTill = 0; AU.sigOf = false }
 async function wake(){
-  try{ if(AU.on && navigator.wakeLock && document.visibilityState === 'visible' && !AU.lock){ AU.lock = await navigator.wakeLock.request('screen'); AU.lock.addEventListener('release', () => { AU.lock = null; autoUI() }) } }catch(e){ AU.lock = null }
+  try{ if((AU.on || ofAuto()) && navigator.wakeLock && document.visibilityState === 'visible' && !AU.lock){ AU.lock = await navigator.wakeLock.request('screen'); AU.lock.addEventListener('release', () => { AU.lock = null; autoUI() }) } }catch(e){ AU.lock = null }
   autoUI();
 }
 function autoSet(on){
   AU.on = on;
   if(on){ unlockAudio(); const n0 = Date.now(), t00 = Math.floor(n0 / 300e3) * 300e3; AU.last = n0 - t00 >= AUTO_AT ? t00 : t00 - 300e3; wake(); toast('🤖 AUTO चालू — हर 5 मिनट candle के 2:30 पर ANALYSIS') }
-  else{ try{ if(AU.lock) AU.lock.release() }catch(e){} AU.lock = null; toneReset(); toast('🤖 AUTO बंद') }
+  else{ try{ if(AU.lock) AU.lock.release() }catch(e){} AU.lock = null; toneReset(); toast('🤖 AUTO बंद'); if(ofAuto()) wake() }
   bgSync(); autoUI();
 }
 function autoUI(){
@@ -772,6 +775,7 @@ const styName = () => (TONES.find(x => x[0] === S.cfg.toneStyle) || TONES[0])[1]
 /* v1.0.39 (user: "tone ka button show nahi ho raha naya chart pe"): 🧠 gole ke card me hamesha 🔔 TONE button (AUTO band ho tab bhi) */
 function toneSync(){
   { const t = $('toneTop'); if(t){ t.classList.toggle('on', !!S.cfg.tone); t.textContent = S.cfg.tone ? '🔔 TONE चालू' : '🔕 TONE बंद' } }   /* v1.1.9: TONE upar ki line me */
+  { const t = $('ofTone'); if(t){ t.classList.toggle('on', !!S.cfg.tone); t.textContent = S.cfg.tone ? '🔔 TONE चालू' : '🔕 TONE बंद' } }   /* v1.1.14 */
   document.querySelectorAll('.brtone').forEach(r => { const t = r.querySelector('.atm-tone'), y = r.querySelector('.atm-sty'); r.style.display = AU.on ? 'none' : '';   /* AUTO chalu = timer dabbe me wahi button */
     t.classList.toggle('on', !!S.cfg.tone); t.textContent = S.cfg.tone ? '🔔 TONE चालू' : '🔕 TONE बंद'; y.style.display = S.cfg.tone ? '' : 'none'; y.textContent = styName() + ' ›' });
 }
@@ -794,12 +798,13 @@ function atmFill(el, st, left, locked, ringing){
    theek samay par laga di jaati hain (tonePlan); TONE / AUTO band ya news lock = turant cancel. */
 /* v1.0.33: purani ulti ginti wali tone hata di (user: 3 agent saath hon tab hi tone). Ab sirf: AUTO / TONE band ya news lock = baj rahi tone roko */
 function autoTone(){
+  if(AU.sigOf && S.cfg.tone && AU.sigTill > Date.now()) return;   /* v1.1.14: 💧 page ki tone — uska apna news lock */
   if((!AU.on || !S.cfg.tone || (S.lock && S.lock.locked)) && AU.sigTill) toneReset();
 }
 /* 🧠 BUY / SELL par: agle SIG_SECS sec ki saari tone pehle se (screen band me bhi), tap = band */
 function sigRing(label){
   cancelRings(); unlockAudio();
-  const now = Date.now(); AU.sig = label; AU.sigTill = now + SIG_SECS * 1000;
+  const now = Date.now(); AU.sig = label; AU.sigOf = false; AU.sigTill = now + SIG_SECS * 1000;
   for(const b of sigPlan()) ring(S.cfg.toneStyle, b.lvl, b.off);
 }
 function sigStop(){ if(AU.sigTill > Date.now()){ cancelRings(); AU.sigTill = 0; autoUI() } }
@@ -811,7 +816,7 @@ document.addEventListener('click', e => {
   }
   if(!e.target.closest('[data-tone]')) return;
   S.cfg.tone = !S.cfg.tone; LS.set('cfg', S.cfg); toneReset();
-  if(S.cfg.tone){ unlockAudio(); ring(S.cfg.toneStyle, 0); toast('🔔 TONE चालू (' + styName() + ') — ✅ पक्का order (4/4 + 75%) आते ही 1 मिनट बजेगी, screen बंद में भी' + (AU.on ? '' : ' · 🤖 AUTO भी चालू करें')) } else toast('🔕 TONE बंद');
+  if(S.cfg.tone){ unlockAudio(); ring(S.cfg.toneStyle, 0); toast($('s-of').classList.contains('on') ? '🔔 TONE चालू (' + styName() + ') — BUY / SELL सिग्नल आते ही 1 मिनट बजेगी' + (ofAuto() ? '' : ' · 🤖 AUTO भी चालू करें') : '🔔 TONE चालू (' + styName() + ') — ✅ पक्का order (4/4 + 75%) आते ही 1 मिनट बजेगी, screen बंद में भी' + (AU.on ? '' : ' · 🤖 AUTO भी चालू करें')) } else toast('🔕 TONE बंद');
   bgSync(); autoTone(); autoUI(); toneSync();
 });
 function autoTick(){
@@ -847,9 +852,9 @@ function autoAlert(B, sym){
 $('autoBtn').onclick = () => autoSet(!AU.on);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ bgResume(); wake(); autoTick() } });
 /* v1.0.24: dusre app ne awaaz le li (call / YouTube) to peeche wali ruk sakti — agle tap par phir chalu (khud baar-baar nahi, taaki unka gaana na roke) */
-document.addEventListener('pointerdown', e => { if(AU.on && S.cfg.tone) bgResume(); if(AU.sigTill > Date.now() && !e.target.closest('[data-tsty],[data-tone]')) sigStop() }, true);
+document.addEventListener('pointerdown', e => { if((AU.on || ofAuto()) && S.cfg.tone) bgResume(); if(AU.sigTill > Date.now() && !e.target.closest('[data-tsty],[data-tone]')) sigStop() }, true);
 /* user: AUTO kabhi yaad nahi rehta — app khulte hi BAND; app band (pagehide) = BAND + screen-lock chhodo + peeche wali awaaz band */
-window.addEventListener('pagehide', () => { if(AU.on) autoSet(false); bgStop() });
+window.addEventListener('pagehide', () => { if(AU.on) autoSet(false); if(OFP) OFP.stop(); bgStop() });
 setInterval(autoTick, 1000);
 
 /* ---------- final card ---------- */
@@ -1084,7 +1089,7 @@ $('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
-  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw(); if(S.cfg.chart !== 'tv'){ exDraw(); exTick(true) } } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invShow(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw(); if(S.cfg.chart !== 'tv'){ exDraw(); exTick(true) } } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invShow(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-of') OFP.show(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
 /* ---------- v1.1.4 📡 SCREENER (user 27 Dec 2026: "सारी पेयर्स ... सिर्फ स्ट्रॉन्ग बुलिश या स्ट्रॉन्ग बेरिश", phir "सूची की तरह बनाओ") ----------
    Ek dabaav = MT5 feed se 32 pair ki 15m + 1H band candles (2 fetch), niyam src/screener.js (Lab v0.9.76). Pair dabao -> 🔍 Analysis usi pair par. */
 const SCR_LIST = ['XAU/USD', 'BTC/USD', 'USOIL', 'US30', ...FX].map(sym => ({sym, keys: ALIAS[SPECS[sym].n] || [SPECS[sym].n]}));
@@ -1387,6 +1392,13 @@ $('edSw').addEventListener('click', e => { const b = e.target.closest('[data-v]'
 $('edBox').addEventListener('click', e => { if(e.target.closest('#edRef')){ edLoad(true); return } const g = e.target.closest('[data-g]'); if(g){ ED.grp = g.dataset.g; LS.set('edgrp', ED.grp); edDraw() } });
 setInterval(() => { if(edOn()) edLoad() }, 120e3);
 setInterval(async () => { if(edOn() && ED.d && ED.d.accounts.some(a => a.open)){ await edLive(); if(edOn()) edDraw() } }, 15e3);
+
+/* ---------- v1.1.14 💧 ऑर्डर फ्लो · BTC 5m (user 29 Dec 2026) ---------- */
+OFP = ofInit({LS, esc, toast, csv: (n, rows) => dlCsv(n, objCsv(rows)), news: () => S.news, unlock: unlockAudio,
+  acctList: () => S.mt5.accts, pick: () => S.mt5.pick, accts: async () => { if(Date.now() - S.mt5.at > 20e3) await loadAccts() }, orderKey, putOrder: (k, b) => putOrder(keys(), k, b), getOrder: k => getOrder(keys(), k),
+  feedBtc: async () => { const s = keys(), st = await feedStatus(s); if(!st.ok) return null; const f = (await feedLive(s, 2500)).BTCUSD; return f && f.b > 0 ? {bid: +f.b, ask: +f.a, sp: spreadOf(+f.a > +f.b ? +f.a - +f.b : f.sp, spread('BTC/USD')).v} : null },
+  signal: (label, n) => { if(S.cfg.tone){ sigRing(label); AU.sigOf = true } notify(n, toast) }, ringing: () => !!(S.cfg.tone && AU.sigOf && AU.sigTill > Date.now()),
+  autoChanged: () => { if(ofAuto()) wake(); else { toneReset(); if(!AU.on){ try{ if(AU.lock) AU.lock.release() }catch(e){} AU.lock = null } } bgSync() }});
 
 /* ---------- refresh: purana cache hatao, naya version lo ---------- */
 $('refBtn').onclick = async () => {
