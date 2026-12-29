@@ -132,7 +132,7 @@ export function gateTone(a){
    decisionHtml: bada ▼ SELL / ▲ BUY, type · bhaav, पक्का/कमज़ोर · Score, 5 बनाम 1 patti, aur neeche SIRF ek bada "MT5 पर भेजो" (user: मैंने लिया / छोड़ा हटाओ). */
 export function decisionHtml(B, fmt, ctl = {}){
   const go = B.final === 'BUY' || B.final === 'SELL', ok = go && B.q === 'ok', side = B.final === 'SELL' ? 'sell' : B.final === 'BUY' ? 'buy' : 'wait';
-  const V = B.agents.filter(a => a.vote), sell = V.filter(a => a.v === 'SELL').length, buy = V.filter(a => a.v === 'BUY').length, none = V.length - sell - buy;
+  const V = B.mode === 'group' && B.groups ? B.groups : B.agents.filter(a => a.vote), sell = V.filter(a => a.v === 'SELL').length, buy = V.filter(a => a.v === 'BUY').length, none = V.length - sell - buy;   /* v1.1.13: phone = 5 ग्रुप */
   const segs = [...Array(sell).fill('s'), ...Array(none).fill('n'), ...Array(buy).fill('b')].map(k => `<i class="${k}"></i>`).join('');
   const TN = {MARKET: 'अभी के भाव पर', LIMIT: 'LIMIT', STOP: 'STOP'};
   return `<div class="dcs ${side}${ok ? ' glow' : ''}"><div class="dcs1"><span class="dcsbig">${go ? (B.final === 'SELL' ? '▼ ' : '▲ ') + B.final : esc(B.big ? '🔒 ' + B.big : 'रुकें')}</span>
@@ -141,6 +141,16 @@ export function decisionHtml(B, fmt, ctl = {}){
    <div class="cbtugl"><span class="neg">SELL ${sell}</span><span>राय नहीं ${none}</span><span class="pos">BUY ${buy}</span></div>
    <button class="mt5 on mt5big" id="p5Mt5" type="button"${go ? '' : ' style="display:none"'}>${ctl.mt5 || 'MT5 पर भेजो'}</button>
    <div id="p5Box2"${go ? '' : ' style="display:none"'}>${ctl.box || ''}</div></div>`;
+}
+/* v1.1.13 groupGridHtml (phone): 5 ग्रुप ke chhote square (ek line me 3), har ek me andar ke sub-agent ▲ ▼ • ; faisle wale chamakte; neeche wahi 4 रोक-जाँच */
+export function groupGridHtml(B){
+  const go = B.final === 'BUY' || B.final === 'SELL', G = B.agents.filter(a => !a.vote), gl = {news: 'News', risk: 'Risk', reg: '', rec: 'Rec'};
+  const ar = v => v > 0 ? '<i class="pos">▲</i>' : v < 0 ? '<i class="neg">▼</i>' : '<i>•</i>';
+  const first = {g1: 'pa', g2: 'trend', g4: 'sm'};
+  const card = g => { const s = g.v === 'SELL' ? 'sell' : g.v === 'BUY' ? 'buy' : 'none';
+    return `<div class="ag grp ${s}${go && g.v === B.final ? ' cwith' : ''}" data-k="${first[g.k] || g.k}"><div class="ag1"><span class="cbi">${icon(g.ic, '#fff', 16)}</span><span class="agv">${esc(g.v)}</span></div><b>${esc(g.name)}</b><small class="agsub">${g.sub.map(x => `${esc(x.n)} ${ar(x.v)}`).join(' · ')}</small></div>` };
+  return `<div class="aghd">🏛 AI COUNCIL · 5 ग्रुप · <span>पक्का = 3+ साथ, कोई उल्टा नहीं</span></div><div class="aggrid">${(B.groups || []).map(card).join('')}</div>
+   <div class="cbgates">${G.map(a => { const g = gateTone(a); return `<div class="cbg ${g}" data-k="${a.k}">${icon(a.ic, GTC[g], 16)}<b>${esc(((gl[a.k] || '') + ' ' + a.vt).trim() + (a.k === 'rec' && a.n && a.n < 30 ? ` · ${a.n}/30` : ''))}</b></div>` }).join('')}</div>`;
 }
 /* gridHtml: 6 vote wale chhote square, ek line me 3 (faisle wale chamakte, cwith = blink); neeche 4 रोक-जाँच chhote (ठीक = हरा, baaki grey) */
 export function gridHtml(B){

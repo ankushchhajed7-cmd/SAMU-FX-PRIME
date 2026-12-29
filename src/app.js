@@ -19,7 +19,7 @@ import {spreadOf, addBrain, feedBrain, brainStats} from './brain.js';   /* v1.0.
 import {brain5} from './brain5.js';   /* v1.0.38: faisla purane 5m card se */
 import {brainSvg5} from './brainsvg.js';
 import {council} from './council.js';   /* v1.1.0 🏛 AI COUNCIL: 10 agent + Chief AI (user 25 Dec: Design B) */
-import {chatHtml, boardHtml, decisionHtml, gridHtml, icon as coIcon} from './councilui.js';
+import {chatHtml, boardHtml, decisionHtml, gridHtml, groupGridHtml, icon as coIcon} from './councilui.js';
 import {trendState, trendSvg, trendHead} from './trend.js';   /* v1.1.8 📈 trend line */
 import {marketState} from './market.js';   /* v1.1.1 🔒 बाज़ार बंद (छुट्टी / शनि-रवि / gold-oil break / रुका data) */
 import {parseKeys, keysLink} from './keyslink.js';   /* v1.1.1 📋 laptop link */
@@ -31,7 +31,7 @@ import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 De
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.12';
+export const VERSION = '1.1.13';
 /* v1.1.12 (user 29 Dec): 📈 EMA Demo — EA जाँच tab me $100 ke paper khaate (Lab ka GitHub Action, src/emademo.js). Sirf dikhana, koi order nahi. */
 /* v1.1.11 (user 28 Dec): Chart नंबर 1 me 📈 Exness / TradingView switch — Exness = VPS ke Exness MT5 (Data Feed EA, Firebase /feed) ki 5m candles + bid / ask / spread se app ka apna chart (US OIL, gold, BTC aur baaki pair) */
 const $ = id => document.getElementById(id);
@@ -472,11 +472,11 @@ function councilUI(B){
   box.innerHTML = `${setupHtml(B)}${pairTag(sym)}
    ${decisionHtml(B, f, {mt5: p5BtnTxt(), box: p5SendHtml()})}
    <div class="p5auto" id="brAuto"></div>
-   ${gridHtml(B)}
+   ${B.mode === 'group' ? groupGridHtml(B) : gridHtml(B)}
    ${trendBlock(sym)}
    <details class="brdet" id="coMore"><summary>🗨 और देखें: हर agent की बात · क्यों · record</summary>
     ${go ? `<div class="note" style="margin:6px 0 0">${esc(B.ty || '')}। ${B.type === 'MARKET' ? 'इसी 5m candle के बंद होने तक' : '5 मिनट में न भरे तो रद्द'}। SL / TP नहीं — MT5 में लगने के बाद PERSONAL FX। ⚠ सिर्फ़ DEMO।</div>` : ''}
-    ${go && !ok ? `<div class="brweak">⚠ कमज़ोर (पक्का = 6 में से 5 साथ + spread ठीक): ${esc((B.weak || []).join(' · '))}</div>` : ''}
+    ${go && !ok ? `<div class="brweak">⚠ कमज़ोर (पक्का = ${B.mode === 'group' ? '5 में से 3+ ग्रुप साथ, कोई उल्टा नहीं' : '6 में से 5 साथ'} + spread ठीक): ${esc((B.weak || []).join(' · '))}</div>` : ''}
     ${go ? `<div class="cowhy"><b>क्यों ${B.final}</b>${B.reasons.map(r => `<div>◆ ${esc(r)}</div>`).join('')}${B.wrong ? `<div class="cowr"><b>कब गलत:</b> ${esc(B.wrong)}</div>` : ''}</div>` : ''}
     <div class="cochat">${chatHtml(B)}</div>
     ${logH}
@@ -653,7 +653,7 @@ async function run(shot, auto){
       const lk = S.lock || {};
       const B = council({p5, b1: g1 ? g1.bars : [], b5: g5.bars, b15: g15.bars, b1h: g1h.bars, live, sym, now, d: sp.d, per: usdPer(sym), sp: spreadOf(qsp, spread(sym)), spDef: spread(sym),
         news: {ok: !!S.news.ok, why: S.news.why, locked: !!lk.locked, next: lk.next, until: lk.until, ev: lk.ev}, bn, rec: {n: st.n, win: st.win, sum: st.sum, ok: {n: stOk.n, win: stOk.win}}, src: {feed: g5.src, at: now},
-        mkt: marketState(now, sym, g5.bars.length ? g5.bars[g5.bars.length - 1].t : null, 300e3)});
+        mkt: marketState(now, sym, g5.bars.length ? g5.bars[g5.bars.length - 1].t : null, 300e3), grp: !desk()});   /* v1.1.13: phone = 5 ग्रुप वोट, laptop abhi purana (user: "लैपटॉप वर्जन में पेंडिंग रखना") */
       S.brain = B; logBrain(B, auto); S.brainE = null; const be = B.closed ? null : addBrain(S.brainL, B, {name: sp.n, per: usdPer(sym), d: sp.d, spDef: spread(sym)}); if(be){ be.ck = 1; saveBrain(); S.brainE = be }
       councilUI(B); if(auto) autoAlert(B, sym);
       if(B.closed){ const sr = $('src'); sr.className = 'src'; sr.textContent = `🔒 ${B.big} · ${B.sub}` }

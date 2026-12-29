@@ -1,5 +1,14 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.13 — 🏛 5 ग्रुप वाला वोट, सिर्फ़ phone (29 Dec 2026, user)
+- User: "जो एक ही भाव मापते या एक ही सिग्नल देते उनका एक ग्रुप बना के उसे एक ही एजेंट में डालो" → "हाँ, बनाओ" + "अब इसी ऐप में बनाना, लैपटॉप वर्जन में पेंडिंग रखना"।
+- वजह (Lab v0.9.86/87, research/council-agents): पुराना 5 पक्का random से कमज़ोर (BTC −1.9/−1.5, gold −0.7/−1.8); Price Action–Volume 89%, PA–Order Flow 88%, Trend–Momentum 81% एक जैसा।
+- 5 ग्रुप (council.js `GROUPS`, `extraSubs`, `groupVotes`): G1 अभी का दबाव (Price Action, Order Flow, Volume) · G2 चाल (Trend, Momentum, 5m EMA200) · G3 बड़ा timeframe (1H EMA200, 4H EMA50 ढलान) · G4 Level (Smart Money, कल का high/low टूटा) · G5 पीछा रोक (1 घंटे में 2 ATR+ चाल या Bollinger |%B|≥1 → उल्टा वोट)। ग्रुप वोट = 3 में से 2 (G3 दोनों, G4/G5 कोई एक) एक तरफ़, कोई उल्टा नहीं। पक्का = 5 में से 3+ ग्रुप साथ, कोई उल्टा नहीं (+ spread ठीक, बड़ी candle नहीं)। News / Risk सिर्फ़ रोक, Regime / Record सिर्फ़ जानकारी।
+- `council({grp: true})` सिर्फ़ phone (`!desk()`); laptop पुराना 6 वोट (pending, user)। Phone पर 5 ग्रुप box (अंदर के agent ▲ ▼ •), गिनती 5 में से, कमज़ोर की वजह ग्रुप वाली।
+- Lab में app का यही code 2 साल (feed जैसे 300 × 1H / 5m): पक्का BTC +0.7/−0.7, gold +2.0/+0.9 (random से फ़र्क़)। User का +$0.25/−$2 नियम: brake-even 88.9%, BTC 82–84% → अभी भी हर trade औसत घाटा।
+- 1H candles 200 से कम हों तो G3 "कम" दिखाता, वोट नहीं।
+- Tests: tests/groups.test.mjs (5), कुल 232 pass। jsdom: phone 5 ग्रुप + MT5 PUT ठीक; laptop 6 agent जैसा था।
+
 ## v1.1.12 — 📈 EMA Demo: $100 के paper खाते, VPS के बिना (29 Dec 2026, user)
 - User: "VPS पे लगाने से अच्छा है आप ऐप में ऐसा कुछ सिस्टम बनाओ कि वहाँ पे आप लाइव डेमो चेक करो EMA का ... 1 महीना अपन उसका देखेंगे। $100 का अकाउंट" + "EMA का डेमो अब शुरू करो"।
 - जगह: EA जाँच tab में ऊपर switch **📈 EMA Demo | 🕵 Investor ID** (नीचे के 5 tab वही)। Investor ID वाला पन्ना वैसा ही, बस switch के पीछे।
