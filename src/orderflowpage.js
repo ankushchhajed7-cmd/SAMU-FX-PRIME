@@ -4,7 +4,7 @@
    Data: Binance BTCUSDT spot (data-api.binance.vision, na mile to api.binance.com) — bina key. Spread / Exness bhaav: MT5 Data Feed chalu ho to.
    Paper trade har signal par apne aap; nateeja Binance ki 1-second candles se. MT5: sirf button + confirm, sirf DEMO, PERSONAL FX v11.33+ (Strategy 9). */
 import {parseK, mergeK, slot, minutes, analyse, settle, OFR, M1, M5, M15, H1} from './orderflow.js';
-import {liveHtml, resultHtml, checksHtml, recordHtml, hm, mmss} from './orderflowui.js';
+import {liveHtml, resultHtml, checksHtml, recordHtml, bgLine, hm, mmss} from './orderflowui.js';
 import {newsLock} from './news.js';
 
 export const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'];
@@ -154,6 +154,7 @@ export function ofInit(D){
     $('ofPh').innerHTML = [0, 1, 2, 3, 4].map(k => `<i class="${k === 0 ? 'f' : ''}"><u style="width:${k < i ? 100 : k === i ? (el - i * M1) / M1 * 100 : 0}%"></u></i>`).join('');
     $('ofPt').textContent = el < M1 ? `पहला मिनट: ${mmss(M1 - el)} बाकी` : `candle के ${mmss(M5 - el)} बाकी`;
     const nx = el < M1 ? t0 + M1 : t0 + M5 + M1, nt = $('ofNx'); nt.style.display = O.auto ? '' : 'none'; if(O.auto) $('ofNxT').textContent = mmss(nx - n);
+    { const g = bgLine({auto: O.auto, ...D.bg()}), e = $('ofBg'); if(e.textContent !== g.t){ e.textContent = g.t; e.className = 'ofbg ' + g.c } e.style.display = g.t ? '' : 'none' }
     const l1 = $('ofLeft1'); if(l1) l1.textContent = mmss(M1 - el); const l2 = $('ofLeft2');
     if(l2 && O.a){ const e = O.a.t0 + SEND_TILL - n; l2.textContent = e > 0 ? mmss(e) + ' तक' : 'समय निकल गया' }
     if(O.a && O.a.final !== 'NO'){ const b = btn(), m = $('ofMt5'); if(m){ m.textContent = b.t; m.disabled = !b.can } }
@@ -177,5 +178,5 @@ export function ofInit(D){
   $('ofRes').addEventListener('click', e => { if(e.target.closest('#ofMt5')) send() });
   $('ofRec').addEventListener('click', e => { if(e.target.closest('#ofCsv')) D.csv('order flow record', O.rec.map(r => ({samay: new Date(r.at).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata'}), disha: r.dir, entry: r.e, sl_doori: r.sld, spread: r.sp, flow: r.fl, volume_guna: r.vr, nateeja: r.res, bahar: r.x || '', usd_001: r.res && r.res !== 'NA' ? +(r.pnl * OFR.lot).toFixed(2) : ''}))) });
   setInterval(tick, 1000);
-  return {show(){ draw(); drawRec(); drawLive(); autoUI(); live(true); D.accts() }, auto: () => O.auto, stop(){ if(O.auto) setAuto(false) }, _: O, run, press};
+  return {show(){ draw(); drawRec(); drawLive(); autoUI(); live(true); D.accts() }, auto: () => O.auto, start(){ setAuto(true) }, stop(){ if(O.auto) setAuto(false) }, _: O, run, press};
 }
