@@ -25,12 +25,14 @@ import {marketState} from './market.js';   /* v1.1.1 🔒 बाज़ार ब
 import {parseKeys, keysLink} from './keyslink.js';   /* v1.1.1 📋 laptop link */
 import {chiefHtml, cardsHtml, footHtml} from './deskui.js';   /* v1.1.2 laptop = Design A (Command Center) */
 import {usdPer} from './train.js';
+import {ED_URL, demoHtml, edValid} from './emademo.js';   /* v1.1.12 📈 EMA Demo */
 import {scanAll} from './screener.js';
 import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 Dec: sirf STRONG BULLISH / STRONG BEARISH) */
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.11';
+export const VERSION = '1.1.12';
+/* v1.1.12 (user 29 Dec): 📈 EMA Demo — EA जाँच tab me $100 ke paper khaate (Lab ka GitHub Action, src/emademo.js). Sirf dikhana, koi order nahi. */
 /* v1.1.11 (user 28 Dec): Chart नंबर 1 me 📈 Exness / TradingView switch — Exness = VPS ke Exness MT5 (Data Feed EA, Firebase /feed) ki 5m candles + bid / ask / spread se app ka apna chart (US OIL, gold, BTC aur baaki pair) */
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -1082,7 +1084,7 @@ $('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
-  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw(); if(S.cfg.chart !== 'tv'){ exDraw(); exTick(true) } } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invUI(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw(); if(S.cfg.chart !== 'tv'){ exDraw(); exTick(true) } } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invShow(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
 /* ---------- v1.1.4 📡 SCREENER (user 27 Dec 2026: "सारी पेयर्स ... सिर्फ स्ट्रॉन्ग बुलिश या स्ट्रॉन्ग बेरिश", phir "सूची की तरह बनाओ") ----------
    Ek dabaav = MT5 feed se 32 pair ki 15m + 1H band candles (2 fetch), niyam src/screener.js (Lab v0.9.76). Pair dabao -> 🔍 Analysis usi pair par. */
 const SCR_LIST = ['XAU/USD', 'BTC/USD', 'USOIL', 'US30', ...FX].map(sym => ({sym, keys: ALIAS[SPECS[sym].n] || [SPECS[sym].n]}));
@@ -1360,6 +1362,31 @@ async function ivPoll(){
 }
 function invUI(){ ivSetupUI(); ivListUI(); if(IV.msg) ivMsg(IV.msg); if(IV.cur && !IV.run && !$('ivRep').innerHTML) ivLoad(IV.cur) }
 if(IV.run) ivPoll();
+
+/* ---------- v1.1.12 📈 EMA Demo (user 29 Dec 2026): Lab ka GitHub Action hisaab karta hai, app branch ema-demo-data ki state.json padhta hai ----------
+   Khule trade ka nafa: MT5 feed chalu ho to Exness ke live bid se, warna GitHub wale aakhri bhaav se. */
+const ED = {d: LS.get('edst', null), grp: LS.get('edgrp', 'roz'), v: LS.get('edv', 'ed'), live: null, busy: false, err: ''};
+const edOn = () => $('s-inv').classList.contains('on') && ED.v === 'ed' && document.visibilityState === 'visible';
+function edDraw(){
+  const box = $('edBox'), open = [...box.querySelectorAll('details[open]')].map(x => x.closest('[data-ed]').dataset.ed);
+  box.innerHTML = ED.d ? (ED.err ? `<div class="edwarn">⚠ ${esc(ED.err)}</div>` : '') + demoHtml(ED.d, Date.now(), ED.live, ED.grp) : `<div class="card"><div class="note">${ED.err ? '⚠ ' + esc(ED.err) : 'Demo का हिसाब ला रहे हैं…'}</div><button class="chip" id="edRef">⟳ ताज़ा करो</button></div>`;
+  open.forEach(k => { const t = box.querySelector(`[data-ed="${k}"] details`); if(t) t.open = true });
+}
+async function edLive(){   /* feed 60 sec se purana ho to live bhaav nahi dikhana */
+  try{ const s = keys(), st = await feedStatus(s, true); if(!st || !st.ok){ ED.live = null; return }
+    const L = await feedLive(s), o = {}; for(const k of ['USOIL', 'XAU/USD', 'BTC/USD']){ const f = L[feedKey(k, L)]; if(f && f.b > 0) o[k === 'USOIL' ? 'USOIL' : k.replace('/', '')] = +f.b } ED.live = o }catch(e){ ED.live = null }
+}
+async function edLoad(say){
+  if(ED.busy) return; ED.busy = true;
+  try{ const r = await fetch(ED_URL + '?t=' + Date.now(), {cache: 'no-store'}); if(!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); if(!edValid(j)) throw new Error('file अधूरी है'); ED.d = j; ED.err = ''; LS.set('edst', j); if(say) toast('✓ ताज़ा हो गया') }
+  catch(e){ ED.err = 'नया हिसाब नहीं आया (' + e.message + ')' + (ED.d ? '। पुराना दिख रहा है।' : '। Internet देखकर ⟳ दबाएँ।') }
+  await edLive(); ED.busy = false; edDraw();
+}
+function invShow(){ $('edBox').hidden = ED.v !== 'ed'; $('ivBox').hidden = ED.v !== 'iv'; [...$('edSw').children].forEach(x => x.classList.toggle('on', x.dataset.v === ED.v)); if(ED.v === 'iv') invUI(); else { edDraw(); edLoad() } }
+$('edSw').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(!b) return; ED.v = b.dataset.v; LS.set('edv', ED.v); invShow() });
+$('edBox').addEventListener('click', e => { if(e.target.closest('#edRef')){ edLoad(true); return } const g = e.target.closest('[data-g]'); if(g){ ED.grp = g.dataset.g; LS.set('edgrp', ED.grp); edDraw() } });
+setInterval(() => { if(edOn()) edLoad() }, 120e3);
+setInterval(async () => { if(edOn() && ED.d && ED.d.accounts.some(a => a.open)){ await edLive(); if(edOn()) edDraw() } }, 15e3);
 
 /* ---------- refresh: purana cache hatao, naya version lo ---------- */
 $('refBtn').onclick = async () => {

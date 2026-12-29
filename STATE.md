@@ -1,5 +1,14 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.12 — 📈 EMA Demo: $100 के paper खाते, VPS के बिना (29 Dec 2026, user)
+- User: "VPS पे लगाने से अच्छा है आप ऐप में ऐसा कुछ सिस्टम बनाओ कि वहाँ पे आप लाइव डेमो चेक करो EMA का ... 1 महीना अपन उसका देखेंगे। $100 का अकाउंट" + "EMA का डेमो अब शुरू करो"।
+- जगह: EA जाँच tab में ऊपर switch **📈 EMA Demo | 🕵 Investor ID** (नीचे के 5 tab वही)। Investor ID वाला पन्ना वैसा ही, बस switch के पीछे।
+- हिसाब app नहीं करता: samu-backtest-lab का GitHub Action `ema-demo.yml` (`live/ema-demo/`) → branch `ema-demo-data` की `state.json` → app सिर्फ पढ़कर दिखाता है (`src/emademo.js`, pure)। Phone बंद हो तो भी चलता है। कोई key / token नहीं, कोई order नहीं।
+- 5 खाते: रोज़ वाला (30m DEMA 5/13/50: US OIL, GOLD) · 4 घंटे वाला (EMA 9/21/50: US OIL, GOLD, BTC)। 0.01 lot, शुरू 29 Dec 1:30 PM IST।
+- Card: balance, line, trade, जीत %, सबसे बड़ी गिरावट, खुला trade (SL / TP / अभी), सारे trade (IST)। खुले trade का नफ़ा MT5 Data Feed चालू हो तो Exness live bid से (हर 15 sec), नहीं तो GitHub के आख़िरी भाव से। File हर 2 मिनट (पन्ना खुला हो तभी)।
+- चेतावनी: हिसाब 6 घंटे+ पुराना, भाव नहीं आया, पुराना trade बदला, नियम बदले। Net बंद = पिछला हिसाब + वजह।
+- Tests: tests/emademo.test.mjs (10) — कुल 227 pass। असली Chrome में phone 412px + laptop 1366px: असली state + 1 महीने का नमूना, switch, group, trade list, net बंद, कोई error / overflow नहीं। Exness live bid वाला हिस्सा असली feed पर नहीं देखा।
+
 ## v1.1.11 — 📈 Chart नंबर 1 में Exness chart (28 Dec 2026, user)
 - User: "एक्सनेस मेटाटेड पे जो चार्ट चल रहा है रियल चार्ट उसे लगा सकते हैं क्या? सेम वही चार्ट, ट्रेडिंग वाला नहीं, एक्सनेस वाला" + "गोल BTC तीनों चाहिए और 5 मिनट टाइम फ्रेम वाला" (US OIL, gold, BTC)।
 - Exness का web terminal app के अंदर नहीं खुलता (login + दूसरे app में खुलने की रोक)। इसलिए: VPS के Exness MT5 पर पहले से चल रहा **SamuSignal Data Feed EA (v1.01)** Firebase `/feed/bars/5min/<SYM>` (250 band candles) + `/feed/live/<SYM>` (bann rahi candle, bid, ask, spread, हर LiveSec = 10 sec) भेजता है → app का अपना candle chart (`src/exchart.js`, SVG)। नया EA नहीं, EA में कोई बदलाव नहीं।
