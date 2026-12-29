@@ -9,15 +9,15 @@ const px = v => Number.isFinite(v) ? v.toLocaleString('en-US', {minimumFractionD
 const bt = v => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
 export const usd = v => (v >= 0 ? '+$' : '−$') + Math.abs(v).toFixed(2);
 
-/* live order flow: 5 minute ki pattiyan. R = minutes() */
+/* live order flow: 5 minute ki pattiyan. R = minutes(). Hamesha BUYERS baayi taraf, SELLERS daayi taraf (user, 29 Dec 2026) */
 export function liveHtml(R, price){
   const T = R.reduce((a, r) => a + r.tot, 0), B = R.reduce((a, r) => a + r.buy, 0), mx = Math.max(1e-9, ...R.map(r => Math.max(r.buy, r.sell))), f = R[0], bp = T > 0 ? B / T * 100 : null;
-  const row = r => `<div class="ofr${r.i === 1 ? ' one' : ''}${r.st === 'next' ? ' nx' : ''}"><span class="ofm">${r.i}${r.st === 'now' ? '<i></i>' : ''}</span><span class="ofn">${r.tot ? bt(r.sell) : ''}</span>`
-    + `<span class="ofb s"><i style="width:${(r.sell / mx * 100).toFixed(1)}%"></i></span><span class="ofb b"><i style="width:${(r.buy / mx * 100).toFixed(1)}%"></i></span><span class="ofn r">${r.tot ? bt(r.buy) : ''}</span>`
+  const row = r => `<div class="ofr${r.i === 1 ? ' one' : ''}${r.st === 'next' ? ' nx' : ''}"><span class="ofm">${r.i}${r.st === 'now' ? '<i></i>' : ''}</span><span class="ofn">${r.tot ? bt(r.buy) : ''}</span>`
+    + `<span class="ofb b"><i style="width:${(r.buy / mx * 100).toFixed(1)}%"></i></span><span class="ofb s"><i style="width:${(r.sell / mx * 100).toFixed(1)}%"></i></span><span class="ofn r">${r.tot ? bt(r.sell) : ''}</span>`
     + `<b class="${r.pct == null ? '' : r.pct >= OFR.flow ? 'pos' : r.pct <= 100 - OFR.flow ? 'neg' : ''}">${r.pct == null ? '—' : r.pct >= 50 ? Math.floor(r.pct + 1e-9) + '% ▲' : Math.floor(100 - r.pct + 1e-9) + '% ▼'}</b></div>`;
-  return `<div class="oftot"><span class="neg">सेलर्स ${bp == null ? '—' : (100 - bp).toFixed(0) + '%'}</span><b>$${px(price)}</b><span class="pos">बायर्स ${bp == null ? '—' : bp.toFixed(0) + '%'}</span></div>
-   <div class="ofsplit" role="img" aria-label="पूरी candle: बायर्स ${bp == null ? 0 : bp.toFixed(0)}%"><i class="s" style="width:${bp == null ? 50 : 100 - bp}%"></i><i class="b" style="width:${bp == null ? 50 : bp}%"></i></div>
-   <div class="ofr hd"><span class="ofm">मिनट</span><span class="ofn">BTC</span><span class="ofh s">सेलर्स</span><span class="ofh b">बायर्स</span><span class="ofn r">BTC</span><b>ज़ोर</b></div>
+  return `<div class="oftot"><span class="pos">बायर्स ${bp == null ? '—' : bp.toFixed(0) + '%'}</span><b>$${px(price)}</b><span class="neg">सेलर्स ${bp == null ? '—' : (100 - bp).toFixed(0) + '%'}</span></div>
+   <div class="ofsplit" role="img" aria-label="पूरी candle: बायर्स ${bp == null ? 0 : bp.toFixed(0)}%"><i class="b" style="width:${bp == null ? 50 : bp}%"></i><i class="s" style="width:${bp == null ? 50 : 100 - bp}%"></i></div>
+   <div class="ofr hd"><span class="ofm">मिनट</span><span class="ofn">BTC</span><span class="ofh b">बायर्स</span><span class="ofh s">सेलर्स</span><span class="ofn r">BTC</span><b>ज़ोर</b></div>
    ${R.map(row).join('')}`;
 }
 

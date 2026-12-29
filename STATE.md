@@ -1,5 +1,9 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.16 — 💧 बायर्स बाईं तरफ़, सेलर्स दाईं तरफ़ (29 Dec 2026, user)
+- User (screenshot): "Bayers aur sellers ke position ulti ho gaya hai" → Order Flow की live पट्टी, 5 मिनट की table और heading: अब **बायर्स बाएँ (हरा), सेलर्स दाएँ (लाल)**।
+- सिर्फ़ जगह बदली; हिसाब वही। जाँचा: उसी 9:45 PM candle का पहला मिनट Binance पर कुल 10.42, खरीद 7.18 (app 7.18 / 3.24); Binance के एक-एक सौदे से भी खरीद की गिनती मिलती है।
+
 ## v1.1.15 — 💧 न्यूज़ calendar न मिले तो ⚠, Analysis के 4 बटन एक line (29 Dec 2026)
 - Live जाँच (असली Binance) में दिखा: calendar न मिलने पर भी न्यूज़ पर ✅ आता था → अब ⚠ "पता नहीं"।
 - गोल करना: 69.6% अब "69%" दिखता है (पहले "70%" के साथ ❌)।
