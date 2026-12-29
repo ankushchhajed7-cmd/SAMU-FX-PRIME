@@ -14,7 +14,7 @@ export function liveHtml(R, price){
   const T = R.reduce((a, r) => a + r.tot, 0), B = R.reduce((a, r) => a + r.buy, 0), mx = Math.max(1e-9, ...R.map(r => Math.max(r.buy, r.sell))), f = R[0], bp = T > 0 ? B / T * 100 : null;
   const row = r => `<div class="ofr${r.i === 1 ? ' one' : ''}${r.st === 'next' ? ' nx' : ''}"><span class="ofm">${r.i}${r.st === 'now' ? '<i></i>' : ''}</span><span class="ofn">${r.tot ? bt(r.sell) : ''}</span>`
     + `<span class="ofb s"><i style="width:${(r.sell / mx * 100).toFixed(1)}%"></i></span><span class="ofb b"><i style="width:${(r.buy / mx * 100).toFixed(1)}%"></i></span><span class="ofn r">${r.tot ? bt(r.buy) : ''}</span>`
-    + `<b class="${r.pct == null ? '' : r.pct >= OFR.flow ? 'pos' : r.pct <= 100 - OFR.flow ? 'neg' : ''}">${r.pct == null ? '—' : r.pct >= 50 ? r.pct.toFixed(0) + '% ▲' : (100 - r.pct).toFixed(0) + '% ▼'}</b></div>`;
+    + `<b class="${r.pct == null ? '' : r.pct >= OFR.flow ? 'pos' : r.pct <= 100 - OFR.flow ? 'neg' : ''}">${r.pct == null ? '—' : r.pct >= 50 ? Math.floor(r.pct + 1e-9) + '% ▲' : Math.floor(100 - r.pct + 1e-9) + '% ▼'}</b></div>`;
   return `<div class="oftot"><span class="neg">सेलर्स ${bp == null ? '—' : (100 - bp).toFixed(0) + '%'}</span><b>$${px(price)}</b><span class="pos">बायर्स ${bp == null ? '—' : bp.toFixed(0) + '%'}</span></div>
    <div class="ofsplit" role="img" aria-label="पूरी candle: बायर्स ${bp == null ? 0 : bp.toFixed(0)}%"><i class="s" style="width:${bp == null ? 50 : 100 - bp}%"></i><i class="b" style="width:${bp == null ? 50 : bp}%"></i></div>
    <div class="ofr hd"><span class="ofm">मिनट</span><span class="ofn">BTC</span><span class="ofh s">सेलर्स</span><span class="ofh b">बायर्स</span><span class="ofn r">BTC</span><b>ज़ोर</b></div>
@@ -45,7 +45,7 @@ export function resultHtml(V){
 /* 5 check + 2 safety */
 export function checksHtml(a, prov){
   if(!a) return '';
-  const row = c => `<div class="ofc ${c.ok ? 'yes' : 'no'}"><i>${c.ok ? '✅' : '❌'}</i><span>${esc(c.n)}${c.why ? `<small>${esc(c.why)}</small>` : ''}</span><b>${esc(c.v)}</b><em>${esc(c.need)}</em></div>`;
+  const row = c => `<div class="ofc ${c.warn ? 'wn' : c.ok ? 'yes' : 'no'}"><i>${c.warn ? '⚠️' : c.ok ? '✅' : '❌'}</i><span>${esc(c.n)}${c.why ? `<small>${esc(c.why)}</small>` : ''}</span><b>${esc(c.v)}</b><em>${esc(c.need)}</em></div>`;
   return `<div class="card ofck"><div class="ofch"><b>${prov ? 'अभी तक (पहला मिनट अधूरा)' : `${hm(a.t0)} वाली candle का पहला मिनट`}</b><span>${a.dir} की तरफ़ ${a.n}/5</span></div>${a.checks.map(row).join('')}<div class="ofcg">${a.gates.map(row).join('')}</div></div>`;
 }
 

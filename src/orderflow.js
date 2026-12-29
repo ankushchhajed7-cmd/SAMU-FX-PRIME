@@ -79,16 +79,17 @@ export function analyse({m1, m15, h1, t0, px, sp = 0, news = null, R = OFR}){
   const rg = f.h - f.l, cl = rg > 0 ? (s > 0 ? f.c - f.l : f.h - f.c) / rg * 100 : 0;
   const T = trend1h(h1, px), L = levels(m15, px), td = R.tgt, lv = s > 0 ? L.res : L.sup, room = lv == null ? Infinity : Math.abs(lv - px);
   const who = s > 0 ? 'बायर्स' : 'सेलर्स';
+  /* dikhane me neeche ki taraf gol: 69.6% = "69%" (70% likh kar ❌ na dikhe) */
   const checks = [
-    {k: 'flow', n: 'ऑर्डर फ्लो', ok: mine >= R.flow, v: `${who} ${mine.toFixed(0)}%`, need: R.flow + '%+'},
+    {k: 'flow', n: 'ऑर्डर फ्लो', ok: mine >= R.flow, v: `${who} ${Math.floor(mine + 1e-9)}%`, need: R.flow + '%+'},
     {k: 'trend', n: 'ट्रेंड (1H)', ok: T.v === dir, v: T.v ? (T.v === 'BUY' ? '▲ ऊपर' : '▼ नीचे') : 'साफ़ नहीं', need: s > 0 ? 'ऊपर' : 'नीचे', why: T.why},
-    {k: 'vol', n: 'वॉल्यूम', ok: vr >= R.vol, v: vr.toFixed(1) + '×', need: R.vol + '×+', why: `${f.v.toFixed(1)} ÷ औसत ${avg.toFixed(1)} BTC`},
-    {k: 'close', n: 'भाव चला', ok: cl >= R.close, v: cl.toFixed(0) + '%', need: R.close + '%+', why: s > 0 ? 'पहला मिनट हाई के कितना पास बंद' : 'पहला मिनट लो के कितना पास बंद'},
+    {k: 'vol', n: 'वॉल्यूम', ok: vr >= R.vol, v: (Math.floor(vr * 10 + 1e-9) / 10).toFixed(1) + '×', need: R.vol + '×+', why: `${f.v.toFixed(1)} ÷ औसत ${avg.toFixed(1)} BTC`},
+    {k: 'close', n: 'भाव चला', ok: cl >= R.close, v: Math.floor(cl + 1e-9) + '%', need: R.close + '%+', why: s > 0 ? 'पहला मिनट हाई के कितना पास बंद' : 'पहला मिनट लो के कितना पास बंद'},
     {k: 'room', n: 'आगे जगह', ok: room > td, v: room === Infinity ? 'खाली' : '$' + room.toFixed(0), need: '$' + td.toFixed(0) + ' से ज़्यादा', why: lv == null ? '24 घंटे में उस तरफ़ कोई level नहीं' : (s > 0 ? 'रेजिस्टेंस ' : 'सपोर्ट ') + lv.toFixed(0)}
   ];
   const gates = [
     {k: 'sp', n: 'स्प्रेड', ok: sp <= R.spTp * td, v: '$' + sp.toFixed(1), need: '$' + (R.spTp * td).toFixed(1) + ' तक'},
-    {k: 'news', n: 'न्यूज़', ok: !(news && news.locked), v: news && news.locked ? 'बड़ी news पास' : news && news.ok === false ? 'calendar नहीं मिला' : 'साफ़', need: '30 मिनट दूर'}
+    {k: 'news', n: 'न्यूज़', ok: !(news && news.locked), warn: !!(news && !news.locked && news.ok === false), v: news && news.locked ? 'बड़ी news पास' : news && news.ok === false ? 'पता नहीं' : 'साफ़', need: '30 मिनट दूर', why: news && news.ok === false ? 'calendar नहीं मिला, समय खुद देखें' : ''}
   ];
   const n = checks.filter(c => c.ok).length, go = n === 5 && gates.every(g => g.ok), e = s > 0 ? px + sp : px, D = slDist(dir, e, L, f, R);
   return {t0, dir, final: go ? dir : 'NO', n, checks, gates, buy, lots: f.v, avg, vr, cl, trend: T.v, room, sp, px, entry: e, sld: D.d, slCap: D.cap, sl: e - s * D.d, tp1: e + s * R.lock, tp2: e + s * R.tgt};

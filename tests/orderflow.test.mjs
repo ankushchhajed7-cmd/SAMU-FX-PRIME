@@ -24,8 +24,10 @@ test('ek bhi ✗ = trade nahi, wajah saaf', () => {
   const t = go({}, {h1: H_DN}); assert.equal(t.final, 'NO'); assert.match(whyNo(t), /ट्रेंड/);
   const r = go({}, {m15: m15(50030, 49900)}); assert.equal(r.final, 'NO'); assert.match(whyNo(r), /आगे जगह/);
 });
+test('gol karna: 69.6% ko 70% likh kar ❌ nahi dikhata', () => { const a = go({b: 12.53}); assert.equal(a.checks[0].ok, false); assert.equal(a.checks[0].v, 'बायर्स 69%'); assert.equal(go({v: 14.9, b: 11}).checks[2].v, '1.4×') });
 test('safety: spread zyada ya news lock = trade nahi, 5/5 hone par bhi', () => {
   const s = go({}, {sp: 11}); assert.equal(s.n, 5); assert.equal(s.final, 'NO'); assert.match(whyNo(s), /स्प्रेड/);
+  assert.equal(go({}, {news: {locked: false, ok: false}}).gates[1].warn, true); assert.equal(go().gates[1].warn, false);   /* calendar na mile = ⚠, ✅ nahi */
   const n = go({}, {news: {locked: true, ok: true}}); assert.equal(n.final, 'NO'); assert.match(whyNo(n), /न्यूज़/);
 });
 test('SELL me sab ulta', () => {
