@@ -1,5 +1,18 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.14 — 💧 Order Flow · BTC 5m: नया page, ANALYSIS + AUTO + TONE, MT5 डेमो (29 Dec 2026, user)
+- User (voice): "पहले BTC वाला बनाइए और ... एक नया ऑप्शन पेज जोड़ देना ... एनालिसिस का एक बटन ... ऑटो का एक बटन ... एक टोन का बटन" + "सपोर्ट के नीचे SL ... टीपी भी ट्रेल" + "$0.25 से $0.50" + "MT5 वाला बटन जोड़ देना ... डेमो अकाउंट" + "PERSONAL FX में स्ट्रैटेजी नंबर 9"।
+- नीचे 6वाँ tab **💧 Order Flow** (`s-of`)। Files: `src/orderflow.js` (हिसाब, pure; Lab भी यही चलाता है), `src/orderflowui.js` (HTML), `src/orderflowpage.js` (चलाना)।
+- **नियम:** 5m candle का पहला मिनट बंद होते ही 5 check: (1) एक तरफ़ 70%+ (2) 1H trend साथ (swing low ऊँचे / high नीचे) (3) वॉल्यूम ≥ 1.5 × पिछली 20 candle के पहले मिनट का औसत (4) अपने high / low के पास बंद 70%+ (5) सामने का level $50 से दूर। Safety: spread ≤ $10, news 30 मिनट। 5/5 = BUY / SELL, नहीं तो WAIT + कौन सा कम।
+- **निकलना:** SL = support के नीचे ($0.50–$2.00), +$0.35 पर SL +$0.25 (पक्का), फिर $0.10 trail; candle बंद होने तक lock न लगे तो बंद।
+- **ANALYSIS:** पहले मिनट में दबाओ = 1:00 पर जवाब; 1:00–2:00 = तुरंत; बाद में = WAIT (देर) + पहले मिनट में क्या था। **AUTO:** हर candle के 1:00 पर (app खुलते ही हमेशा बंद; screen-on और screen-बंद tone पुराने AUTO जैसे ही)। **TONE:** वही पुराना switch / आवाज़, BUY / SELL पर 1 मिनट।
+- **Data:** Binance BTCUSDT spot, `data-api.binance.vision`, न मिले तो `api.binance.com`; phone की घड़ी Binance के समय से ठीक। Exness भाव / spread Data Feed चालू हो तो (नहीं तो $6.4)।
+- **Record:** हर सिग्नल अपने आप पेपर में (`ofRec`), नतीजा Binance 1-second candles से; जाँचों का log `ofLog`; MT5 order `ofMt5`; CSV।
+- **MT5:** सिर्फ़ बटन + confirm, सिर्फ़ DEMO खाता, 2:30 तक। Order `strat: OFLOW` + `sld`। PERSONAL FX v11.33+ न हो तो बटन बंद (पुराना EA इसे Strategy 7 का trade समझ लेता)।
+- **Lab (research/orderflow-m5):** 2,613 सिग्नल: जीत 57–58%, औसत +$0.01–0.02 (±0.02), random दिशा जैसा। Page पर लिखा है। सिर्फ़ पेपर / डेमो।
+- Tests: tests/orderflow.test.mjs (19) — कुल 251 pass। असली Chrome (नकली Binance / Firebase, घड़ी आगे करके): phone 360 / 412, laptop 1366: AUTO → BUY → tone → MT5 → लगा → बंद, पेपर नतीजा, WAIT, देर, पुराना EA, net बंद; कोई error / overflow नहीं।
+- **बाकी:** laptop वाला council 5 ग्रुप वोट (v1.1.13 से pending); gold का order flow (असली लॉट data नहीं)।
+
 ## v1.1.13 — 🏛 5 ग्रुप वाला वोट, सिर्फ़ phone (29 Dec 2026, user)
 - User: "जो एक ही भाव मापते या एक ही सिग्नल देते उनका एक ग्रुप बना के उसे एक ही एजेंट में डालो" → "हाँ, बनाओ" + "अब इसी ऐप में बनाना, लैपटॉप वर्जन में पेंडिंग रखना"।
 - वजह (Lab v0.9.86/87, research/council-agents): पुराना 5 पक्का random से कमज़ोर (BTC −1.9/−1.5, gold −0.7/−1.8); Price Action–Volume 89%, PA–Order Flow 88%, Trend–Momentum 81% एक जैसा।
