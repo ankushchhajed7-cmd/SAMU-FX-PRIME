@@ -61,6 +61,15 @@ test('hisaab: 0.01 lot par $', () => { const s = ofStats([{res: 'LOCK', pnl: 25}
 test('Binance kline aur jodna', () => { const k = parseK([[T0, '1', '2', '0.5', '1.5', '10', 0, '0', 5, '7', '0', '0'], ['x']]); assert.deepEqual(k, [{t: T0, o: 1, h: 2, l: .5, c: 1.5, v: 10, b: 7}]); assert.equal(mergeK([{t: 1, c: 1}, {t: 2, c: 1}], [{t: 2, c: 9}, {t: 3, c: 3}]).map(x => x.c).join(), '1,9,3') });
 test('5 minute ki pattiyan: hua / abhi / baaki', () => { const R = minutes(mk(), T0, T0 + 90e3); assert.deepEqual(R.map(r => r.st), ['done', 'now', 'next', 'next', 'next']); assert.equal(R[0].pct, 75); assert.equal(R[3].pct, null); assert.match(liveHtml(R, 50000), /75% ▲/) });
 
+test('buyers baayi taraf, sellers daayi taraf, har line me (user, 29 Dec 2026)', () => {
+  /* user ke screenshot wali 9:45 PM candle ka pehla minute: 7.18 kharida, 3.24 becha */
+  const h = liveHtml([{i: 1, buy: 7.18, sell: 3.24, tot: 10.42, pct: 68.9, st: 'done'}, {i: 2, buy: 0, sell: 0, tot: 0, pct: null, st: 'next'}], 48153.3), at = x => { const i = h.indexOf(x); assert.ok(i >= 0, x); return i };
+  assert.ok(at('बायर्स 69%') < at('$48,153.3') && at('$48,153.3') < at('सेलर्स 31%'));
+  assert.ok(at('<i class="b" style="width:68.9') < at('<i class="s" style="width:31.0'));
+  assert.ok(at('ofh b">बायर्स') < at('ofh s">सेलर्स'));
+  assert.ok(at('"ofn">7.18') < at('ofb b"') && at('ofb b"') < at('ofb s"') && at('ofb s"') < at('ofn r">3.24'));
+  assert.match(h, /ofb b"><i style="width:100\.0%/); assert.match(h, /ofb s"><i style="width:45\.1%/); assert.match(h, /68% ▲/);
+});
 test('MT5 order: Strategy 9, SL doori ke saath, sirf MARKET', () => {
   const a = go(), b = flowOrder({a, px: 50001, now: 5e12, acct: {login: '123'}});
   assert.equal(b.strat, 'OFLOW'); assert.equal(b.type, 'BUYMARKET'); assert.equal(b.pair, 'BTCUSD'); assert.equal(b.sld, +a.sld.toFixed(2)); assert.equal(b.status, 'NEW'); assert.equal(b.acct, '123'); assert.ok(b.src.startsWith('SAMU FX PRIME'));
