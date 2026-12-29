@@ -21,6 +21,16 @@ export function liveHtml(R, price){
    ${R.map(row).join('')}`;
 }
 
+/* v1.1.17 (user: "मोबाइल की स्क्रीन बंद है तो भी जब भी मैच होगा तब मुझे ऑटो टोन सुनाई देना चाहिए"): button ke neeche ek line — tone sach me bajegi ya nahi.
+   B = {auto, tone, playing, why} -> {c: 'yes'|'wn'|'', t} */
+export function bgLine(B){
+  if(B.auto && B.tone) return B.playing ? {c: 'yes', t: '🔔 Power बटन से स्क्रीन बंद कर दें, सिग्नल पर tone फिर भी बजेगी। App बंद न करें।'}
+    : B.why ? {c: 'wn', t: '⚠ स्क्रीन बंद वाली tone रुकी हुई है। यहाँ एक बार tap करें।'} : {c: '', t: '🔔 स्क्रीन बंद वाली tone चालू हो रही है…'};
+  if(B.tone) return {c: 'wn', t: '⚠ AUTO बंद है, इसलिए सिग्नल पर tone नहीं बजेगी। 🤖 AUTO दबाएँ।'};
+  if(B.auto) return {c: 'wn', t: '🔕 TONE बंद है, सिग्नल पर आवाज़ नहीं आएगी।'};
+  return {c: '', t: ''};
+}
+
 /* bada jawab. V = {kind: 'idle'|'wait1'|'busy'|'err'|'a', a, left, err, shift, exn, canSend, sent, ring} */
 export function resultHtml(V){
   const box = (cls, big, small, extra = '') => `<div class="ofres ${cls}"><div class="ofbig">${big}</div><div class="ofsm">${small}</div>${extra}</div>`;

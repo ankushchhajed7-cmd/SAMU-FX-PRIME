@@ -32,7 +32,7 @@ import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 De
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.16';
+export const VERSION = '1.1.17';
 /* v1.1.14 (user 29 Dec): 💧 ऑर्डर फ्लो · BTC 5m page (src/orderflow.js, orderflowui.js, orderflowpage.js) — pehle minute par 5 check, ANALYSIS / AUTO / TONE, paper record, MT5 DEMO (PERSONAL FX v11.33 Strategy 9) */
 /* v1.1.12 (user 29 Dec): 📈 EMA Demo — EA जाँच tab me $100 ke paper khaate (Lab ka GitHub Action, src/emademo.js). Sirf dikhana, koi order nahi. */
 /* v1.1.11 (user 28 Dec): Chart नंबर 1 me 📈 Exness / TradingView switch — Exness = VPS ke Exness MT5 (Data Feed EA, Firebase /feed) ki 5m candles + bid / ask / spread se app ka apna chart (US OIL, gold, BTC aur baaki pair) */
@@ -816,7 +816,8 @@ document.addEventListener('click', e => {
   }
   if(!e.target.closest('[data-tone]')) return;
   S.cfg.tone = !S.cfg.tone; LS.set('cfg', S.cfg); toneReset();
-  if(S.cfg.tone){ unlockAudio(); ring(S.cfg.toneStyle, 0); toast($('s-of').classList.contains('on') ? '🔔 TONE चालू (' + styName() + ') — BUY / SELL सिग्नल आते ही 1 मिनट बजेगी' + (ofAuto() ? '' : ' · 🤖 AUTO भी चालू करें') : '🔔 TONE चालू (' + styName() + ') — ✅ पक्का order (4/4 + 75%) आते ही 1 मिनट बजेगी, screen बंद में भी' + (AU.on ? '' : ' · 🤖 AUTO भी चालू करें')) } else toast('🔕 TONE बंद');
+  const onOf = $('s-of').classList.contains('on'); if(S.cfg.tone && onOf && OFP) OFP.start();   /* v1.1.17: 💧 page par TONE = AUTO bhi (bina jaanch ke tone baj hi nahi sakti) */
+  if(S.cfg.tone){ unlockAudio(); ring(S.cfg.toneStyle, 0); toast(onOf ? '🔔 TONE + 🤖 AUTO चालू (' + styName() + ') — BUY / SELL सिग्नल आते ही 1 मिनट बजेगी, स्क्रीन बंद में भी' : '🔔 TONE चालू (' + styName() + ') — ✅ पक्का order (4/4 + 75%) आते ही 1 मिनट बजेगी, screen बंद में भी' + (AU.on ? '' : ' · 🤖 AUTO भी चालू करें')) } else toast('🔕 TONE बंद');
   bgSync(); autoTone(); autoUI(); toneSync();
 });
 function autoTick(){
@@ -1398,6 +1399,7 @@ OFP = ofInit({LS, esc, toast, csv: (n, rows) => dlCsv(n, objCsv(rows)), news: ()
   acctList: () => S.mt5.accts, pick: () => S.mt5.pick, accts: async () => { if(Date.now() - S.mt5.at > 20e3) await loadAccts() }, orderKey, putOrder: (k, b) => putOrder(keys(), k, b), getOrder: k => getOrder(keys(), k),
   feedBtc: async () => { const s = keys(), st = await feedStatus(s); if(!st.ok) return null; const f = (await feedLive(s, 2500)).BTCUSD; return f && f.b > 0 ? {bid: +f.b, ask: +f.a, sp: spreadOf(+f.a > +f.b ? +f.a - +f.b : f.sp, spread('BTC/USD')).v} : null },
   signal: (label, n) => { if(S.cfg.tone){ sigRing(label); AU.sigOf = true } notify(n, toast) }, ringing: () => !!(S.cfg.tone && AU.sigOf && AU.sigTill > Date.now()),
+  bg: () => { const b = bgState(); return {tone: !!S.cfg.tone, playing: b.playing, why: b.why} },
   autoChanged: () => { if(ofAuto()) wake(); else { toneReset(); if(!AU.on){ try{ if(AU.lock) AU.lock.release() }catch(e){} AU.lock = null } } bgSync() }});
 
 /* ---------- refresh: purana cache hatao, naya version lo ---------- */

@@ -37,7 +37,7 @@ test('v1.0.24: AUTO / TONE ke saath peeche wali awaaz chalu-band', () => {
   assert.match(fn('sigRing'), /sigPlan\(\)/);   /* v1.0.33: tone ab 🧠 BUY / SELL par */
   assert.match(fn('autoAlert'), /S\.cfg\.tone[\s\S]{0,200}sigFresh[\s\S]{0,120}sigRing/);
   assert.match(a, /addEventListener\('pagehide'[^\n]*bgStop\(\)/);
-  assert.match(a, /data-tone[\s\S]{0,600}bgSync\(\)/);
+  assert.match(a, /data-tone[\s\S]{0,900}bgSync\(\)/);
 });
 
 test('v1.0.33: sigPlan — 3 agent saath par 60 sec, har second, dheere se tez', () => {

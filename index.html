@@ -53,6 +53,7 @@ nav button{white-space:nowrap}
 .ofb{height:13px;display:flex}.ofb.b{justify-content:flex-end}.ofb i{display:block;height:100%}.ofb.b i{background:var(--up);border-radius:3px 0 0 3px}.ofb.s i{background:var(--dn);border-radius:0 3px 3px 0}
 #s-an .anbtns button{min-height:46px;font-size:12.5px;padding:0 2px;letter-spacing:0;line-height:1.15;white-space:normal;overflow:visible}@media(max-width:380px){#s-an .anbtns button{font-size:11.5px}}
 .anbtns.ofbt{grid-template-columns:1.2fr 1fr 1fr}.anbtns.ofbt .auto,.anbtns.ofbt .tonb{font-size:13.5px;padding:0 2px;text-overflow:clip}@media(max-width:380px){.anbtns.ofbt .big{font-size:13px;letter-spacing:0}.anbtns.ofbt .auto,.anbtns.ofbt .tonb{font-size:12px}}
+.ofbg{margin-top:6px;text-align:center;font-size:13px;line-height:1.4;color:#c9ced3}.ofbg.yes{color:var(--up)}.ofbg.wn{color:var(--warn)}
 .ofnx{margin-top:7px;text-align:center;font-size:13.5px;color:#c9ced3}.ofnx b{color:var(--gold);font-variant-numeric:tabular-nums}
 .ofres{margin-top:9px;border-radius:16px;padding:12px;text-align:center;border:2px solid #5a5e63;background:#0f0e0c}
 .ofres.b{border-color:var(--up);background:linear-gradient(#0d2417,#0b0a08)}.ofres.s{border-color:var(--dn);background:linear-gradient(#2a1010,#0b0a08)}
@@ -595,6 +596,7 @@ body.desk .cosetup{font-size:15px;margin-top:0}
   </div>
   <div class="anbtns ofbt"><button class="big" id="ofGo">🔍 ANALYSIS</button><button class="auto" id="ofAuto">🤖 AUTO बंद</button><button class="tonb" id="ofTone" type="button" data-tone="1">🔕 TONE बंद</button></div>
   <div class="ofnx" id="ofNx" style="display:none">🤖 अगली auto जाँच <b id="ofNxT"></b> में</div>
+  <div class="ofbg" id="ofBg" style="display:none"></div>
   <div id="ofRes" aria-live="polite"></div>
   </div><div class="ofR">
   <div id="ofChk"></div>

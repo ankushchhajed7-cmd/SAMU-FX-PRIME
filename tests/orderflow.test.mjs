@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseK, mergeK, slot, minutes, trend1h, levels, slDist, lockAt, analyse, whyNo, settle, ofStats, OFR, M1, M5, M15, H1} from '../src/orderflow.js';
-import {liveHtml, resultHtml, checksHtml, recordHtml, mmss} from '../src/orderflowui.js';
+import {liveHtml, resultHtml, checksHtml, recordHtml, bgLine, mmss} from '../src/orderflowui.js';
 import {flowOrder, sendWhy, eaOk, SEND_TILL} from '../src/orderflowpage.js';
 
 const T0 = slot(1798557000000);
@@ -69,6 +69,12 @@ test('buyers baayi taraf, sellers daayi taraf, har line me (user, 29 Dec 2026)',
   assert.ok(at('ofh b">बायर्स') < at('ofh s">सेलर्स'));
   assert.ok(at('"ofn">7.18') < at('ofb b"') && at('ofb b"') < at('ofb s"') && at('ofb s"') < at('ofn r">3.24'));
   assert.match(h, /ofb b"><i style="width:100\.0%/); assert.match(h, /ofb s"><i style="width:45\.1%/); assert.match(h, /68% ▲/);
+});
+test('v1.1.17 screen band me tone: line sach bolti hai, TONE dabane se AUTO bhi chalu', () => {
+  assert.equal(bgLine({auto: true, tone: true, playing: true}).c, 'yes'); assert.match(bgLine({auto: true, tone: true, playing: true}).t, /स्क्रीन बंद/);
+  assert.equal(bgLine({auto: true, tone: true, playing: false, why: 'रुका'}).c, 'wn'); assert.match(bgLine({auto: true, tone: true, playing: false, why: 'रुका'}).t, /tap/);
+  assert.match(bgLine({auto: false, tone: true}).t, /AUTO बंद/); assert.match(bgLine({auto: true, tone: false}).t, /TONE बंद/); assert.equal(bgLine({auto: false, tone: false}).t, '');
+  const A = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'); assert.match(A, /if\(S\.cfg\.tone && onOf && OFP\) OFP\.start\(\)/); assert.match(A, /ofAuto\(\) && !!S\.cfg\.tone/);
 });
 test('MT5 order: Strategy 9, SL doori ke saath, sirf MARKET', () => {
   const a = go(), b = flowOrder({a, px: 50001, now: 5e12, acct: {login: '123'}});
