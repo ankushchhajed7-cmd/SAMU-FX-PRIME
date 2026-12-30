@@ -110,3 +110,27 @@ export function overlays(bars, cfg, px){
 /* TradingView widget: sirf indicator (EMA / RSI) aur timeframe — line nahi kheench sakte */
 export function tvStudies(cfg){ const c = Object.assign({}, CH_DEF, cfg || {}), s = []; if(c.rsi) s.push('STD;RSI'); if((c.ema || []).length) s.push('STD;EMA'); return s }
 export const cfgLine = c => [...(c.ema || []).map(n => 'EMA ' + n), c.rsi ? 'RSI' : '', c.sr ? 'S/R' : '', c.tl ? 'Trend line' : ''].filter(Boolean).join(' · ') || 'कुछ नहीं';
+
+/* ---------- v1.1.24 chhoo-kar order (user 30 Dec: "जहाँ पे मैं टच करूँ वहाँ पे मुझे ऑप्शन पूछे") ---------- */
+/* svg ka paimana (data-*) + chhoone ki jagah -> bhaav. rect = svg ka screen par aakaar ({left, top, width, height}); bahar = null */
+export function pxAt(m, rect, cx, cy){
+  if(!m || !(m.hi > m.lo) || !(m.ph > 0)) return null;
+  const sx = rect && rect.width > 0 ? m.w / rect.width : 1, sy = rect && rect.height > 0 ? m.h / rect.height : 1;
+  const x = (cx - (rect ? rect.left : 0)) * sx, y = (cy - (rect ? rect.top : 0)) * sy;
+  if(x < 0 || x > m.pw || y < m.top || y > m.top + m.ph) return null;
+  return m.hi - (y - m.top) / m.ph * (m.hi - m.lo);
+}
+/* us bhaav par kaun se order bante hain: upar = SELL LIMIT / BUY STOP, neeche = BUY LIMIT / SELL STOP, aur dono MARKET */
+export function tapTypes(px, bid, ask){
+  const L = [];
+  if(px > 0 && ask > 0 && px > ask){ L.push({dir: 'SELL', kind: 'LIMIT'}, {dir: 'BUY', kind: 'STOP'}) }
+  else if(px > 0 && bid > 0 && px < bid){ L.push({dir: 'BUY', kind: 'LIMIT'}, {dir: 'SELL', kind: 'STOP'}) }
+  L.push({dir: 'BUY', kind: 'MARKET'}, {dir: 'SELL', kind: 'MARKET'});
+  return L;
+}
+/* ± ka kadam: 5m ATR ka ~5%, saaf ank (gold 0.10 / 0.50, BTC 5 / 10, oil 0.01) */
+export function tapStep(atr, d){
+  const t = Math.pow(10, -d), raw = Math.max(t, (atr || 0) * 0.05);
+  const p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p, k = n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10;
+  return Math.max(t, +(k * p).toFixed(Math.max(0, d)));
+}

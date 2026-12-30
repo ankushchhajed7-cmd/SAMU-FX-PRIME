@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {chartCmd, applyCmd, CH_DEF, overlays, srLevels, trendLines, emaS, rsiS, tvStudies, cfgLine} from '../src/voicechart.js';
+import {chartCmd, applyCmd, CH_DEF, overlays, srLevels, trendLines, emaS, rsiS, tvStudies, cfgLine, pxAt, tapTypes, tapStep} from '../src/voicechart.js';
 import {exSvg} from '../src/exchart.js';
 /* v1.1.22 (user 30 Dec 2026): 🎙 page — Exness | TradingView + bolkar chart command */
 const one = t => { const c = chartCmd(t); return c && c[0] };
@@ -56,4 +56,45 @@ test('v1.1.23: ek nazar me — patli mic line, chart oonchai screen se, order sh
   assert.match(v, /function fit\(\)/); assert.match(v, /innerHeight \|\| 700\) - y - navH - 10/); assert.match(v, /classList\.toggle\('vosheet'/);
   assert.match(v, /'<div id="voTop"><\/div>' \+ CHART \+ '<div id="voBox">/); assert.ok(!/Pair न बोलें तो ऊपर चुना pair/.test(v));
   assert.match(h, /\.vosheet\{position:fixed/); assert.match(h, /#s-vo \.vomic\{min-height:50px/);
+});
+
+/* v1.1.24 (user 30 Dec 2026): "जहाँ पे मैं टच करूँ वहाँ पे मुझे ऑप्शन पूछे" — Exness chart par chhoo kar order */
+test('chhua bhaav: pxAt svg ke naap se, bahar = null', () => {
+  const m = {hi: 3560, lo: 3540, top: 10, ph: 200, pw: 340, w: 400, h: 430};
+  assert.equal(pxAt(m, {left: 0, top: 0, width: 400, height: 430}, 100, 10), 3560);
+  assert.equal(pxAt(m, {left: 0, top: 0, width: 400, height: 430}, 100, 210), 3540);
+  assert.equal(pxAt(m, {left: 0, top: 0, width: 400, height: 430}, 100, 110), 3550);
+  assert.equal(pxAt(m, {left: 20, top: 100, width: 200, height: 215}, 70, 155), 3550, 'phone par chhota dikha (aadha) = phir bhi sahi bhaav');
+  assert.equal(pxAt(m, null, 100, 5), null, 'chart ke upar');
+  assert.equal(pxAt(m, null, 100, 260), null, 'RSI / time wale hisse me');
+  assert.equal(pxAt(m, null, 380, 100), null, 'daayein bhaav-patti par');
+  assert.equal(pxAt({hi: 0, lo: 0}, null, 1, 1), null);
+});
+test('chhue bhaav par sirf sahi types', () => {
+  const s = L => L.map(t => t.dir + ' ' + t.kind).join(',');
+  assert.equal(s(tapTypes(3560, 3550, 3550.2)), 'SELL LIMIT,BUY STOP,BUY MARKET,SELL MARKET');
+  assert.equal(s(tapTypes(3540, 3550, 3550.2)), 'BUY LIMIT,SELL STOP,BUY MARKET,SELL MARKET');
+  assert.equal(s(tapTypes(3550.1, 3550, 3550.2)), 'BUY MARKET,SELL MARKET', 'spread ke beech = sirf MARKET');
+  assert.equal(s(tapTypes(3560, 0, 0)), 'BUY MARKET,SELL MARKET', 'bhaav nahi = sirf MARKET');
+  for(const [px, b, a] of [[49000, 48728, 48734], [58.5, 58.01, 58.02], [3555, 3550, 3550.2], [3545, 3550, 3550.2], [48000, 48728, 48734]])
+    for(const t of tapTypes(px, b, a)) if(t.kind !== 'MARKET'){
+      const above = px > a, ok = t.kind === 'LIMIT' ? (t.dir === 'SELL') === above : (t.dir === 'BUY') === above;
+      assert.ok(ok, `${px} ${t.dir} ${t.kind} galat taraf`);
+    }
+});
+test('± kadam saaf ank me', () => {
+  assert.equal(tapStep(2, 2), 0.1); assert.equal(tapStep(8, 2), 0.5); assert.equal(tapStep(120, 2), 5);
+  assert.equal(tapStep(0.15, 3), 0.01); assert.equal(tapStep(0, 2), 0.01); assert.ok(tapStep(300, 2) === 10 || tapStep(300, 2) === 20);
+});
+test('exSvg: naap data-* + chhue bhaav ki dashed line, bina tap ke wahi purana chart', () => {
+  const b = Array.from({length: 80}, (_, i) => { const m = 3550 + 3 * Math.sin(i / 5); return {t: i * 300e3, o: m - .2, h: m + .8, l: m - .8, c: m + .2} });
+  const base = {bars: b, bid: 3550, ask: 3550.2, W: 400, H: 430, n: 70, off: 0, d: 2};
+  const h = exSvg({...base, ov: overlays(b, CH_DEF, 3550)});
+  for(const k of ['hi', 'lo', 'top', 'ph', 'pw', 'w', 'h']) assert.match(h, new RegExp(`data-${k}="[\\d.]+"`), k);
+  assert.doesNotMatch(h, /extap/);
+  const t = exSvg({...base, ov: Object.assign(overlays(b, CH_DEF, 3550), {tap: 3552.5})});
+  assert.match(t, /class="extap"/); assert.match(t, /3552\.50/);
+  const hi = +t.match(/data-hi="([\d.]+)"/)[1], lo = +t.match(/data-lo="([\d.]+)"/)[1];
+  assert.ok(hi > 3552.5 && lo < 3548, 'naap me poora chart');
+  assert.doesNotMatch(exSvg({...base, ov: {tap: 9999}}), /class="extap"/, 'chart ke bahar ka bhaav = line nahi');
 });
