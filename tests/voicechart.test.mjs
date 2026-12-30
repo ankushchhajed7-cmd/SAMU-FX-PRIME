@@ -48,6 +48,12 @@ test('exSvg: ov ho to EMA / S/R / trend / RSI, na ho to Chart 1 jaisa', () => {
 });
 test('page jude: switch, chips, sw cache, app feed', () => {
   const v = readFileSync('src/voicepage.js', 'utf8'), a = readFileSync('src/app.js', 'utf8'), sw = readFileSync('sw.js', 'utf8');
-  assert.match(v, /data-vsrc="ex">📈 Exness/); assert.match(v, /data-vsrc="tv">TradingView/); assert.match(v, /chartCmd\(a\)/);
+  assert.match(v, /data-vsrc="ex">📈 Exness/); assert.match(v, /data-vsrc="tv">TV</); assert.match(v, /chartCmd\(a\)/);
   assert.match(sw, /'src\/voicechart\.js'/); assert.match(a, /feed: \{status: \(\) => feedStatus\(keys\(\)\)/);
+});
+test('v1.1.23: ek nazar me — patli mic line, chart oonchai screen se, order sheet', () => {
+  const v = readFileSync('src/voicepage.js', 'utf8'), h = readFileSync('index.html', 'utf8');
+  assert.match(v, /function fit\(\)/); assert.match(v, /innerHeight \|\| 700\) - y - navH - 10/); assert.match(v, /classList\.toggle\('vosheet'/);
+  assert.match(v, /'<div id="voTop"><\/div>' \+ CHART \+ '<div id="voBox">/); assert.ok(!/Pair न बोलें तो ऊपर चुना pair/.test(v));
+  assert.match(h, /\.vosheet\{position:fixed/); assert.match(h, /#s-vo \.vomic\{min-height:50px/);
 });

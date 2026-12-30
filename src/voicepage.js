@@ -10,14 +10,14 @@ import {mergeLive, exSvg, agoTxt} from './exchart.js';
 const QUICK = [['XAU/USD', '🥇 Gold'], ['USOIL', '🛢 Oil'], ['BTC/USD', '₿ BTC']];
 const MARK = {ok: 'pos', warn: 'gold', bad: 'neg'};
 /* chart alag box me: har draw par TradingView dobara na khule. v1.1.22: Exness | TradingView switch + toggle chips */
-const CHART = `<div class="card" id="voChart"><div class="vohd"><span class="vosw" id="voSw"><button class="chip" data-vsrc="ex">📈 Exness</button><button class="chip" data-vsrc="tv">TradingView</button></span><a class="chip" id="voTvApp" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener">📺 TV app</a></div>
+/* v1.1.23 (user photo: "एक ही नज़र में पूरा दिखना चाहिए बोलो और ट्रेडिंग चार्ट"): ek patli line me switch + chips, chart baaki screen bharta hai */
+const CHART = `<div class="card" id="voChart"><div class="vochips" id="voChipsRow"><span class="vosw" id="voSw"><button class="chip sm" data-vsrc="ex">📈 Exness</button><button class="chip sm" data-vsrc="tv">TV</button></span><span id="voChips"></span><a class="chip sm" id="voTvApp" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener">📺 app</a></div>
   <div class="voexh" id="voExH"></div>
-  <div class="votv" id="voTv"></div>
-  <div class="vochips" id="voChips"></div></div>`;
+  <div class="votv" id="voTv"></div></div>`;
 
 export function voInit(D){
   const $ = id => document.getElementById(id), esc = D.esc, now = () => Date.now();
-  const V = {eng: D.LS.get('voEng', ''), gemBusy: false, recOn: false, heard: '',
+  const V = {kb: false, eng: D.LS.get('voEng', ''), gemBusy: false, recOn: false, heard: '',
     lang: D.LS.get('voLang', 'hi-IN'), say: D.LS.get('voSay', 1) ? 1 : 0, sym: D.LS.get('voSym', '') || D.defSym(), text: '', orders: [], q: null, at: 0,
     an: null, anBusy: false, anT0: 0, anFor: '', rec: null, listening: false, interim: '', edit: -1, sending: false, sent: null, hist: D.LS.get('voHist', []) || [], tvKey: '',
     ch: applyCmd(D.LS.get('voCh', null) || CH_DEF, null), chSay: '', ex: {sym: '', bars: null, barsAt: 0, live: null, err: '', why: '', at: 0, busy: false}, exN: +D.LS.get('voExN', 70) || 70};
@@ -192,10 +192,10 @@ export function voInit(D){
     mountChart(true);
   }
   function chipsHtml(){
-    const c = V.ch, t = (k, on, lab) => `<button class="chip${on ? ' on' : ''}" data-vtog="${k}">${lab}</button>`;
+    const c = V.ch, t = (k, on, lab) => `<button class="chip sm${on ? ' on' : ''}" data-vtog="${k}">${lab}</button>`;
     const tf = c.src === 'tv' ? ['1', '5', '15', '60'].map(k => `<button class="chip sm${c.tvTf === k ? ' on' : ''}" data-vtf="${k}">${k === '60' ? '1H' : k + 'm'}</button>`).join('') : '';
     return t('ema', (c.ema || []).length, 'EMA' + ((c.ema || []).length && c.src === 'ex' ? ' ' + c.ema.join('/') : '')) + t('rsi', c.rsi, 'RSI') + (c.src === 'ex' ? t('sr', c.sr, 'S/R') + t('tl', c.tl, 'Trend') : '') + tf
-      + `<div class="vochsay">${esc(V.chSay || (c.src === 'ex' ? 'बोलकर: "support resistance लगाओ", "trend line लगाओ", "EMA 50 लगाओ", "RSI हटाओ", "सब हटाओ"' : 'बोलकर: "EMA लगाओ", "RSI हटाओ", "15 मिनट" · TradingView में line नहीं लग सकती, उसके लिए Exness चुनें'))}</div>`;
+      + (V.chSay ? `<span class="vochsay">${esc(V.chSay)}</span>` : '');
   }
   function mountChart(force){
     const box = $('voTv'); if(!box || !on()) return;
@@ -284,17 +284,17 @@ export function voInit(D){
     const vd = verdicts(), L = chosen(), real = L.some(a => a.real), bad = V.orders.some(o => blocked(o.ck || []));
     const canSend = V.orders.length && !bad && L.length && !V.sent && !V.sending;
     const acct = L.length ? L.map(a => `<b class="${a.real ? 'neg' : ''}">${a.real ? '🔴 REAL ' : 'DEMO '}${esc(a.login)}</b>`).join(' + ') : '<b class="neg">कोई खाता online नहीं</b>';
-    const top = $('voTop'); if(top) top.innerHTML = `
+    const top = $('voTop'), eng = D.gem && D.gem.has(), g = useGem();
+    if(top) top.innerHTML = `
       <div class="card votop">
-        <div class="vohd"><b>🎙 बोलकर order</b><span>${QUICK.map(([s, t]) => `<button class="chip${V.sym === s ? ' on' : ''}" data-vsym="${s}">${t}</button>`).join('')}${QUICK.some(x => x[0] === V.sym) ? '' : `<button class="chip on">${esc(SPECS[V.sym] ? SPECS[V.sym].n : V.sym)}</button>`}</span></div>
-        <button class="vomic${V.listening || V.recOn ? ' live' : ''}" id="voMic"${V.gemBusy ? ' disabled' : ''}>${V.gemBusy ? '🎯 Gemini समझ रहा है…' : V.recOn ? '⏹ बोलिए… (रुकते ही अपने आप)' : V.listening ? '⏹ सुन रहे हैं… (रोकें)' : '🎙 बोलें'}</button>
-        <div class="vohear" id="voHear">${V.listening ? '🎙 ' + esc(V.interim || '…') : SR ? 'Order: "gold sell limit 3562" · "बाय स्टॉप 58.20" · Chart: "support resistance लगाओ" · "EMA 50 लगाओ"' : '⚠ इस browser में mic नहीं — Chrome में खोलें, या नीचे लिखें'}</div>
-        <div class="vorow"><input id="voTxt" placeholder="या यहाँ लिखें: gold buy limit 3540" value="${esc(V.text)}"><button class="chip" id="voGo">▶ समझो</button></div>
-        <div class="vorow sm">${D.gem && D.gem.has() ? `<button class="chip${useGem() ? ' on' : ''}" data-veng="gem">🎯 Gemini आवाज़</button><button class="chip${useGem() ? '' : ' on'}" data-veng="chrome">Chrome mic</button>` : ''}${useGem() ? '' : `<button class="chip${V.lang === 'hi-IN' ? ' on' : ''}" data-vlang="hi-IN">हिंदी mic</button><button class="chip${V.lang === 'en-IN' ? ' on' : ''}" data-vlang="en-IN">English mic</button>`}<button class="chip${V.say ? ' on' : ''}" id="voSay">${V.say ? '🔊 पढ़कर सुनाए' : '🔇 चुप'}</button></div>
-        ${V.heard ? `<div class="note">🎯 सुना: "${esc(V.heard)}"</div>` : ''}
-        <div class="note">Pair न बोलें तो ऊपर चुना pair। Lot, SL, lock / trail PERSONAL FX अपनी चालू Strategy से लगाएगा।</div>
+        <div class="vobar">${QUICK.map(([s, t]) => `<button class="chip sm${V.sym === s ? ' on' : ''}" data-vsym="${s}">${t}</button>`).join('')}${QUICK.some(x => x[0] === V.sym) ? '' : `<button class="chip sm on">${esc(SPECS[V.sym] ? SPECS[V.sym].n : V.sym)}</button>`}<span class="vosp"></span>${eng ? `<button class="chip sm${g ? ' on' : ''}" data-veng="${g ? 'chrome' : 'gem'}" title="आवाज़ कौन समझे">${g ? '🎯 Gemini' : '🎤 Chrome'}</button>` : ''}${g ? '' : `<button class="chip sm" data-vlang="${V.lang === 'hi-IN' ? 'en-IN' : 'hi-IN'}">${V.lang === 'hi-IN' ? 'हिं' : 'En'}</button>`}<button class="chip sm${V.say ? ' on' : ''}" id="voSay">${V.say ? '🔊' : '🔇'}</button><button class="chip sm${V.kb ? ' on' : ''}" id="voKb" title="लिखकर">⌨</button></div>
+        <button class="vomic${V.listening || V.recOn ? ' live' : ''}" id="voMic"${V.gemBusy ? ' disabled' : ''}>${V.gemBusy ? '🎯 समझ रहा है…' : V.recOn ? '⏹ बोलिए… (रुकते ही अपने आप)' : V.listening ? '⏹ सुन रहे हैं… (रोकें)' : '🎙 बोलें'}</button>
+        <div class="vohear" id="voHear">${V.listening ? '🎙 ' + esc(V.interim || '…') : V.heard ? '🎯 सुना: "' + esc(V.heard) + '"' : V.text ? '✎ ' + esc(V.text) : SR || g ? 'जैसे: "gold sell limit 3562" · "EMA 50 लगाओ"' : '⚠ mic नहीं — ⌨ दबाकर लिखें'}</div>
+        ${V.kb ? `<div class="vorow"><input id="voTxt" placeholder="gold buy limit 3540" value="${esc(V.text)}"><button class="chip" id="voGo">▶</button></div>` : `<input id="voTxt" type="hidden" value="${esc(V.text)}"><button id="voGo" hidden></button>`}
       </div>`;
+    box.classList.toggle('vosheet', !!V.orders.length);
     box.innerHTML = `
+      ${V.orders.length ? '<div class="voshh"><b>🎙 आपका order</b><button class="chip sm" id="voClose" aria-label="बंद">✕</button></div>' : ''}
       ${V.orders.map((o, i) => orderCard(o, i, vd)).join('')}
       ${V.orders.length ? `<div class="card vosend">
         <div class="note" style="margin:0">खाता: ${acct}${real ? ' <b class="neg">— असली पैसे</b>' : ''}</div>
@@ -302,15 +302,27 @@ export function voInit(D){
           `<div class="vobtns"><button class="big${real ? ' realb' : ''}" id="voSend"${canSend ? '' : ' disabled'}>${V.sending ? 'भेज रहे हैं…' : bad ? '❌ पहले ठीक करें' : `✓ MT5 में लगाओ${V.orders.length > 1 ? ' (' + V.orders.length + ' order)' : ''}`}</button><button class="chip" id="voCancel">✕ रद्द</button></div>`}
         ${V.sent ? '<button class="chip" id="voNew">🎙 नया order</button>' : ''}
       </div>` : ''}
+      `;
+    const hb = $('voHistBox'); if(hb) hb.innerHTML = `
       ${V.hist.length ? `<div class="card"><details><summary>पिछले order (${V.hist.length})</summary>${V.hist.slice(0, 20).map(h => { const s = ST[h.st] || [h.st, '']; return `<div class="vohist"><small>${new Date(h.at).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})}</small> ${esc(h.acct)} · ${esc(h.line)} · <b class="${s[1]}">${esc(s[0])}</b>${h.said ? `<br><small>बोला: "${esc(h.said)}"</small>` : ''}</div>` }).join('')}</details></div>` : ''}
       <div class="risk">App की राय सिर्फ़ सलाह है, guarantee नहीं। पहले DEMO पर परखें।</div>`;
-    chartSync();
+    chartSync(); fit();
   }
   /* chart har draw par dobara na bane: box bahar rakho */
   function layout(){
     const s = $('s-vo'); if(!s || $('voBox')) return;
-    s.innerHTML = '<div id="voTop"></div><div id="voBox"></div>' + CHART;
+    s.innerHTML = '<div id="voTop"></div>' + CHART + '<div id="voBox"></div><div id="voHistBox"></div>';
   }
+
+  /* chart ki oonchai: mic ke neeche se neeche ki nav tak (ek nazar me dono) */
+  let fitH = 0;
+  function fit(){
+    const tv = $('voTv'); if(!tv || !on()) return;
+    const nav = document.getElementById('nav'), navH = nav ? nav.offsetHeight : 62, r = tv.getBoundingClientRect(), y = (window.scrollY || 0) + r.top;
+    const h = Math.max(260, Math.round((window.innerHeight || 700) - y - navH - 10));
+    if(Math.abs(h - fitH) > 4){ fitH = h; tv.style.height = h + 'px'; if(V.ch.src === 'ex') exDraw() }
+  }
+  window.addEventListener('resize', () => { fitH = 0; fit() });
 
   /* ---------- clicks ---------- */
   function bind(){
@@ -318,6 +330,8 @@ export function voInit(D){
     s.addEventListener('click', async e => {
       const t = e.target;
       if(t.closest('#voMic')){ listen(); return }
+      if(t.closest('#voKb')){ V.kb = !V.kb; draw(); if(V.kb){ const x = $('voTxt'); if(x) x.focus() } return }
+      if(t.closest('#voClose')){ V.orders = []; V.an = null; V.sent = null; V.edit = -1; draw(); return }
       const sw = t.closest('[data-vsrc]'); if(sw){ chartDo([{act: 'src', src: sw.dataset.vsrc, say: sw.dataset.vsrc === 'ex' ? 'Exness chart' : 'TradingView chart'}]); return }
       const tg = t.closest('[data-vtog]'); if(tg){ const k = tg.dataset.vtog, on1 = k === 'ema' ? (V.ch.ema || []).length > 0 : !!V.ch[k], NM = {ema: 'EMA', rsi: 'RSI', sr: 'Support / Resistance', tl: 'Trend line'};
         chartDo([{act: on1 ? 'del' : 'add', what: k, say: NM[k] + (on1 ? ' हटाया' : ' लगाया')}]); return }
@@ -342,6 +356,6 @@ export function voInit(D){
     s.addEventListener('input', e => { if(e.target.id === 'voTxt') V.text = e.target.value });
     s.addEventListener('keydown', e => { if(e.target.id === 'voTxt' && e.key === 'Enter'){ const v = e.target.value.trim(); if(v) got([v]) } });
   }
-  function show(){ layout(); bind(); draw(); mountChart(true); D.accts().then(() => { if(on()) draw() }).catch(() => {}); watch() }
+  function show(){ layout(); bind(); draw(); mountChart(true); fitH = 0; setTimeout(fit, 60); D.accts().then(() => { if(on()) draw() }).catch(() => {}); watch() }
   return {show, parse: (t, sym) => parseVoice(t, sym || V.sym), _V: V, _got: got, _send: send};
 }

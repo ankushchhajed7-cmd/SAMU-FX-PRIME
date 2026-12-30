@@ -1,5 +1,13 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.23 — 🎙 बोलो: mic + chart एक नज़र में (30 Dec 2026, user)
+- User (photo, v1.1.22 पर Gemini ने "48 814 pe buy stop lagana" सही सुना → BUY STOP 48814): "स्टार्ट में इतने स्क्रीन में ट्रेडिंग का चार्ट और बोलो का क्वेश्चन दिखना चाहिए, एक ही नज़र में पूरा दिखना चाहिए"।
+- ऊपर पतली mic line: pair chips + 🎯 Gemini / 🎤 Chrome + हिं / En + 🔊 + ⌨ एक ही scroll line में, mic button 50px, एक line में "सुना: …"। उदाहरण / note हटे, लिखने का box ⌨ से खुलता।
+- Chart उसके ठीक नीचे: switch (📈 Exness | TV) + EMA / RSI / S/R / Trend chips एक पतली line में, chart की ऊँचाई = screen में mic के नीचे से नीचे की nav तक (`fit()`, resize पर दोबारा, कम से कम 260px)।
+- बोलने के बाद order card + जाँच + राय + ✓ नीचे से **sheet** में (nav के ऊपर, 62% तक, ✕ से बंद)। पिछले order chart के नीचे।
+- काम / नियम नहीं बदले। Tests: voicechart.test.mjs +1, कुल 284 pass; jsdom page 47/47 (क्रम mic → chart → order, ⌨, sheet, ✕)।
+- पक्का नहीं: असली phone पर सही ऊँचाई (यहाँ browser नहीं, jsdom में layout नहीं बनता)।
+
 ## v1.1.22 — 🎙 बोलो: Exness | TradingView chart, बोलकर chart command, 🎯 Gemini आवाज़, mic के अंक ठीक (30 Dec 2026, user)
 - User: "हाँ, दोनों बनाओ" (Exness chart + बोलकर line / indicator) + "एक्सनेस का भी बना देना और ट्रेडिंग व्यू का भी रहने देना" + "सिलेक्ट करने का ऑप्शन दे देना" + video ("8:40 ₹800 se limit laga dena" BTC पर "? LIMIT 8.00" ❌) + "वॉइस रेट ऐप ... जैसे वॉइस की क्वालिटी एकदम इम्प्रूव की थी, वैसी भी सेम क्वालिटी ... सेल लिमिट बोला तो सेल लिमिट लगना चाहिए, बाय लिमिट ... सेल स्टॉप ... बाय स्टॉप ... मार्केट ऑर्डर"।
 - **Chart:** 🎙 page पर switch **📈 Exness | TradingView** (default Exness, याद रहता है)। Exness = VPS Data Feed EA (Chart 1 वाला `/feed`), live हर 3 sec, candles हर मिनट / नई candle पर, − / + zoom, feed बंद हो तो साफ़ वजह। `exSvg` में `ov` (EMA lines, S/R dashed, trend line, RSI panel, clipPath) — `ov` न हो तो Chart 1 बिल्कुल पहले जैसा (test)। TradingView: studies / interval setting से (EMA + RSI default), "📺 TV app" link।
