@@ -1,5 +1,10 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.21 — 🎙 बोलो: TradingView chart बड़ा (30 Dec 2026, user)
+- User (photo, नीली line): "Blue line wala area remove karna charts bada show hoga..ema aur rsi rahene dena"।
+- 🎙 page के chart की बाईं drawing tools पट्टी बंद (`hide_side_toolbar: true`), chart के नीचे वाला note (अपना login / paid indicator) हटाया। "chart खुल रहा है…" अब chart के पीछे, जगह नहीं लेता। Chart की ऊँचाई screen के हिसाब से 440–640px (पहले 380px), card की padding कम। EMA + RSI वैसे ही। Order वाला हिस्सा नहीं बदला।
+- Tests: voice.test.mjs +1, कुल 269 pass।
+
 ## v1.1.20 — 🎙 बोलो: बोलकर MT5 order (30 Dec 2026, user)
 - User: "मैं जिस point पे बोलूं वहां order लगना चाहिए MT5 में, voice से" + "ऑर्डर लगाने का डिसीजन सही है या गलत ... 1, 2, 4, 5 सेकंड अपना एनालिसिस ... डिसीजन मेरा रहेगा फाइनल" + "उसी पेज पे लाइव ट्रेडिंग व्यू" + "हाँ, बनाओ" + "सेल लिमिट, बाय लिमिट या मार्केट ऑर्डर ... बाय स्टॉप, इस तरह से बोलना है ... पर्सनल इफेक्ट्स में ऑलरेडी इनबिल्ड है" (SL / TP ज़रूरी नहीं)।
 - नीचे 7वाँ tab **🎙 बोलो** (`s-vo`)। Files: `src/voice.js` (pure: समझना, जाँच, राय, order body), `src/voicepage.js` (page)। Nav अब 7 हिस्से (font 10.5px)।

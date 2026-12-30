@@ -9,8 +9,7 @@ const QUICK = [['XAU/USD', '🥇 Gold'], ['USOIL', '🛢 Oil'], ['BTC/USD', '₿
 const MARK = {ok: 'pos', warn: 'gold', bad: 'neg'};
 /* chart alag box me: har draw par TradingView dobara na khule */
 const CHART = `<div class="card" id="voChart"><div class="vohd"><b id="voTvH">📈 TradingView</b><a class="chip" id="voTvApp" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener">📺 TradingView app में</a></div>
-  <div class="votv" id="voTv"></div>
-  <div class="note">आपका अपना TradingView login और MILLIONAIRE NEXUS जैसा paid indicator इस chart में नहीं आ सकता — TradingView किसी app के अंदर इसकी इजाज़त नहीं देता। उसके लिए phone का split screen: ऊपर TradingView app (अपने indicator के साथ), नीचे यह page।</div></div>`;
+  <div class="votv" id="voTv"></div></div>`;   /* v1.1.21 (user photo): baayen tools ki patti aur neeche ka note hataya — chart bada */
 
 export function voInit(D){
   const $ = id => document.getElementById(id), esc = D.esc, now = () => Date.now();
@@ -127,7 +126,7 @@ export function voInit(D){
     const sc = document.createElement('script');
     sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js'; sc.async = true;
     sc.innerHTML = JSON.stringify({autosize: true, symbol: tvs, interval: '5', timezone: 'Asia/Kolkata', theme: 'dark', style: '1', locale: 'in', backgroundColor: '#0b0b0b',
-      gridColor: 'rgba(255,255,255,0.04)', hide_side_toolbar: false, allow_symbol_change: true, save_image: false, calendar: false, studies: ['STD;RSI', 'STD;EMA'], support_host: 'https://www.tradingview.com'});
+      gridColor: 'rgba(255,255,255,0.04)', hide_side_toolbar: true, allow_symbol_change: true, save_image: false, calendar: false, studies: ['STD;RSI', 'STD;EMA'], support_host: 'https://www.tradingview.com'});
     sc.onerror = () => { const m = box.querySelector('.msg'); if(m) m.textContent = 'TradingView नहीं खुला — internet देखें' };
     box.lastChild.appendChild(sc);
     const a = $('voTvApp'); if(a) a.href = tvLink(tvs);

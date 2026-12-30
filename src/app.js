@@ -33,7 +33,8 @@ import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 De
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.20';
+export const VERSION = '1.1.21';
+/* v1.1.21 (user 30 Dec, photo): 🎙 page ka TradingView chart bada — baayen tools ki patti + neeche ka note hataya, EMA / RSI wahi */
 /* v1.1.20 (user 30 Dec): 🎙 बोलो page — bolkar order (src/voice.js, voicepage.js): padhkar dikhana, jaanch, app ki raay (council), aapka ✓ -> PERSONAL FX (purana raasta, EA ke niyam) */
 /* v1.1.14 (user 29 Dec): 💧 ऑर्डर फ्लो · BTC 5m page (src/orderflow.js, orderflowui.js, orderflowpage.js) — pehle minute par 5 check, ANALYSIS / AUTO / TONE, paper record, MT5 DEMO (PERSONAL FX v11.33 Strategy 9) */
 /* v1.1.12 (user 29 Dec): 📈 EMA Demo — EA जाँच tab me $100 ke paper khaate (Lab ka GitHub Action, src/emademo.js). Sirf dikhana, koi order nahi. */
