@@ -32,7 +32,7 @@ import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 De
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.18';
+export const VERSION = '1.1.19';
 /* v1.1.14 (user 29 Dec): 💧 ऑर्डर फ्लो · BTC 5m page (src/orderflow.js, orderflowui.js, orderflowpage.js) — pehle minute par 5 check, ANALYSIS / AUTO / TONE, paper record, MT5 DEMO (PERSONAL FX v11.33 Strategy 9) */
 /* v1.1.12 (user 29 Dec): 📈 EMA Demo — EA जाँच tab me $100 ke paper khaate (Lab ka GitHub Action, src/emademo.js). Sirf dikhana, koi order nahi. */
 /* v1.1.11 (user 28 Dec): Chart नंबर 1 me 📈 Exness / TradingView switch — Exness = VPS ke Exness MT5 (Data Feed EA, Firebase /feed) ki 5m candles + bid / ask / spread se app ka apna chart (US OIL, gold, BTC aur baaki pair) */
@@ -1091,6 +1091,19 @@ $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]')
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
   if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw(); if(S.cfg.chart !== 'tv'){ exDraw(); exTick(true) } } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invShow(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-of') OFP.show(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
+/* ---------- v1.1.19 (user 30 Dec 2026: "गोल्ड ऑप्शन में जाने के बाद बैक आने के लिए बटन नहीं है") ----------
+   🥇 Gold के link (Gold Killer, AI Gold) अब app ke andar (iframe), upar "← वापस". Phone ka back bhi wapas laata hai (history entry).
+   Band karne par iframe hata dete hain: peeche kuch nahi chalta, aur uske andar ki history bhi saaf. Gold Killer ka kaam waisa hi. */
+const INA = {on: false};
+function inOpen(url, title){
+  inClose(); const f = document.createElement('iframe'); f.id = 'inFrame'; f.title = title; f.src = url; f.setAttribute('allow', 'screen-wake-lock; autoplay; clipboard-write; fullscreen');
+  $('inTitle').textContent = title; $('inapp').appendChild(f); $('inapp').hidden = false; INA.on = true;
+  try{ history.pushState({inapp: 1}, '') }catch(e){}
+}
+function inClose(){ INA.on = false; const f = $('inFrame'); if(f) f.remove(); $('inapp').hidden = true }
+document.addEventListener('click', e => { const a = e.target.closest('a[data-inapp]'); if(!a) return; e.preventDefault(); inOpen(a.href, a.dataset.inapp) });
+$('inBack').onclick = () => { inClose(); if(history.state && history.state.inapp) history.back() };
+window.addEventListener('popstate', () => { if(INA.on) inClose() });
 /* ---------- v1.1.4 📡 SCREENER (user 27 Dec 2026: "सारी पेयर्स ... सिर्फ स्ट्रॉन्ग बुलिश या स्ट्रॉन्ग बेरिश", phir "सूची की तरह बनाओ") ----------
    Ek dabaav = MT5 feed se 32 pair ki 15m + 1H band candles (2 fetch), niyam src/screener.js (Lab v0.9.76). Pair dabao -> 🔍 Analysis usi pair par. */
 const SCR_LIST = ['XAU/USD', 'BTC/USD', 'USOIL', 'US30', ...FX].map(sym => ({sym, keys: ALIAS[SPECS[sym].n] || [SPECS[sym].n]}));
