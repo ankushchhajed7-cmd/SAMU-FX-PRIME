@@ -18,12 +18,20 @@ const ONES = {zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6
   'शून्य': 0, 'ज़ीरो': 0, 'जीरो': 0, 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'छः': 6, 'छे': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10,
   'ग्यारह': 11, 'बारह': 12, 'तेरह': 13, 'चौदह': 14, 'पंद्रह': 15, 'सोलह': 16, 'सत्रह': 17, 'अठारह': 18, 'उन्नीस': 19, 'बीस': 20, 'पच्चीस': 25, 'तीस': 30,
   'पैंतीस': 35, 'चालीस': 40, 'पैंतालीस': 45, 'पचास': 50, 'पचपन': 55, 'साठ': 60, 'पैंसठ': 65, 'सत्तर': 70, 'पचहत्तर': 75, 'अस्सी': 80, 'पचासी': 85, 'नब्बे': 90, 'पंचानवे': 95};
-const MULT = {hundred: 100, thousand: 1000, 'सौ': 100, 'हज़ार': 1000, 'हजार': 1000};
+/* v1.1.22: poori Hindi ginti 0–99 (Chrome kabhi shabd me likhta: "पैंतीस सौ बासठ") */
+'शून्य एक दो तीन चार पांच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस इकतालीस बयालीस तैंतालीस चवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पंचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे'.split(' ').forEach((w, i) => { ONES[w] = i });
+Object.assign(ONES, {'पाँच': 5, 'छः': 6, 'छे': 6, 'छ': 6, 'अड़तीस': 38, 'अडतीस': 38, 'ज़ीरो': 0, 'जीरो': 0});
+const VERB = /^(लगा|हटा|कर|दे|रख|डाल|बता|दिखा|निकाल|जोड़|मिटा|चला|बना|भेज|बिठा|सेट|खोल|बंद|ले|LIMIT|STOP|MARKET)$/;
+const MULT = {hundred: 100, thousand: 1000, 'सौ': 100, 'हज़ार': 1000, 'हजार': 1000, 'hazar': 1000, 'hajar': 1000, 'sau': 100};
 
 /* text ko ek saaf roop me: chhote akshar, Hindi shabd -> English shabd, ginti -> ank */
 export function norm(raw){
   let s = ' ' + String(raw || '').toLowerCase() + ' ';
   s = s.replace(/[०-९]/g, c => DEV.indexOf(c));
+  /* v1.1.22 (user video): mic ka kachra — "₹800", "रुपये", "8:40" (samay jaisa), "48 800" (tukde) */
+  s = s.replace(/[₹$]/g, ' ').replace(/रुपये|रुपए|रूपए|रुपया|\brupees?\b|\brs\b/g, ' ');
+  s = s.replace(/(^|[^\d.:])(\d{1,3}) (\d{3})(?![\d.:])/g, '$1$2$3');
+  s = s.replace(/(\d{1,3}):(\d{2})(?!\d)/g, '$1$2');
   /* Chrome kabhi "3,562" likhta: hazaar wala comma hatao (ank,3 ank) */
   s = s.replace(/(\d),(\d{3})(?!\d)/g, '$1$2');
   s = s.replace(/[,;:!?।|"'()\[\]]/g, ' ');
@@ -31,11 +39,11 @@ export function norm(raw){
     [/स्टॉप\s*लॉस|स्टाप\s*लॉस|स्टॉपलॉस|stop\s*loss|stoploss|एस\s*एल|एसएल|\bs\s*l\b|\bsl\b/g, ' SLW '],
     [/टेक\s*प्रॉफिट|take\s*profit|टारगेट|टार्गेट|target|टी\s*पी|टीपी|\bt\s*p\b|\btp\b/g, ' TPW '],
     [/स्टॉप\s*लिमिट|स्टाप\s*लिमिट|stop\s*limit/g, ' STOPLIMIT '],
-    [/बाय|बाई|बॉय|खरीदो|खरीद|\bbuy\b|\bby\b|\bbye\b/g, ' BUY '],
-    [/सेल|सैल|बेचो|बेच|\bsell\b|\bsale\b|\bcell\b/g, ' SELL '],
-    [/लिमिट|लिमिड|लिमिटेड|\blimit\b|\blimited\b/g, ' LIMIT '],
-    [/स्टॉप|स्टाप|स्टोप|\bstop\b/g, ' STOP '],
-    [/मार्केट|मार्किट|मारकेट|\bmarket\b|\bnow\b|अभी/g, ' MARKET '],
+    [/बाय|बाई|बॉय|बाए|बाइ|खरीदो|खरीद|\bbuy\b|\bby\b|\bbye\b|\bbuyy?\b|\bbai\b|\bboy\b/g, ' BUY '],
+    [/सेल|सैल|सेलl|सेलर|बेचो|बेच|\bsell\b|\bsale\b|\bcell\b|\bsel\b|\bsail\b|\bsells\b/g, ' SELL '],
+    [/लिमिटेड|लिमिट|लिमिड|लिमट|लिमिट्|लिमीट|\blimit\b|\blimited\b|\blimits\b|\blimet\b/g, ' LIMIT '],
+    [/स्टॉप|स्टाप|स्टोप|स्टॉप्|सटॉप|इस्टॉप|\bstop\b|\bstops\b|\bstaap\b|\bstap\b/g, ' STOP '],
+    [/मार्केट|मार्किट|मारकेट|मार्कीट|\bmarket\b|\bmarkets\b|\bmarkit\b|\bnow\b|अभी/g, ' MARKET '],
     [/लॉट|लोट|लाट|\blot\b|\blots\b|\blaut\b/g, ' LOTW '],
     [/पॉइंट|पॉईंट|प्वाइंट|दशमलव|\bpoint\b|\bdot\b/g, ' . '],
     [/गोल्ड|सोना|गोल्ड़|\bgold\b|\bxau\s*usd\b|\bxauusd\b|\bxau\b/g, ' G_XAU '],
@@ -50,8 +58,14 @@ export function norm(raw){
   const tk = s.split(/\s+/).filter(Boolean), out = [];
   let cur = null, tot = 0;
   const flush = () => { if(cur !== null || tot){ out.push(String(tot + (cur || 0))); cur = null; tot = 0 } };
-  for(const w of tk){
+  for(let x = 0; x < tk.length; x++){
+    const w = tk[x];
+    /* "लगा दो", "हटा दो", "कर दो" — yahan "दो" ginti nahi (user ka video: "laga dena") */
+    if(w === 'दो' && x > 0 && VERB.test(tk[x - 1])){ flush(); out.push(w); continue }
     if(w in ONES){ cur = (cur || 0) + ONES[w]; continue }
+    /* "48 हज़ार 800", "35 सौ 62": ank ke baad hazaar / sau, aur uske baad chhota ank */
+    if(/^\d+$/.test(w) && (tk[x + 1] in MULT)){ cur = (cur || 0) + +w; continue }
+    if(/^\d+$/.test(w) && (cur !== null || tot) && +w < 100 * (tot ? 10 : 1) && (tot || cur >= 100)){ cur = (cur || 0) + +w; continue }
     if(w in MULT){ const m = MULT[w]; if(m === 1000){ tot = (tot + (cur || 1)) * 1000; cur = null } else cur = (cur || 1) * 100; continue }
     flush(); out.push(w);
   }
@@ -74,18 +88,30 @@ function pairOf(tok){
 const num = t => /^\d+(\.\d+)?$/.test(t) ? +t : null;
 
 /* ek hissa ("SELL LIMIT 3562 SLW 3575") -> order. sym = pehle se chuna pair (na bola ho to) */
+const FILL = new Set(['se', 'से', 'पे', 'पर', 'pe', 'par', 'at', '@', 'पर', 'भाव', 'rate', 'price', 'प्राइस', 'रेट', 'का', 'की', 'ka', 'ki', 'वाला', 'wala']);
 function parseOne(tok, sym){
-  const o = {sym, dir: '', kind: '', entry: null, sl: null, tp: null, lot: null, miss: [], bad: ''};
+  const o = {sym, dir: '', kind: '', entry: null, sl: null, tp: null, lot: null, miss: [], bad: '', nums: []};
+  let ki = -1;
   for(let i = 0; i < tok.length; i++){
     const t = tok[i], nx = num(tok[i + 1]);
     if(t === 'BUY' || t === 'SELL'){ if(!o.dir) o.dir = t }
     else if(t === 'STOPLIMIT') o.bad = 'stoplimit';
-    else if(t === 'LIMIT' || t === 'STOP' || t === 'MARKET'){ if(!o.kind) o.kind = t }
+    else if(t === 'LIMIT' || t === 'STOP' || t === 'MARKET'){ if(!o.kind){ o.kind = t; ki = i } }
     else if(t === 'SLW'){ if(nx !== null){ o.sl = nx; i++ } }
     else if(t === 'TPW'){ if(nx !== null){ o.tp = nx; i++ } }
     else if(t === 'LOTW'){ const pv = num(tok[i - 1]); if(pv !== null && pv < 10) o.lot = pv; else if(nx !== null){ o.lot = nx; i++ } }
-    else { const v = num(t); if(v !== null && o.entry === null && tok[i + 1] !== 'LOTW') o.entry = v }
+    else { const v = num(t); if(v !== null && tok[i + 1] !== 'LOTW') o.nums.push({v, i}) }
   }
+  /* bhaav: LIMIT / STOP ke theek pehle wala ank ("₹800 se limit" = 800), warna uske baad wala, warna pehla */
+  if(o.nums.length){
+    let pick = null;
+    if(ki >= 0){
+      for(let j = ki - 1; j >= 0 && ki - j <= 4; j--){ const n = o.nums.find(x => x.i === j); if(n){ pick = n; break } if(!FILL.has(tok[j])) break }
+      if(!pick) pick = o.nums.find(x => x.i > ki) || null;
+    }
+    o.entry = (pick || o.nums[0]).v;
+  }
+  o.nums = o.nums.map(x => x.v);
   if(!o.kind && o.dir) o.kind = o.entry !== null ? '' : 'MARKET';
   if(o.kind === 'MARKET') o.entry = null;
   if(!o.sym) o.miss.push('pair');
@@ -130,6 +156,33 @@ export function bestParse(alts, defSym){
   return best;
 }
 
+/* v1.1.22 (user video: "8:40 ₹800 se limit laga dena" BTC 48,728 par): bhaav bazaar se 3% se door ho to
+   bole hue ankon se sabse paas ka poora bhaav banao — chhota ank = bazaar ke aakhri ank (800 -> 48,800), tukde jodo (48 + 800 -> 48,800).
+   Andaaza o.pxGuess = true: page aapse "हाँ" lete bina order nahi bhejta. */
+export function fixPrice(o, live){
+  if(!o || o.kind === 'MARKET' || !(o.entry > 0) || !(live > 0) || o.pxOk) return o;
+  if(Math.abs(o.entry - live) / live <= FAR_BLOCK) return o;
+  const nums = (o.nums && o.nums.length ? o.nums : [o.entry]).filter(v => v > 0), C = [];
+  const add = (v, why) => { if(v > 0 && isFinite(v) && Math.abs(v - live) / live <= FAR_BLOCK && !C.some(c => Math.abs(c.v - v) < 1e-9)) C.push({v, why}) };
+  const tail = v => { const ip = Math.floor(v), k = String(ip).length; for(const m of [Math.pow(10, k), Math.pow(10, k + 1)]){ if(m <= v) continue; add(Math.round((live - v) / m) * m + v, 'तुरंत') } };
+  tail(o.entry);
+  nums.forEach(v => tail(v));
+  for(let i = 0; i + 1 < nums.length; i++){ const a = nums[i], b = nums[i + 1]; add(+('' + a + b), 'जोड़'); if(b < 1000 && Number.isInteger(b)) add(a * 1000 + b, 'जोड़') }
+  if(!C.length) return o;
+  C.sort((x, y) => Math.abs(x.v - live) - Math.abs(y.v - live));
+  const first = C.find(c => Math.abs(c.v - live) / live <= FAR_WARN) || C[0];
+  o.pxFrom = o.entry; o.entry = first.v; o.pxGuess = true; o.pxAlts = C.slice(0, 3).map(c => c.v);
+  return o;
+}
+/* BUY / SELL na bola, sirf "limit" / "stop": bazaar ke neeche LIMIT = BUY, upar = SELL; STOP ulta */
+export function inferDir(o, live){
+  if(!o || o.dir || !(o.entry > 0) || !(live > 0) || (o.kind !== 'LIMIT' && o.kind !== 'STOP')) return o;
+  const below = o.entry < live;
+  o.dir = o.kind === 'LIMIT' ? (below ? 'BUY' : 'SELL') : (below ? 'SELL' : 'BUY'); o.dirGuess = true; o.dirAuto = true;
+  o.miss = o.miss.filter(m => m !== 'BUY / SELL');
+  return o;
+}
+
 /* type na bola ("gold sell 3562"): abhi ke bhaav se andaaza — upar SELL = LIMIT, neeche SELL = STOP (BUY ulta) */
 export function inferKind(o, live){
   if(o.kind || !(o.entry > 0) || !(live > 0) || !o.dir) return o;
@@ -146,6 +199,8 @@ export const orderLine = (o, d = 2) => `${o.dir} ${o.kind}${o.kind !== 'MARKET' 
    [{ok, block, t}] — block = ❌ order nahi jaayega */
 export function checkOrder(o, q, {d = 2, minD = 0} = {}){
   const R = [], add = (ok, t, block = false) => R.push({ok, block: !ok && block, t});
+  if(o.pxGuess) add(false, `भाव का अंदाज़ा: बोला "${o.pxFrom}" → ${(+o.entry).toFixed(d)} (बाज़ार के पास) — सही हो तो नीचे "हाँ" दबाएँ, वरना ✎ से ठीक करें`, true);
+  if(o.dirGuess) add(false, `BUY / SELL नहीं बोला — भाव बाज़ार से ${o.dir === (o.kind === 'LIMIT' ? 'BUY' : 'SELL') ? 'नीचे' : 'ऊपर'} है, इसलिए ${o.dir} ${o.kind} माना`);
   if(o.bad === 'stoplimit') add(false, 'STOP LIMIT अभी PERSONAL FX नहीं लेता — "buy stop" / "sell stop" या "buy limit" / "sell limit" बोलें', true);
   if(o.miss.length) add(false, 'समझ नहीं आया: ' + o.miss.join(', ') + ' — दोबारा बोलें या ✎ से भरें', true);
   if(o.sym && !SPECS[o.sym]) add(false, 'ये pair app में नहीं', true);
