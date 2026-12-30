@@ -6,7 +6,7 @@ import {SPECS, fromName, pipUsd, FEED_ONLY, FX} from './symbols.js';
 import {analyze} from './engine.js';
 import {analyzeMarket, MKTS, spOf, engName} from './agentrules.js';
 import {analyzeAll, pickOne, newTrade, feedTrade, manualClose, tradeStats, patName} from './patternrules.js';
-import {aiShot, aiJudge} from './ai.js';
+import {aiShot, aiJudge, aiVoice, voiceText} from './ai.js';
 import {loadNews, newsLock} from './news.js';
 import {decideFinal, ctxLine} from './pipeline.js';
 import {pressure5, ofLine, BN_SYM, realFlow, ofCombine, rsiLine, rsiOk, sixCount} from './pressure.js';
@@ -33,7 +33,8 @@ import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 De
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.21';
+export const VERSION = '1.1.22';
+/* v1.1.22 (user 30 Dec): 🎙 page par 📈 Exness | TradingView switch + bolkar chart command (S/R, trend line, EMA, RSI, सब हटाओ) — src/voicechart.js; exSvg me overlay (ov) */
 /* v1.1.21 (user 30 Dec, photo): 🎙 page ka TradingView chart bada — baayen tools ki patti + neeche ka note hataya, EMA / RSI wahi */
 /* v1.1.20 (user 30 Dec): 🎙 बोलो page — bolkar order (src/voice.js, voicepage.js): padhkar dikhana, jaanch, app ki raay (council), aapka ✓ -> PERSONAL FX (purana raasta, EA ke niyam) */
 /* v1.1.14 (user 29 Dec): 💧 ऑर्डर फ्लो · BTC 5m page (src/orderflow.js, orderflowui.js, orderflowpage.js) — pehle minute par 5 check, ANALYSIS / AUTO / TONE, paper record, MT5 DEMO (PERSONAL FX v11.33 Strategy 9) */
@@ -1444,6 +1445,11 @@ async function voAnalyze(sym){
   return {B, b5: g5.bars, live};
 }
 VOP = voInit({LS, esc, toast, defSym: () => S.sym, tvSym, brokerName, quote: voQuote, analyze: voAnalyze, hint: o => hintOf(o, S.mt5.accts),
+  gem: {has: () => !!keys().gKey, ask: (b64, mime, px, sel) => aiVoice(keys(), b64, mime, px, sel), text: voiceText},   /* v1.1.22 🎯 Gemini आवाज़ (VOICE RATE jaisa) */
+  pxMap: async sym => { const s = keys(), o = {}, nm = k => SPECS[k] ? SPECS[k].n : k;
+    try{ const st = await feedStatus(s); if(st.ok){ const L = await feedLive(s, 2500); for(const k of [...new Set(['XAU/USD', 'BTC/USD', 'USOIL', sym])]){ const q = SPECS[k] ? L[feedKey(k, L)] : null; if(q && q.b > 0) o[nm(k)] = +q.b } } }catch(e){}
+    if(!o[nm(sym)]){ const q = await voQuote(sym).catch(() => null); if(q && q.bid > 0) o[nm(sym)] = +q.bid } return o },
+  feed: {status: () => feedStatus(keys()), live: () => feedLive(keys(), 2500), bars: sym => feedBars(keys(), sym, '5min'), key: feedKey},   /* v1.1.22 📈 Exness chart 🎙 page par */
   acctList: () => S.mt5.accts, pick: () => S.mt5.pick, accts: async () => { if(Date.now() - S.mt5.at > 20e3) await loadAccts() }, orderKey, putOrder: (k, b) => putOrder(keys(), k, b), getOrder: k => getOrder(keys(), k)});
 
 /* ---------- refresh: purana cache hatao, naya version lo ---------- */

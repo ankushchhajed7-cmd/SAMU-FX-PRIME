@@ -84,6 +84,65 @@ test('page jude: nav 🎙, section, sw cache, app me voInit', () => {
 });
 test('v1.1.21: chart bada — tools patti band, note hata, EMA + RSI', () => {
   const v = readFileSync('src/voicepage.js', 'utf8'), h = readFileSync('index.html', 'utf8');
-  assert.match(v, /hide_side_toolbar: true/); assert.ok(!/MILLIONAIRE/.test(v)); assert.match(v, /studies: \['STD;RSI', 'STD;EMA'\]/);
+  assert.match(v, /hide_side_toolbar: true/); assert.ok(!/MILLIONAIRE/.test(v)); assert.match(v, /studies: st/); assert.match(readFileSync('src/voicechart.js', 'utf8'), /CH_DEF = \{src: 'ex', ema: \[9\], rsi: true/);   /* v1.1.22: EMA + RSI default (voicechart.js) */
   assert.match(h, /\.votv\{position:relative;height:clamp\(440px/);
+});
+
+/* ---------- v1.1.22 (user 30 Dec): "सेल लिमिट बोला तो सेल लिमिट लगना चाहिए ... मार्केट ऑर्डर बोला तो मार्केट ऑर्डर" — har type × har spelling ---------- */
+import {fixPrice, inferDir} from '../src/voice.js';
+import {voiceText, voicePrompt} from '../src/ai.js';
+const SIDE = {SELL: ['sell', 'Sell', 'SELL', 'sale', 'cell', 'sel', 'सेल', 'सैल', 'बेचो'], BUY: ['buy', 'Buy', 'BUY', 'by', 'bye', 'बाय', 'बाई', 'बॉय', 'खरीदो']};
+const KIND = {LIMIT: ['limit', 'Limit', 'limited', 'लिमिट', 'लिमट', 'लिमिड', 'लिमिटेड'], STOP: ['stop', 'Stop', 'स्टॉप', 'स्टाप', 'स्टोप']};
+test('har spelling: SELL/BUY × LIMIT/STOP sahi type (pair + bhaav ke saath)', () => {
+  let n = 0;
+  for(const [dir, sw] of Object.entries(SIDE)) for(const s of sw) for(const [kind, kw] of Object.entries(KIND)) for(const k of kw){
+    for(const t of [`gold ${s} ${k} 3562`, `${s} ${k} 3562`, `3562 पे ${s} ${k} लगा दो`, `${s} ${k} 3,562 लगाओ`]){
+      const o = parseVoice(t, 'XAU/USD').orders[0]; n++;
+      assert.equal(o.dir, dir, t); assert.equal(o.kind, kind, t); assert.equal(o.entry, 3562, t); assert.equal(o.miss.length, 0, t);
+    }
+  }
+  assert.ok(n > 500);
+});
+test('MARKET: मार्केट / मार्किट / market / market order + BUY / SELL', () => {
+  for(const [dir, sw] of Object.entries(SIDE)) for(const s of sw) for(const m of ['market', 'Market', 'मार्केट', 'मार्किट', 'मार्केट ऑर्डर', 'market order']){
+    for(const t of [`${s} ${m}`, `${m} ${s}`, `gold ${s} ${m} लगा दो`]){ const o = parseVoice(t, 'XAU/USD').orders[0]; assert.equal(o.dir, dir, t); assert.equal(o.kind, 'MARKET', t); assert.equal(o.entry, null, t); assert.equal(o.miss.length, 0, t) }
+  }
+});
+test('order body type hamesha bole jaisa: SELLLIMIT / BUYLIMIT / SELLSTOP / BUYSTOP / BUYMARKET / SELLMARKET', () => {
+  const B = t => voiceOrder(parseVoice(t, 'XAU/USD').orders[0], {name: 'XAUUSD', now: 1}).type;
+  assert.deepEqual(['सेल लिमिट 3562', 'बाय लिमिट 3540', 'सेल स्टॉप 3540', 'बाय स्टॉप 3562', 'बाय मार्केट', 'सेल मार्केट'].map(B), ['SELLLIMIT', 'BUYLIMIT', 'SELLSTOP', 'BUYSTOP', 'BUYMARKET', 'SELLMARKET']);
+});
+test('user ka video: "8:40 ₹800 se limit laga dena" BTC 48,728 par -> SELL LIMIT 48,800 andaaza, ✓ bina nahi', () => {
+  const o = parseVoice('8:40 ₹800 se limit laga dena', 'BTC/USD').orders[0];
+  assert.equal(o.kind, 'LIMIT'); assert.equal(o.entry, 800, 'limit se theek pehle wala ank');
+  fixPrice(o, 48728); inferDir(o, 48728);
+  assert.equal(o.entry, 48800); assert.ok(o.pxGuess); assert.equal(o.dir, 'SELL'); assert.ok(o.dirGuess);
+  const ck = checkOrder(o, {bid: 48728, ask: 48734, src: 'mt5'}, {d: 2});
+  assert.ok(blocked(ck), 'andaaze wala bhaav = aapka "हाँ" chahiye'); assert.ok(ck.some(c => /भाव का अंदाज़ा/.test(c.t)));
+  o.pxGuess = false; o.pxOk = true; assert.ok(!blocked(checkOrder(o, {bid: 48728, ask: 48734, src: 'mt5'}, {d: 2})), '"हाँ" ke baad chalu');
+});
+test('mic ka kachra: ₹, रुपये, 48 800, 48 हज़ार 800, Hindi ginti, samay jaisa', () => {
+  const E = (t, s = 'BTC/USD') => parseVoice(t, s).orders[0].entry;
+  assert.equal(E('48 800 पे सेल लिमिट'), 48800); assert.equal(E('48 हज़ार 800 पे सेल लिमिट'), 48800); assert.equal(E('सेल लिमिट ₹48,800'), 48800);
+  assert.equal(E('सेल लिमिट 48800 रुपये'), 48800); assert.equal(E('पैंतीस सौ बासठ सेल लिमिट', 'XAU/USD'), 3562); assert.equal(E('सेल लिमिट तीन हज़ार पांच सौ बासठ', 'XAU/USD'), 3562);
+  assert.equal(E('बाय लिमिट 35:40', 'XAU/USD'), 3540);
+});
+test('sirf limit / stop (BUY / SELL nahi): bazaar se side ka andaaza', () => {
+  const D = (t, live) => { const o = parseVoice(t, 'XAU/USD').orders[0]; inferDir(o, live); return o.dir + ' ' + o.kind };
+  assert.equal(D('limit 3540', 3550), 'BUY LIMIT'); assert.equal(D('limit 3562', 3550), 'SELL LIMIT');
+  assert.equal(D('stop 3562', 3550), 'BUY STOP'); assert.equal(D('stop 3540', 3550), 'SELL STOP');
+  const o = parseVoice('sell limit 3562', 'XAU/USD').orders[0]; inferDir(o, 3600); assert.equal(o.dir, 'SELL', 'bola hua side kabhi nahi badalta');
+});
+test('door bhaav ka andaaza na mile to ❌ hi rahe (galat bhaav kabhi nahi bhejta)', () => {
+  const o = parseVoice('sell limit 12', 'XAU/USD').orders[0]; fixPrice(o, 3550);
+  assert.ok(!o.pxGuess || Math.abs(o.entry - 3550) / 3550 <= 0.03); assert.ok(blocked(checkOrder(o, {bid: 3550, ask: 3550.2, src: 'mt5'})));
+  const n = parseVoice('sell limit 3562', 'XAU/USD').orders[0]; fixPrice(n, 3550); assert.ok(!n.pxGuess, 'paas wala bhaav andaaza nahi');
+});
+test('Gemini aawaaz (VOICE RATE jaisa): JSON -> wahi parser', () => {
+  const T = j => parseVoice(voiceText(j), 'USOIL').orders.map(o => [o.sym, o.dir, o.kind, o.entry]);
+  assert.deepEqual(T({kind: 'order', orders: [{symbol: 'XAUUSD', side: 'SELL', type: 'LIMIT', price: 3562, sl: 3575, tp: 3530}]}), [['XAU/USD', 'SELL', 'LIMIT', 3562]]);
+  assert.deepEqual(T({kind: 'order', orders: [{symbol: 'BTCUSD', side: 'BUY', type: 'STOP', price: 48900}, {symbol: 'BTCUSD', side: 'SELL', type: 'LIMIT', price: 49100}]}), [['BTC/USD', 'BUY', 'STOP', 48900], ['BTC/USD', 'SELL', 'LIMIT', 49100]]);
+  assert.deepEqual(T({kind: 'order', orders: [{symbol: 'USOIL', side: 'BUY', type: 'MARKET', price: 0}]}), [['USOIL', 'BUY', 'MARKET', null]]);
+  assert.equal(voiceText({kind: 'chart', chart: 'EMA 50 लगाओ'}), 'EMA 50 लगाओ'); assert.equal(voiceText({kind: 'none', orders: []}), ''); assert.equal(voiceText(null), '');
+  const p = voicePrompt({BTCUSD: 48728, XAUUSD: 3550}, 'BTCUSD'); assert.match(p, /BTCUSD 48728/); assert.match(p, /Never invent a side/); assert.match(p, /nearest the current price/);
 });

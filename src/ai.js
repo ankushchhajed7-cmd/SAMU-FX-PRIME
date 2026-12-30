@@ -140,3 +140,31 @@ export async function aiJudge(s, sym, fin, b15, ctx = ''){
   const j = await ask(s.gKey, [{text: prompt}], s.gModel, 600);
   return {agree: !!j.agree, conf: Math.max(0, Math.min(100, Math.round(+j.confidence || 0))), reason: String(j.reason || '').slice(0, 180)};
 }
+
+/* v1.1.22 🎙 बोलो (user 30 Dec: "वॉइस रेट ऐप ... जैसे वॉइस की क्वालिटी एकदम इम्प्रूव की थी, वैसी भी सेम क्वालिटी यहाँ पे"):
+   VOICE RATE jaisa — aawaaz record hokar Gemini ko, wo order / chart command JSON me. Abhi ke bhaav saath bhejte hain taaki
+   "800" jaisa adhoora bhaav poora (48,800) likh sake. Jawab page ke usi niyam (jaanch + aapka ✓) se guzarta hai. */
+export function voicePrompt(px, sel){
+  const L = Object.entries(px || {}).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${v}`).join(', ') || 'unknown';
+  return `You hear a short voice command from an Indian trader (Hindi, Hinglish or English, maybe noisy) for a forex trading app.
+Current prices: ${L}. Selected pair: ${sel || 'unknown'}.
+The trader gives either an ORDER or a CHART command.
+ORDER = side (BUY/SELL) + type (LIMIT/STOP/MARKET) + price (+ optional SL, TP, lot), maybe two orders ("buy limit 3540 aur sell limit 3580").
+Hindi words: सेल/सैल/बेचो = SELL, बाय/बाई/खरीदो = BUY, लिमिट = LIMIT, स्टॉप = STOP, मार्केट = MARKET, एसएल = SL, टीपी/टारगेट = TP, गोल्ड/सोना = XAUUSD, ऑयल/तेल = USOIL, बिटकॉइन = BTCUSD.
+Prices are full numbers near the current price of that pair; if only part is spoken ("800", "48 800", "48 हज़ार 800") write the full price nearest the current price.
+Never invent a side or type that was not spoken: leave it "". Never invent a price.
+CHART = support resistance / trend line / EMA n / RSI — add or remove, "सब हटाओ", Exness or TradingView chart, timeframe.
+Reply JSON only:
+{"heard":"exact words as spoken","kind":"order or chart or none","orders":[{"symbol":"","side":"","type":"","price":0,"sl":0,"tp":0,"lot":0}],"chart":"the chart command in Hindi, e.g. EMA 50 लगाओ"}`;
+}
+/* Gemini ka JSON -> page ke parser ke liye saaf text (ek hi raasta, wahi jaanch) */
+export function voiceText(j){
+  if(!j || typeof j !== 'object') return '';
+  if(j.kind === 'chart' && j.chart) return String(j.chart);
+  const O = Array.isArray(j.orders) ? j.orders : [];
+  const one = o => [o.symbol, o.side, o.type, o.price > 0 ? o.price : '', o.sl > 0 ? 'SL ' + o.sl : '', o.tp > 0 ? 'TP ' + o.tp : '', o.lot > 0 ? o.lot + ' lot' : ''].filter(x => x !== '' && x != null).join(' ');
+  return O.filter(o => o && (o.side || o.type || o.price > 0)).map(one).join(' और ');
+}
+export async function aiVoice(s, b64, mime, px, sel){
+  return ask(s.gKey, [{text: voicePrompt(px, sel)}, {inline_data: {mime_type: mime, data: b64}}], s.gModel, 600, 20000);
+}

@@ -60,12 +60,15 @@ export function agoTxt(ms){
   return h < 48 ? h + ' घंटे पहले' : Math.round(h / 24) + ' दिन पहले';
 }
 
-/* poora chart SVG (string). o = {bars, bid, ask, W, H, n, off, d (digits), sel (chuni candle index ya null)} */
+/* poora chart SVG (string). o = {bars, bid, ask, W, H, n, off, d (digits), sel (chuni candle index ya null)}
+   v1.1.22 (🎙 page): o.ov = {ema: [{n, v: [har bar ka]}], hl: [{p, k: 'S'|'R'}], tl: [{i1, p1, i2, p2, k: 'up'|'dn'}], rsi: [har bar ka] | null}
+   ov na ho to chart bilkul pehle jaisa (Chart 1). */
 export function exSvg(o){
   const bars = o.bars || [], W = Math.max(200, Math.round(o.W || 400)), H = Math.max(160, Math.round(o.H || 430)), d = o.d == null ? 2 : o.d;
   if(!bars.length) return '';
   const v = viewOf(bars, o.n || EX_N.def, o.off), S = bars.slice(v.s, v.e);
-  const AX = 62, TOP = 40, BOT = 20, pw = W - AX, ph = H - TOP - BOT;
+  const ov = o.ov || null, RH = ov && ov.rsi ? Math.round(Math.min(110, H * .24)) : 0;
+  const AX = 62, TOP = 40, BOT = 20, pw = W - AX, ph = H - TOP - BOT - RH;
   let hi = Math.max(...S.map(b => b.h)), lo = Math.min(...S.map(b => b.l));
   if(!v.off){ if(o.bid > 0){ hi = Math.max(hi, o.bid); lo = Math.min(lo, o.bid) } if(o.ask > 0){ hi = Math.max(hi, o.ask); lo = Math.min(lo, o.ask) } }
   const padv = (hi - lo) * .07 || Math.max(Math.abs(hi) * .001, 1e-6); hi += padv; lo -= padv;
@@ -85,7 +88,7 @@ export function exSvg(o){
     const dd = new Date(b.t + IST);
     if(dd.getUTCMinutes() !== 0 || dd.getUTCHours() % every) return;
     const x = X(i).toFixed(1), day = istDay(b.t), lab = day !== lastDay && lastDay ? day : istHM(b.t); lastDay = day;
-    g += `<line class="exg" x1="${x}" y1="${TOP}" x2="${x}" y2="${TOP + ph}"/><text class="exa" x="${x}" y="${H - 5}" text-anchor="middle">${lab}</text>`;
+    g += `<line class="exg" x1="${x}" y1="${TOP}" x2="${x}" y2="${TOP + ph}"/><text class="exa" x="${x}" y="${TOP + ph + BOT - 5}" text-anchor="middle">${lab}</text>`;
   });
   /* candles */
   S.forEach((b, i) => {
@@ -93,6 +96,30 @@ export function exSvg(o){
     g += `<line class="${cls}w" x1="${x.toFixed(1)}" y1="${Y(b.h).toFixed(1)}" x2="${x.toFixed(1)}" y2="${Y(b.l).toFixed(1)}"/>`
        + `<rect class="${cls}" x="${(x - bw / 2).toFixed(1)}" y="${Math.min(yo, yc).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(yo - yc)).toFixed(1)}"/>`;
   });
+  /* v1.1.22 overlays (sirf ov ho to) */
+  if(ov){
+    const vis = p => p >= lo && p <= hi;
+    g += `<defs><clipPath id="vocp"><rect x="0" y="${TOP}" width="${pw}" height="${ph}"/></clipPath></defs><g clip-path="url(#vocp)">`;
+    (ov.ema || []).forEach((e, k) => {
+      const pts = []; S.forEach((b, i) => { const y = e.v[v.s + i]; if(y > 0 && vis(y)) pts.push(X(i).toFixed(1) + ',' + Y(y).toFixed(1)) });
+      if(pts.length > 1) g += `<polyline class="exema exema${k % 3}" points="${pts.join(' ')}"/><text class="exel exema${k % 3}t" x="4" y="${(TOP + 12 + 13 * k).toFixed(0)}">EMA ${e.n}</text>`;
+    });
+    (ov.hl || []).forEach(h => { if(!vis(h.p)) return; const y = Y(h.p).toFixed(1);
+      g += `<line class="exhl ex${h.k}" x1="0" y1="${y}" x2="${pw}" y2="${y}"/><text class="exhlt ex${h.k}t" x="${(pw - 4).toFixed(0)}" y="${(+y - 3).toFixed(1)}" text-anchor="end">${h.k === 'S' ? 'S' : 'R'} ${fx(h.p)}</text>` });
+    (ov.tl || []).forEach(t => {
+      const xa = X(t.i1 - v.s), sl = (t.p2 - t.p1) / (t.i2 - t.i1), iE = v.e - 1, pE = t.p2 + sl * (iE - t.i2);
+      g += `<line class="extl ex${t.k}" x1="${xa.toFixed(1)}" y1="${Y(t.p1).toFixed(1)}" x2="${X(iE - v.s).toFixed(1)}" y2="${Y(pE).toFixed(1)}"/>`;
+    });
+    g += '</g>';
+    if(RH){
+      const y0 = TOP + ph + BOT, RY = r => y0 + 6 + (100 - r) / 100 * (RH - 12), pts = [];
+      S.forEach((b, i) => { const r = ov.rsi[v.s + i]; if(r != null && isFinite(r)) pts.push(X(i).toFixed(1) + ',' + RY(r).toFixed(1)) });
+      g += `<line class="exg" x1="0" y1="${y0}" x2="${W}" y2="${y0}"/>`
+        + [70, 30].map(r => `<line class="exrl" x1="0" y1="${RY(r).toFixed(1)}" x2="${pw}" y2="${RY(r).toFixed(1)}"/><text class="exa" x="${pw + 5}" y="${(RY(r) + 4).toFixed(1)}">${r}</text>`).join('')
+        + (pts.length > 1 ? `<polyline class="exrsi" points="${pts.join(' ')}"/>` : '')
+        + `<text class="exa" x="4" y="${y0 + 13}">RSI 14${pts.length ? ' · ' + (+ov.rsi[v.e - 1]).toFixed(1) : ''}</text>`;
+    }
+  }
   /* chuni candle */
   const si = o.sel != null && o.sel >= v.s && o.sel < v.e ? o.sel - v.s : -1;
   if(si >= 0) g += `<line class="exsel" x1="${X(si).toFixed(1)}" y1="${TOP}" x2="${X(si).toFixed(1)}" y2="${TOP + ph}"/>`;
