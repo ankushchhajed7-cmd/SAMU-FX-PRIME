@@ -82,3 +82,8 @@ test('page jude: nav 🎙, section, sw cache, app me voInit', () => {
   assert.match(h, /data-s="s-vo"><i>🎙<\/i>बोलो/); assert.match(h, /id="s-vo"/); assert.match(h, /repeat\(7,1fr\)/);
   assert.match(sw, /'src\/voice\.js', 'src\/voicepage\.js'/); assert.match(a, /VOP = voInit\(/); assert.match(a, /'s-vo'\) VOP\.show\(\)/);
 });
+test('v1.1.21: chart bada — tools patti band, note hata, EMA + RSI', () => {
+  const v = readFileSync('src/voicepage.js', 'utf8'), h = readFileSync('index.html', 'utf8');
+  assert.match(v, /hide_side_toolbar: true/); assert.ok(!/MILLIONAIRE/.test(v)); assert.match(v, /studies: \['STD;RSI', 'STD;EMA'\]/);
+  assert.match(h, /\.votv\{position:relative;height:clamp\(440px/);
+});
