@@ -1,5 +1,13 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.19 — 🥇 Gold से वापस आने का बटन (30 Dec 2026, user)
+- User (screenshot): "गोल्ड ऑप्शन में जाने के बाद बैक आने के लिए बटन नहीं है ... अभी डायरेक्ट ऐप से बाहर निकलना पड़ता है"।
+- वजह: 🥇 Gold tab के "Gold Killer खोलो" / "AI Gold खोलो" साधारण link थे, पूरा app उसी window में SAMUSIGNAL-AI के page पर चला जाता था, SAMU FX PRIME में लौटने का रास्ता नहीं।
+- अब: दोनों link (`data-inapp`) app के अंदर पूरी स्क्रीन पर खुलते हैं (iframe, `#inapp`), ऊपर **← वापस** बटन + नाम। वापस = Gold tab पर ही लौटें। Phone का back भी वापस लाता है (`history.pushState`, `popstate`)। बंद करने पर iframe हटा दिया जाता है (पीछे कुछ नहीं चलता; दोबारा खोलने पर नया load)।
+- Gold Killer / AI Gold का code और काम नहीं बदला (SAMUSIGNAL-AI repo नहीं छुआ)। उसमें frame रोकने वाला कुछ नहीं (जाँचा)।
+- जाँच (jsdom): link → overlay + iframe + history state; ← वापस → बंद, history साफ़; phone back → बंद; AI Gold भी। Tests: version.test.mjs +1, कुल 256 pass।
+- पक्का नहीं: असली phone पर Gold Killer की आवाज़ / notification iframe के अंदर (same site होने से चलनी चाहिए)।
+
 ## v1.1.18 — 💧 स्क्रीन बंद में net रुके तो भी जाँच न छूटे (30 Dec 2026, user)
 - User (screenshot): "फ़ोन बंद होने पर ये एरर आ रहा है, बाइनेंस तक नहीं पहुंचा। तो इसका प्रॉब्लम सॉल्व कर सकते हैं क्या देखना।"
 - वजह (code): AUTO की जाँच में Binance की एक call भी न मिले (2 पते, 5 sec) तो पूरी जाँच "Binance तक नहीं पहुँचे" पर रुक जाती और वही card अगली candle की जाँच तक (~4 मिनट) दिखता रहता, स्क्रीन चालू करने के बाद भी। संदेश "ANALYSIS दबाएँ" कहता था, जबकि AUTO चालू था। स्क्रीन बंद में phone (Android battery / data saver) थोड़ी देर internet रोक देता है, या Wi-Fi ↔ mobile data बदलता है, तब fetch तुरंत fail होता है।

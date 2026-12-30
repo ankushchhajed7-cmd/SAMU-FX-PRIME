@@ -230,6 +230,10 @@ nav button.on{color:var(--gold)}
 .sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#111}
 .sw.off{background:#333}.sw.off::after{right:auto;left:3px;background:#777}
 .link{display:block;text-align:center;text-decoration:none;min-height:50px;line-height:50px;border-radius:14px;background:var(--silm);color:#111;font-weight:700;margin-top:10px}
+.inapp{position:fixed;inset:0;z-index:40;background:#050505;display:flex;flex-direction:column}.inapp[hidden]{display:none}
+.inbar{display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:#0a0907;border-bottom:1px solid var(--line)}
+#inBack{min-height:42px;padding:0 16px;border-radius:12px;border:1px solid var(--gold);background:#1a1508;color:var(--gold);font-weight:700;font-size:16px;flex:none}
+.inbar b{font-size:14px;color:#c9ced3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inapp iframe{flex:1;width:100%;border:0;background:#000}
 .mask{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:50}
 .mask.on{display:flex}
 .sheet{width:100%;max-width:480px;background:#100e0b;border-top:2px solid var(--gold);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
@@ -626,8 +630,8 @@ body.desk .cosetup{font-size:15px;margin-top:0}
  </section>
 
  <section class="scr" id="s-gold">
-  <div class="card"><b>🥇 SAMU GOLD KILLER</b><div class="note">START / STOP, GREEN सूचना, EA का हिसाब। ये अलग ही रहेगा, जैसा अभी है।</div><a class="link" href="https://ankushchhajed7-cmd.github.io/SAMUSIGNAL-AI/gold-killer/">Gold Killer खोलो</a></div>
-  <div class="card"><b>🏛 AI GOLD निगरानी</b><div class="note">VPS · MT5 · EA GUARD, equity, DD की हद। सिर्फ़ देखना।</div><a class="link" href="https://ankushchhajed7-cmd.github.io/SAMUSIGNAL-AI/aigold.html">AI Gold खोलो</a></div>
+  <div class="card"><b>🥇 SAMU GOLD KILLER</b><div class="note">START / STOP, GREEN सूचना, EA का हिसाब। ये अलग ही रहेगा, जैसा अभी है। अब app के अंदर खुलेगा, ऊपर ← वापस बटन से यहीं लौटें।</div><a class="link" data-inapp="🥇 SAMU GOLD KILLER" href="https://ankushchhajed7-cmd.github.io/SAMUSIGNAL-AI/gold-killer/">Gold Killer खोलो</a></div>
+  <div class="card"><b>🏛 AI GOLD निगरानी</b><div class="note">VPS · MT5 · EA GUARD, equity, DD की हद। सिर्फ़ देखना।</div><a class="link" data-inapp="🏛 AI GOLD निगरानी" href="https://ankushchhajed7-cmd.github.io/SAMUSIGNAL-AI/aigold.html">AI Gold खोलो</a></div>
  </section>
 
  <section class="scr" id="s-more">
@@ -680,6 +684,7 @@ body.desk .cosetup{font-size:15px;margin-top:0}
   </div>
  </section>
 
+ <div id="inapp" class="inapp" hidden><div class="inbar"><button id="inBack" type="button">← वापस</button><b id="inTitle"></b></div></div>
  <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-of"><i>💧</i>Order Flow</button><button data-s="s-scr"><i>📡</i>Screener</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-inv"><i>🕵</i>EA जाँच</button><button data-s="s-more"><i>☰</i>और</button></nav>
 </div>
 <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
