@@ -110,7 +110,9 @@ export function exSvg(o){
       const xa = X(t.i1 - v.s), sl = (t.p2 - t.p1) / (t.i2 - t.i1), iE = v.e - 1, pE = t.p2 + sl * (iE - t.i2);
       g += `<line class="extl ex${t.k}" x1="${xa.toFixed(1)}" y1="${Y(t.p1).toFixed(1)}" x2="${X(iE - v.s).toFixed(1)}" y2="${Y(pE).toFixed(1)}"/>`;
     });
+    if(ov.tap > 0 && vis(ov.tap)){ const y = Y(ov.tap).toFixed(1); g += `<line class="extap" x1="0" y1="${y}" x2="${pw}" y2="${y}"/>` }
     g += '</g>';
+    if(ov.tap > 0 && vis(ov.tap)){ const y = Math.max(TOP + 7, Math.min(TOP + ph - 7, Y(ov.tap))); g += `<rect class="extapb" x="${pw + 1}" y="${(y - 8).toFixed(1)}" width="${AX - 2}" height="16" rx="3"/><text class="extapt" x="${pw + 4}" y="${(y + 4).toFixed(1)}">${fx(ov.tap)}</text>` }
     if(RH){
       const y0 = TOP + ph + BOT, RY = r => y0 + 6 + (100 - r) / 100 * (RH - 12), pts = [];
       S.forEach((b, i) => { const r = ov.rsi[v.s + i]; if(r != null && isFinite(r)) pts.push(X(i).toFixed(1) + ',' + RY(r).toFixed(1)) });
@@ -127,7 +129,8 @@ export function exSvg(o){
   const lab = (p, cls, t) => { const y = Math.max(TOP + 7, Math.min(TOP + ph - 7, Y(p))); return `<line class="${cls}l" x1="0" y1="${Y(p).toFixed(1)}" x2="${pw}" y2="${Y(p).toFixed(1)}"/><rect class="${cls}b" x="${pw + 1}" y="${(y - 8).toFixed(1)}" width="${AX - 2}" height="16" rx="3"/><text class="${cls}t" x="${pw + 4}" y="${(y + 4).toFixed(1)}">${t}</text>` };
   if(!v.off && o.ask > 0 && o.bid > 0 && Math.abs(Y(o.ask) - Y(o.bid)) > 1) g += lab(o.ask, 'exk', fx(o.ask));
   if(!v.off && o.bid > 0) g += lab(o.bid, 'exb', fx(o.bid));
-  return `<svg class="exsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Exness 5 मिनट chart">${g}</svg>`;
+  /* v1.1.24: chhoone par bhaav nikalne ke liye paimana (🎙 page ka chhoo-kar order) */
+  return `<svg class="exsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Exness 5 मिनट chart" data-hi="${hi}" data-lo="${lo}" data-top="${TOP}" data-ph="${ph}" data-pw="${pw}" data-w="${W}" data-h="${H}">${g}</svg>`;
 }
 
 /* ऊपर की line: chuni candle (ya aakhri) ka O H L C */

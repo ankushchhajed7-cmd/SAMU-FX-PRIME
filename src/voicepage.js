@@ -4,7 +4,7 @@
    Chart: TradingView widget (aam indicator) + "📺 TradingView app" link — apna login / paid indicator app ke andar nahi chal sakta (TradingView ka niyam). */
 import {SPECS} from './symbols.js';
 import {bestParse, parseVoice, checkOrder, blocked, judge, voiceOrder, levels, inferKind, inferDir, fixPrice, norm, tvLink, orderLine} from './voice.js';
-import {chartCmd, applyCmd, overlays, tvStudies, cfgLine, CH_DEF} from './voicechart.js';   /* v1.1.22 Exness | TradingView + bolkar chart command */
+import {chartCmd, applyCmd, overlays, tvStudies, cfgLine, CH_DEF, pxAt, tapTypes, tapStep} from './voicechart.js';   /* v1.1.22 Exness | TradingView + bolkar chart command */
 import {mergeLive, exSvg, agoTxt} from './exchart.js';
 
 const QUICK = [['XAU/USD', '🥇 Gold'], ['USOIL', '🛢 Oil'], ['BTC/USD', '₿ BTC']];
@@ -13,7 +13,7 @@ const MARK = {ok: 'pos', warn: 'gold', bad: 'neg'};
 /* v1.1.23 (user photo: "एक ही नज़र में पूरा दिखना चाहिए बोलो और ट्रेडिंग चार्ट"): ek patli line me switch + chips, chart baaki screen bharta hai */
 const CHART = `<div class="card" id="voChart"><div class="vochips" id="voChipsRow"><span class="vosw" id="voSw"><button class="chip sm" data-vsrc="ex">📈 Exness</button><button class="chip sm" data-vsrc="tv">TV</button></span><span id="voChips"></span><a class="chip sm" id="voTvApp" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener">📺 app</a></div>
   <div class="voexh" id="voExH"></div>
-  <div class="votv" id="voTv"></div></div>`;
+  <div class="votvw" id="voTvW"><div class="votv" id="voTv"></div><div class="vopop" id="voPop" hidden></div></div></div>`;
 
 export function voInit(D){
   const $ = id => document.getElementById(id), esc = D.esc, now = () => Date.now();
@@ -147,22 +147,80 @@ export function voInit(D){
       const L = chosen(); if(!L.length){ D.toast('VPS पर कोई PERSONAL FX खाता online नहीं'); return }
       if(now() - V.at > 120e3){ await recheck(); D.toast('भाव फिर जाँचा — एक बार और देखकर ✓ दबाएँ'); return }   /* 2 min purana = dobara dekho */
       if(V.orders.some(o => blocked(o.ck || []))){ D.toast('❌ वाली जाँच ठीक करें — order नहीं गया'); return }
-      const real = L.filter(a => a.real);
-      if(real.length && !window.confirm(`🔴🔴 REAL खाता ${real.map(a => a.login).join(', ')} 🔴🔴\n\n${V.orders.map(o => (SPECS[o.sym] ? SPECS[o.sym].n : '') + ' ' + orderLine(o, dg(o.sym))).join('\n')}\n\nअसली पैसे वाला खाता — फिर भी भेजें?`)) return;
-      const n = now(), batch = 'V' + n.toString(36), keys = [];
-      for(const ac of L){
-        let i = 0;
-        for(const o of V.orders){
-          i++;
-          const key = D.orderKey(n + keys.length), body = voiceOrder(o, {name: D.brokerName(o.sym), d: dg(o.sym), now: n, acct: ac, n: keys.length, batch, legs: V.orders.length, leg: i, said: V.text});
-          await D.putOrder(key, body);
-          keys.push({key, acct: (ac.real ? 'REAL ' : 'DEMO ') + ac.login, line: (SPECS[o.sym] ? SPECS[o.sym].n : '') + ' ' + orderLine(o, dg(o.sym)), st: 'NEW', msg: '', at: n, said: V.text});
-        }
-      }
-      V.sent = keys; V.hist = keys.concat(V.hist); save();
-      D.toast('✓ MT5 को भेजा'); draw(); watch();
+      await putAll(L, V.orders, V.text);
     }catch(e){ D.toast('Order नहीं गया: ' + (e.message || e)) }
     finally{ V.sending = false; draw() }
+  }
+  /* bolkar (✓ ke baad) aur chhoo-kar (type dabate hi) — dono yahi. REAL = dobara puchhna */
+  async function putAll(L, orders, said){
+    const real = L.filter(a => a.real);
+    if(real.length && !window.confirm(`🔴🔴 REAL खाता ${real.map(a => a.login).join(', ')} 🔴🔴\n\n${orders.map(o => (SPECS[o.sym] ? SPECS[o.sym].n : '') + ' ' + orderLine(o, dg(o.sym))).join('\n')}\n\nअसली पैसे वाला खाता — फिर भी भेजें?`)) return false;
+    const n = now(), batch = 'V' + n.toString(36), keys = [];
+    for(const ac of L){
+      let i = 0;
+      for(const o of orders){
+        i++;
+        const key = D.orderKey(n + keys.length), body = voiceOrder(o, {name: D.brokerName(o.sym), d: dg(o.sym), now: n, acct: ac, n: keys.length, batch, legs: orders.length, leg: i, said});
+        await D.putOrder(key, body);
+        keys.push({key, acct: (ac.real ? 'REAL ' : 'DEMO ') + ac.login, line: (SPECS[o.sym] ? SPECS[o.sym].n : '') + ' ' + orderLine(o, dg(o.sym)), st: 'NEW', msg: '', at: n, said});
+      }
+    }
+    V.sent = keys; V.hist = keys.concat(V.hist); save();
+    D.toast('✓ MT5 को भेजा'); draw(); watch();
+    return true;
+  }
+
+  /* ---------- v1.1.24 chhoo-kar order (user: "जहाँ पे मैं टच करूँ वहाँ पे मुझे ऑप्शन पूछे ... उस पर मैं क्लिक करूँ तो सेम ऑर्डर इमीडिएट प्लेस") ---------- */
+  const anCache = {sym: '', at: 0, r: null, busy: false};
+  async function anFor(sym){
+    if(anCache.sym === sym && now() - anCache.at < 90e3 && anCache.r) return anCache.r;
+    if(anCache.busy) return null;
+    anCache.busy = true;
+    try{ const r = await D.analyze(sym); Object.assign(anCache, {sym, at: now(), r}); return r }catch(e){ Object.assign(anCache, {sym, at: now(), r: {err: e.short || e.message}}); return anCache.r }finally{ anCache.busy = false }
+  }
+  function liveQ(){ const L = V.ex.live; return L && L.b > 0 ? {bid: +L.b, ask: +L.a > 0 ? +L.a : +L.b, src: 'mt5'} : (V.tapQ && V.tapQ.sym === V.sym && now() - V.tapQ.at < 30e3 ? V.tapQ.q : null) }
+  function openTap(cx, cy){
+    if(V.ch.src !== 'ex' || V.sending) return;
+    const svg = $('voTv') && $('voTv').querySelector('svg.exsvg'); if(!svg) return;
+    const ds = svg.dataset, m = {hi: +ds.hi, lo: +ds.lo, top: +ds.top, ph: +ds.ph, pw: +ds.pw, w: +ds.w, h: +ds.h};
+    const px = pxAt(m, svg.getBoundingClientRect(), cx, cy); if(px == null) return;
+    const d = dg(V.sym), lv = levels(V.ex.bars || [], now());
+    V.tap = {px: +px.toFixed(d), step: tapStep(lv.atr, d), at: now(), up: (cy - (svg.getBoundingClientRect().top || 0)) < (svg.getBoundingClientRect().height || m.h) / 2};
+    drawPop(); exDraw();
+    if(!(V.ex.live && V.ex.live.b > 0)){ const sym = V.sym; Promise.resolve(D.quote(sym)).then(q => { if(q){ V.tapQ = {sym, q, at: now()}; if(V.tap) drawPop() } }).catch(() => {}) }
+    anFor(V.sym).then(() => { if(V.tap) drawPop() });
+  }
+  function closeTap(){ V.tap = null; const p = $('voPop'); if(p){ p.hidden = true; p.innerHTML = '' } exDraw() }
+  function tapOrder(t){ return {sym: V.sym, dir: t.dir, kind: t.kind, entry: t.kind === 'MARKET' ? null : V.tap.px, sl: null, tp: null, lot: null, miss: [], nums: [], bad: '', pxOk: true} }
+  function drawPop(){
+    const p = $('voPop'); if(!p) return;
+    if(!V.tap){ p.hidden = true; return }
+    const q = liveQ(), d = dg(V.sym), T = tapTypes(V.tap.px, q && q.bid, q && q.ask), r = anCache.sym === V.sym ? anCache.r : null, lv = levels(V.ex.bars || [], now());
+    const L = chosen(), real = L.some(a => a.real);
+    const vd = t => { if(!r || r.err) return null; return judge(tapOrder(t), {B: r.B, atr: lv.atr, hi: lv.hi, lo: lv.lo, live: q ? q.bid : r.live, d}) };
+    const MK = {ok: '✅', warn: '⚠', bad: '❌'};
+    const where = q ? (V.tap.px > q.ask ? 'बाज़ार से ऊपर' : V.tap.px < q.bid ? 'बाज़ार से नीचे' : 'बाज़ार के भाव पर') : '';
+    const head = r && !r.err && r.B ? (r.B.closed ? '⚠ ' + (r.B.big || 'बाज़ार बंद') : `🧠 app: ${r.B.final === 'WAIT' || r.B.even ? 'साफ़ दिशा नहीं' : r.B.dir + ' ' + r.B.conf + '%'}`) : r && r.err ? '⚠ राय नहीं: ' + esc(String(r.err).slice(0, 60)) : '🧠 राय आ रही है…';
+    p.hidden = false; p.className = 'vopop ' + (V.tap.up ? 'dn' : 'upp');
+    p.innerHTML = `<div class="vopoph"><button class="chip sm" data-tz="-">−</button><b class="vopopx">${(+V.tap.px).toFixed(d)}</b><button class="chip sm" data-tz="+">+</button><small>${where}</small><button class="chip sm" data-tclose aria-label="बंद">✕</button></div>
+      <div class="vopopb">${T.map((t, i) => { const v = vd(t); return `<button class="tbtn ${t.dir === 'BUY' ? 'b' : 's'}" data-tt="${i}"${V.sending ? ' disabled' : ''}>${t.dir} ${t.kind}${v ? ` <i>${MK[v.mark]}</i>` : ''}</button>` }).join('')}</div>
+      <div class="vopopn">${head} · दबाते ही order → ${L.length ? L.map(a => `<b class="${a.real ? 'neg' : ''}">${a.real ? 'REAL ' : 'DEMO '}${esc(a.login)}</b>`).join(' + ') : '<b class="neg">कोई खाता online नहीं</b>'}${real ? ' (REAL पर दोबारा पूछेगा)' : ''}</div>`;
+  }
+  async function tapPick(i){
+    if(!V.tap || V.sending) return;
+    const q = liveQ() || await Promise.resolve(D.quote(V.sym)).catch(() => null), T = tapTypes(V.tap.px, q && q.bid, q && q.ask), t = T[i]; if(!t) return;
+    const o = tapOrder(t); o.ck = checkOrder(o, q, {d: dg(V.sym)});
+    const bad = o.ck.find(c => c.block); if(bad){ D.toast('❌ ' + bad.t); drawPop(); return }
+    V.sending = true; drawPop();
+    try{
+      await D.accts();
+      const L = chosen(); if(!L.length){ D.toast('VPS पर कोई PERSONAL FX खाता online नहीं'); return }
+      V.orders = [o]; V.text = 'छूकर: ' + orderLine(o, dg(o.sym)); V.heard = ''; V.an = null; V.at = now(); V.edit = -1; V.sent = null;
+      const ok = await putAll(L, [o], V.text);
+      if(ok){ closeTap(); const r = anCache.sym === V.sym ? anCache.r : null; if(r && !r.err) V.an = {r, ms: 0, at: now()} }
+      else { V.orders = []; V.text = '' }
+    }catch(e){ D.toast('Order नहीं गया: ' + (e.message || e)) }
+    finally{ V.sending = false; draw(); drawPop() }
   }
   let wT = null;
   async function watch(){
@@ -188,7 +246,7 @@ export function voInit(D){
     if($('voTxt')) $('voTxt').value = said || '';
     D.toast(cmds.map(c => c.say).join(', '));
     if(V.say){ try{ const SS = window.speechSynthesis, SU = window.SpeechSynthesisUtterance; if(SS && SU){ const u = new SU(cmds.map(c => c.say).join(', ')); u.lang = 'hi-IN'; SS.cancel(); SS.speak(u) } }catch(e){} }
-    V.tvKey = ''; if(before !== V.ch.src) V.ex.sym = '';
+    V.tvKey = ''; if(before !== V.ch.src){ V.ex.sym = ''; V.tap = null; const pp = $('voPop'); if(pp) pp.hidden = true }
     mountChart(true);
   }
   function chipsHtml(){
@@ -255,7 +313,8 @@ export function voInit(D){
       box.innerHTML = `<div class="msg">${why}</div>`; return;
     }
     const W = box.clientWidth || 380, H = box.clientHeight || 460;
-    box.innerHTML = exSvg({bars, bid: L && L.b, ask: L && L.a, W, H, n: V.exN, off: 0, d, sel: null, ov: overlays(bars, V.ch, L && L.b)});
+    box.innerHTML = exSvg({bars, bid: L && L.b, ask: L && L.a, W, H, n: V.exN, off: 0, d, sel: null, ov: Object.assign(overlays(bars, V.ch, L && L.b), {tap: V.tap ? V.tap.px : 0})});
+    if(V.tap) drawPop();
   }
   setInterval(() => { if(V.ch.src === 'ex' && on()) exTick() }, 3000);
 
@@ -330,6 +389,9 @@ export function voInit(D){
     s.addEventListener('click', async e => {
       const t = e.target;
       if(t.closest('#voMic')){ listen(); return }
+      if(t.closest('[data-tclose]')){ closeTap(); return }
+      const tz = t.closest('[data-tz]'); if(tz && V.tap){ V.tap.px = +(V.tap.px + (tz.dataset.tz === '+' ? 1 : -1) * V.tap.step).toFixed(dg(V.sym)); drawPop(); exDraw(); return }
+      const tt = t.closest('[data-tt]'); if(tt){ tapPick(+tt.dataset.tt); return }
       if(t.closest('#voKb')){ V.kb = !V.kb; draw(); if(V.kb){ const x = $('voTxt'); if(x) x.focus() } return }
       if(t.closest('#voClose')){ V.orders = []; V.an = null; V.sent = null; V.edit = -1; draw(); return }
       const sw = t.closest('[data-vsrc]'); if(sw){ chartDo([{act: 'src', src: sw.dataset.vsrc, say: sw.dataset.vsrc === 'ex' ? 'Exness chart' : 'TradingView chart'}]); return }
@@ -344,7 +406,7 @@ export function voInit(D){
       const eg = t.closest('[data-veng]'); if(eg){ V.eng = eg.dataset.veng; D.LS.set('voEng', V.eng); draw(); return }
       const vp = t.closest('[data-vpx]'); if(vp){ const [i, v] = vp.dataset.vpx.split('|'), o = V.orders[+i]; if(o){ o.entry = +v; o.pxGuess = false; o.pxOk = true; o.dirGuess = false; o.dir = o.dirAuto ? '' : o.dir; V.sent = null; await recheck(); analyse() } return }
       const ls = t.closest('[data-vlang]'); if(ls){ V.lang = ls.dataset.vlang; D.LS.set('voLang', V.lang); draw(); return }
-      const vs = t.closest('[data-vsym]'); if(vs){ V.sym = vs.dataset.vsym; D.LS.set('voSym', V.sym); mountChart(); V.orders.forEach(o => { o.sym = V.sym }); if(V.orders.length){ await recheck(); analyse() } else draw(); return }
+      const vs = t.closest('[data-vsym]'); if(vs){ V.sym = vs.dataset.vsym; D.LS.set('voSym', V.sym); V.tap = null; { const pp = $('voPop'); if(pp) pp.hidden = true } mountChart(); V.orders.forEach(o => { o.sym = V.sym }); if(V.orders.length){ await recheck(); analyse() } else draw(); return }
       const edt = t.closest('[data-edit]'); if(edt){ V.edit = V.edit === +edt.dataset.edit ? -1 : +edt.dataset.edit; draw(); return }
       const ok = t.closest('[data-edok]'); if(ok){
         const i = +ok.dataset.edok, o = V.orders[i], w = s.querySelector(`.voed[data-i="${i}"]`); if(!o || !w) return;
@@ -354,8 +416,17 @@ export function voInit(D){
         V.edit = -1; V.sent = null; await recheck(); analyse(); return }
     });
     s.addEventListener('input', e => { if(e.target.id === 'voTxt') V.text = e.target.value });
+    /* chhoona: sirf ek ungli ka saaf tap (10px se kam hilna, 450ms se kam) — scroll / zoom / do ungli se kabhi nahi */
+    const P = new Map(); let tapT = null;
+    s.addEventListener('pointerdown', e => { if(!e.target.closest || !e.target.closest('#voTv')) return; P.set(e.pointerId == null ? 1 : e.pointerId, {x: e.clientX, y: e.clientY, t: now(), multi: P.size > 0}); if(P.size > 1) P.forEach(v => { v.multi = true }) });
+    s.addEventListener('pointermove', e => { const v = P.get(e.pointerId == null ? 1 : e.pointerId); if(v && Math.hypot(e.clientX - v.x, e.clientY - v.y) > 10) v.moved = true });
+    s.addEventListener('pointercancel', e => { P.delete(e.pointerId == null ? 1 : e.pointerId) });
+    s.addEventListener('pointerup', e => { const id = e.pointerId == null ? 1 : e.pointerId, v = P.get(id); P.delete(id); if(!v || v.multi || v.moved || e.isPrimary === false) return;
+      if(Math.hypot(e.clientX - v.x, e.clientY - v.y) > 10 || now() - v.t > 450) return;
+      if(tapT && now() - tapT < 350) return;   /* double tap = zoom, order nahi */
+      tapT = now(); openTap(e.clientX, e.clientY) });
     s.addEventListener('keydown', e => { if(e.target.id === 'voTxt' && e.key === 'Enter'){ const v = e.target.value.trim(); if(v) got([v]) } });
   }
   function show(){ layout(); bind(); draw(); mountChart(true); fitH = 0; setTimeout(fit, 60); D.accts().then(() => { if(on()) draw() }).catch(() => {}); watch() }
-  return {show, parse: (t, sym) => parseVoice(t, sym || V.sym), _V: V, _got: got, _send: send};
+  return {_tap: openTap, show, parse: (t, sym) => parseVoice(t, sym || V.sym), _V: V, _got: got, _send: send};
 }

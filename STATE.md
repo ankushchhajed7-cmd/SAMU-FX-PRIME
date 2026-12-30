@@ -1,5 +1,14 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.24 — 🎙 बोलो: Exness chart पर छूकर order (30 Dec 2026, user)
+- User: "अगर मैं मेरे हाथों से कहीं पे टच करूँ और वहाँ पे ऑप्शन आए कि यहाँ पे आपको क्या करना है, बाय लिमिट लगाना है या सेल लिमिट या स्टॉप या मार्केट ऑर्डर, और उस पर मैं क्लिक करूँ तो सेम ऑर्डर इमीडिएट प्लेस हो जाना चाहिए … फिर उसका एनालिसिस भी दे, बोलने का ऑप्शन भी रहने देना।"
+- **📈 Exness chart पर एक उंगली का साफ़ tap** (10px से कम हिलना, 450 ms से कम; scroll / खींचना / दो उंगली (zoom) / double tap = कुछ नहीं) → छुए भाव पर पीली dashed line + popup: भाव (− / + से 5m ATR का ~5% कदम), "बाज़ार से ऊपर / नीचे", ✕।
+- **सिर्फ़ सही types:** ask से ऊपर = SELL LIMIT, BUY STOP; bid से नीचे = BUY LIMIT, SELL STOP; हमेशा BUY MARKET, SELL MARKET (spread के बीच / भाव न मिले = सिर्फ़ MARKET)। हर type पर app की राय ✅ / ⚠ / ❌ (वही council `judge`, 90 sec cache) + "🧠 app: BUY 78%"।
+- **Type दबाना = order** (अलग ✓ नहीं): वही `checkOrder` (block हो तो toast, order नहीं), वही `putAll` → `/personalfx/orders` (बोलने वाले ✓ के साथ साझा)। DEMO default; REAL चुना हो तो लाल + `window.confirm`, "नहीं" = कुछ नहीं जाता। said = "छूकर: …", `live` नहीं भेजा (EA भाव नहीं खिसकाता), SL/TP/lot नहीं (PERSONAL FX संभालता)। भेजने पर popup + line बंद, नीचे sheet में status।
+- TradingView widget पर tap नहीं पकड़ा जा सकता (उनका iframe) — वहाँ popup नहीं। बोलकर / ⌨ order पहले जैसा।
+- Code: `voicechart.js` pxAt / tapTypes / tapStep (pure), `exchart.js` `ov.tap` line + svg पर data-hi/lo/top/ph/pw/w/h, `voicepage.js` openTap / drawPop / tapPick / putAll, CSS `.vopop`, `.extap`। Tests: voicechart +4 (कुल 288 pass); jsdom page 67/67 (scroll, दो उंगली, ऊपर / नीचे types, +, SELL LIMIT body, MARKET, ✕, REAL मना, TV, बोलना)।
+- पक्का नहीं: असली phone पर tap का अहसास, असली DEMO order।
+
 ## v1.1.23 — 🎙 बोलो: mic + chart एक नज़र में (30 Dec 2026, user)
 - User (photo, v1.1.22 पर Gemini ने "48 814 pe buy stop lagana" सही सुना → BUY STOP 48814): "स्टार्ट में इतने स्क्रीन में ट्रेडिंग का चार्ट और बोलो का क्वेश्चन दिखना चाहिए, एक ही नज़र में पूरा दिखना चाहिए"।
 - ऊपर पतली mic line: pair chips + 🎯 Gemini / 🎤 Chrome + हिं / En + 🔊 + ⌨ एक ही scroll line में, mic button 50px, एक line में "सुना: …"। उदाहरण / note हटे, लिखने का box ⌨ से खुलता।

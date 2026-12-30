@@ -33,7 +33,8 @@ import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 De
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.23';
+export const VERSION = '1.1.24';
+/* v1.1.24 (user 30 Dec): 🎙 page — Exness chart pe chhoo kar order: popup me sirf sahi types, type dabate hi order (DEMO default, REAL par confirm), bolna bhi saath */
 /* v1.1.23 (user 30 Dec, photo): 🎙 page — mic + chart ek nazar me (patli mic line, chart baaki screen, order neeche se sheet me) */
 /* v1.1.22 (user 30 Dec): 🎙 page par 📈 Exness | TradingView switch + bolkar chart command (S/R, trend line, EMA, RSI, सब हटाओ) — src/voicechart.js; exSvg me overlay (ov) */
 /* v1.1.21 (user 30 Dec, photo): 🎙 page ka TradingView chart bada — baayen tools ki patti + neeche ka note hataya, EMA / RSI wahi */
