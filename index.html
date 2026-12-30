@@ -39,6 +39,24 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 .tv .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:14px;text-align:center;padding:20px}
 /* v1.1.14 💧 ऑर्डर फ्लो · BTC 5m */
 nav button{white-space:nowrap}
+/* v1.1.20 🎙 बोलो */
+#s-vo .votop{border:1.5px solid transparent;background:linear-gradient(#0f0e0c,#0f0e0c) padding-box,var(--goldm) border-box}
+.vohd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.vohd b{color:var(--gold);font-size:15px}.vohd span{display:flex;gap:6px;flex-wrap:wrap}
+.vomic{width:100%;min-height:74px;border-radius:18px;border:0;font-size:22px;font-weight:700;color:#1a1408;background:linear-gradient(135deg,#f7e7a8,#d4a93a 45%,#c9ccd2 75%,#f5f6f8);box-shadow:0 4px 18px rgba(212,169,58,.35)}
+.vomic.live{background:linear-gradient(135deg,#ff8a7a,#e0463a);color:#fff;animation:vopulse 1s infinite}
+@keyframes vopulse{50%{box-shadow:0 0 0 10px rgba(224,70,58,.18)}}
+.vohear{margin:8px 2px;font-size:13px;color:var(--mu);min-height:18px}
+.vorow{display:flex;gap:6px;margin-top:6px;align-items:center}.vorow input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0a0907;color:inherit;font-size:15px}.vorow.sm{flex-wrap:wrap}
+.vocard.buy{border-left:4px solid #3ecf8e}.vocard.sell{border-left:4px solid #ff6b6b}
+.vobig{font-size:22px;font-weight:700;letter-spacing:.3px;margin-bottom:6px}.vobig .vopx{color:var(--gold)}.vobig small{font-size:12px;color:var(--mu);font-weight:400}
+.vock{list-style:none;padding:0;margin:6px 0;font-size:13px;line-height:1.55}
+.voan{border-radius:12px;padding:9px 11px;margin:8px 0;background:#14120e;border:1px solid var(--line);font-size:13.5px}.voan ul{margin:5px 0 4px 16px;padding:0}.voan small{color:var(--mu)}
+.voan.pos{border-color:#3ecf8e}.voan.neg{border-color:#ff6b6b}.voan.gold{border-color:var(--gold)}.voan.busy{color:var(--gold)}
+.voed{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.voed input,.voed select{padding:9px;border-radius:9px;border:1px solid var(--line);background:#0a0907;color:inherit;font-size:15px;min-width:0}
+.vobtns{display:flex;gap:8px;margin-top:10px;align-items:center}.vobtns .big{flex:1;min-height:56px;font-size:18px;margin-top:0}.vobtns .big:disabled{opacity:.45}.vobtns .realb{background:#b3261e!important;color:#fff}
+.votv{height:380px;border-radius:12px;overflow:hidden;background:#0b0b0b;margin:4px 0 6px}.votv .msg{padding:14px;color:var(--mu)}
+.vohist{padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+
 #s-of .oftop{margin-top:0;border:1.5px solid transparent;background:linear-gradient(#0f0e0c,#0f0e0c) padding-box,var(--goldm) border-box;padding:9px 12px}
 .ofhd{display:flex;align-items:baseline;gap:8px}.ofhd b{font:800 18px Cinzel,Hind,serif;background:var(--goldm);-webkit-background-clip:text;background-clip:text;color:transparent}.ofhd span{font-size:13px;color:var(--mu)}.ofhd .src{margin-left:auto}.ofhd .src.onl{color:var(--up)}.ofhd>*{white-space:nowrap}
 .ofrow{display:flex;justify-content:space-between;font-size:13.5px;color:#c9ced3;margin-top:3px;font-variant-numeric:tabular-nums}.ofrow b{color:var(--gold)}
@@ -211,8 +229,8 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--gold);font-weight:600
 .steps li.stop{opacity:.45}.steps li.stop span{color:var(--mu)}
 .helpc{border-color:#5a2a2a}.helpc b{color:var(--gold)}ol.help{margin:6px 0 10px;padding-left:20px;line-height:1.55;font-size:14px}ol.help li{margin:4px 0}
 .code{font-family:ui-monospace,monospace;font-size:12px;background:#0c0b09;border:1px solid #2a251c;border-radius:8px;padding:8px;word-break:break-all;user-select:all;color:#e9e2cf}
-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(6,1fr);background:#0a0907;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
-nav button{min-height:62px;border:0;background:none;font-size:11.5px;color:var(--mu);display:grid;place-items:center;padding:6px 0}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(7,1fr);background:#0a0907;border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav button{min-height:62px;border:0;background:none;font-size:10.5px;color:var(--mu);display:grid;place-items:center;padding:6px 0}
 nav button i{font-style:normal;font-size:20px}
 nav button.on{color:var(--gold)}
 .seg{display:flex;background:#0c0b09;border:1px solid var(--line);border-radius:13px;padding:3px}
@@ -590,6 +608,9 @@ body.desk .cosetup{font-size:15px;margin-top:0}
   <div class="risk">Signal analysis है, guarantee नहीं। Trading में जोखिम है।</div>
  </section>
 
+ <!-- v1.1.20 (user 30 Dec): 🎙 बोलकर order -->
+ <section class="scr" id="s-vo"></section>
+
  <!-- v1.1.14 (user 29 Dec): 💧 ऑर्डर फ्लो · BTC 5m -->
  <section class="scr" id="s-of">
   <div class="ofL">
@@ -685,7 +706,7 @@ body.desk .cosetup{font-size:15px;margin-top:0}
  </section>
 
  <div id="inapp" class="inapp" hidden><div class="inbar"><button id="inBack" type="button">← वापस</button><b id="inTitle"></b></div></div>
- <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-of"><i>💧</i>Order Flow</button><button data-s="s-scr"><i>📡</i>Screener</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-inv"><i>🕵</i>EA जाँच</button><button data-s="s-more"><i>☰</i>और</button></nav>
+ <nav id="nav"><button class="on" data-s="s-an"><i>🔍</i>Analysis</button><button data-s="s-of"><i>💧</i>Order Flow</button><button data-s="s-vo"><i>🎙</i>बोलो</button><button data-s="s-scr"><i>📡</i>Screener</button><button data-s="s-gold"><i>🥇</i>Gold</button><button data-s="s-inv"><i>🕵</i>EA जाँच</button><button data-s="s-more"><i>☰</i>और</button></nav>
 </div>
 <div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
