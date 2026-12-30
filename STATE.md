@@ -1,5 +1,19 @@
 # STATE — SAMU FX PRIME
 
+## v1.1.20 — 🎙 बोलो: बोलकर MT5 order (30 Dec 2026, user)
+- User: "मैं जिस point पे बोलूं वहां order लगना चाहिए MT5 में, voice से" + "ऑर्डर लगाने का डिसीजन सही है या गलत ... 1, 2, 4, 5 सेकंड अपना एनालिसिस ... डिसीजन मेरा रहेगा फाइनल" + "उसी पेज पे लाइव ट्रेडिंग व्यू" + "हाँ, बनाओ" + "सेल लिमिट, बाय लिमिट या मार्केट ऑर्डर ... बाय स्टॉप, इस तरह से बोलना है ... पर्सनल इफेक्ट्स में ऑलरेडी इनबिल्ड है" (SL / TP ज़रूरी नहीं)।
+- नीचे 7वाँ tab **🎙 बोलो** (`s-vo`)। Files: `src/voice.js` (pure: समझना, जाँच, राय, order body), `src/voicepage.js` (page)। Nav अब 7 हिस्से (font 10.5px)।
+- **Mic:** Chrome का SpeechRecognition (मुफ़्त, internet चाहिए), हिंदी / English mic switch, 4 अंदाज़े में से सबसे पूरा। कोई Gemini / AI नहीं। Mic न हो (APK / दूसरा browser) तो लिखने का box + ▶ समझो।
+- **समझना:** symbol (gold / गोल्ड / सोना, oil / ऑयल / तेल, BTC / बिटकॉइन, यूरो डॉलर जैसे forex), BUY / SELL, LIMIT / STOP / MARKET, भाव (Devanagari अंक, "पॉइंट", 3,562 वाला comma), SL / TP / lot (वैकल्पिक)। Pair न बोलें = ऊपर चुना (🥇 / 🛢 / ₿)। "और" से 2 order (buy limit + sell limit) एक ही batch में — EA दोनों pending रखता है। Type न बोला = भाव से अंदाज़ा (लिखा "type अंदाज़ा")। STOP LIMIT = साफ़ मना (EA नहीं लेता)।
+- **पढ़कर दिखाना:** बड़े अक्षर "SELL LIMIT XAUUSD 3562.00", 🔊 पढ़कर सुनाना (बंद कर सकते), ✎ से सुधार।
+- **जाँच (❌ = order नहीं जाता):** LIMIT / STOP सही तरफ़ (Exness feed के bid / ask से, नहीं तो app का भाव और लिखा), भाव 3% से दूर = ❌ (गलत सुना), 1% = ⚠, बोला SL / TP सही तरफ़, भाव न मिले तो LIMIT / STOP नहीं।
+- **App की राय (सिर्फ़ सलाह):** वही council (5 ग्रुप) जो ANALYSIS चलाता — ✅ साथ / ⚠ कमज़ोर / ❌ उल्टा + ग्रुप ▲▼, ATR (5m) में दूरी, पिछले ~1 घंटे का high / low, news / spread। LIMIT उल्टी दिशा में हो तो सिर्फ़ ⚠ (भरने के लिए भाव पहले उधर जाना ही है)। कोई record / paper नहीं बनता।
+- **भेजना:** सिर्फ़ ✓ MT5 में लगाओ पर। पुराना रास्ता `/personalfx/orders` (src "SAMU FX PRIME 🎙", strat "VOICE", `live` नहीं भेजते ताकि EA भाव न खिसकाए, exp 0 = EA का AppPendingExpiryMin 60)। Account = पहला online DEMO; REAL सिर्फ़ Settings में चुना हो, लाल button + दोबारा पूछना। 2 मिनट पुराना = भाव फिर जाँचकर दोबारा दबाना। EA का हाल card पर + पिछले 20 order।
+- **PERSONAL FX में कोई बदलाव नहीं (user का चुनाव):** EA app का SL / TP / lot नहीं पढ़ता — बोला हुआ SL / TP / lot सिर्फ़ record में; lot, lock, trail चालू Strategy के नियम से। Strategy 9 चुनी हो तो EA ये order SKIP करता है। LIMIT / STOP 60 मिनट में न भरे तो EA हटाता। उसी pair पर नया app pending (दूसरे batch का) पुराना pending हटाता है (EA का पुराना नियम)।
+- **Chart:** TradingView widget (5m, RSI + EMA, pair बदल सकते) + "📺 TradingView app में" link। अपना TradingView login / MILLIONAIRE NEXUS (paid) app के अंदर नहीं आ सकता — page पर लिखा, उपाय phone का split screen।
+- जाँच: tests/voice.test.mjs (12) — कुल 268 pass। jsdom: नकली mic → SELL LIMIT 3562 → जाँच → राय ⚠ → ✓ → order body (live नहीं) → "MT5 पर लगा"; buy limit ऊपर = ❌ + button बंद; ✎ से BUY STOP = ✅; 2 order एक batch; REAL = लाल + confirm; REAL चुना न हो = कुछ नहीं जाता (20/20)। पूरा app.js jsdom में खुला, 🎙 tab चला।
+- **पक्का नहीं:** असली Android Chrome का mic Hindi अंक कैसे लिखता है (ज़्यादातर अंक में; "पैंतीस सौ बासठ" जैसे लंबे शब्द नहीं समझता — ✎ से ठीक करें); असली VPS पर DEMO order। APK में mic शायद न चले।
+
 ## v1.1.19 — 🥇 Gold से वापस आने का बटन (30 Dec 2026, user)
 - User (screenshot): "गोल्ड ऑप्शन में जाने के बाद बैक आने के लिए बटन नहीं है ... अभी डायरेक्ट ऐप से बाहर निकलना पड़ता है"।
 - वजह: 🥇 Gold tab के "Gold Killer खोलो" / "AI Gold खोलो" साधारण link थे, पूरा app उसी window में SAMUSIGNAL-AI के page पर चला जाता था, SAMU FX PRIME में लौटने का रास्ता नहीं।

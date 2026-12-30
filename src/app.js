@@ -26,13 +26,15 @@ import {parseKeys, keysLink} from './keyslink.js';   /* v1.1.1 📋 laptop link 
 import {chiefHtml, cardsHtml, footHtml} from './deskui.js';   /* v1.1.2 laptop = Design A (Command Center) */
 import {usdPer} from './train.js';
 import {ED_URL, demoHtml, edValid} from './emademo.js';   /* v1.1.12 📈 EMA Demo */
-import {ofInit} from './orderflowpage.js';   /* v1.1.14 💧 ऑर्डर फ्लो */
+import {ofInit} from './orderflowpage.js';
+import {voInit} from './voicepage.js';   /* v1.1.20 🎙 बोलकर order */   /* v1.1.14 💧 ऑर्डर फ्लो */
 import {scanAll} from './screener.js';
 import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 Dec: sirf STRONG BULLISH / STRONG BEARISH) */
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.19';
+export const VERSION = '1.1.20';
+/* v1.1.20 (user 30 Dec): 🎙 बोलो page — bolkar order (src/voice.js, voicepage.js): padhkar dikhana, jaanch, app ki raay (council), aapka ✓ -> PERSONAL FX (purana raasta, EA ke niyam) */
 /* v1.1.14 (user 29 Dec): 💧 ऑर्डर फ्लो · BTC 5m page (src/orderflow.js, orderflowui.js, orderflowpage.js) — pehle minute par 5 check, ANALYSIS / AUTO / TONE, paper record, MT5 DEMO (PERSONAL FX v11.33 Strategy 9) */
 /* v1.1.12 (user 29 Dec): 📈 EMA Demo — EA जाँच tab me $100 ke paper khaate (Lab ka GitHub Action, src/emademo.js). Sirf dikhana, koi order nahi. */
 /* v1.1.11 (user 28 Dec): Chart नंबर 1 me 📈 Exness / TradingView switch — Exness = VPS ke Exness MT5 (Data Feed EA, Firebase /feed) ki 5m candles + bid / ask / spread se app ka apna chart (US OIL, gold, BTC aur baaki pair) */
@@ -725,6 +727,7 @@ const AUTO_SEC = 15e3, AUTO_LATE = 55e3;
    har 5m candle ke 2:30 par ek ANALYSIS (v1.0.32 se pehle wala). Har-minute wala band. */
 const autoNext = (now = Date.now()) => { const t0 = Math.floor(now / 300e3) * 300e3; return now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT };
 const toneNext = (now = Date.now()) => { const t0 = Math.floor(now / 300e3) * 300e3; return now - t0 < AUTO_AT ? t0 + AUTO_AT : t0 + 300e3 + AUTO_AT };
+let VOP = null;   /* v1.1.20 🎙 बोलो page */
 let OFP = null; const ofAuto = () => !!(OFP && OFP.auto());   /* v1.1.14 💧 ऑर्डर फ्लो page */
 const AU = {on: false, lock: null, last: 0, res: '', planNx: 0, feedOk: true, y: null, sig: null, sigTill: 0, sigLast: {}};
 /* v1.0.24 (user 21 Dec 2026): screen band hone par bhi TONE. AUTO + TONE dono chalu = peeche bahut dheemi (sunai na de) awaaz
@@ -1090,7 +1093,7 @@ $('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
-  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw(); if(S.cfg.chart !== 'tv'){ exDraw(); exTick(true) } } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invShow(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-of') OFP.show(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw(); if(S.cfg.chart !== 'tv'){ exDraw(); exTick(true) } } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invShow(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-of') OFP.show(); if(b.dataset.s === 's-vo') VOP.show(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
 /* ---------- v1.1.19 (user 30 Dec 2026: "गोल्ड ऑप्शन में जाने के बाद बैक आने के लिए बटन नहीं है") ----------
    🥇 Gold के link (Gold Killer, AI Gold) अब app ke andar (iframe), upar "← वापस". Phone ka back bhi wapas laata hai (history entry).
    Band karne par iframe hata dete hain: peeche kuch nahi chalta, aur uske andar ki history bhi saaf. Gold Killer ka kaam waisa hi. */
@@ -1414,6 +1417,33 @@ OFP = ofInit({LS, esc, toast, csv: (n, rows) => dlCsv(n, objCsv(rows)), news: ()
   signal: (label, n) => { if(S.cfg.tone){ sigRing(label); AU.sigOf = true } notify(n, toast) }, ringing: () => !!(S.cfg.tone && AU.sigOf && AU.sigTill > Date.now()),
   bg: () => { const b = bgState(); return {tone: !!S.cfg.tone, playing: b.playing, why: b.why} },
   autoChanged: () => { if(ofAuto()) wake(); else { toneReset(); if(!AU.on){ try{ if(AU.lock) AU.lock.release() }catch(e){} AU.lock = null } } bgSync() }});
+
+/* ---------- v1.1.20 🎙 बोलकर order (user 30 Dec 2026) ---------- */
+async function voQuote(sym){
+  const s = keys();
+  try{ const st = await feedStatus(s); if(st.ok){ const L = await feedLive(s, 2500), q = L[feedKey(sym, L)]; if(q && q.b > 0) return {bid: +q.b, ask: +q.a > 0 ? +q.a : +q.b, src: 'mt5'} } }catch(e){}
+  try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0) return {bid: q.p, ask: q.p + (q.sp || 0), src: 'td'} }catch(e){}
+  return null;
+}
+/* wahi council (phone = 5 ग्रुप) jo ANALYSIS chalata hai — sirf raay, koi order / record nahi */
+async function voAnalyze(sym){
+  await refreshNews(false);
+  const s = keys(), sp = SPECS[sym], now = Date.now();
+  await feedStatus(s, true);
+  const [g15, g1h, g5] = await Promise.all([ser(s, sym, '15min', 300, true), ser(s, sym, '1h', 300, true), ser(s, sym, '5min', 300, true)]);
+  let g1 = null; try{ g1 = await ser(s, sym, '1min', 150, false) }catch(e){ g1 = null }
+  let live = 0, qsp = 0; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0){ live = q.p; qsp = q.sp || 0 } }catch(e){}
+  if(!(live > 0)) live = g5.bars[g5.bars.length - 1].c;
+  let p5 = null; try{ p5 = pressure5({b1: g1 ? g1.bars : [], b5: g5.bars, live, now, sym, T: sym === 'XAU/USD' ? await scalpTab() : null}); await addRealFlow(p5, sym, now) }catch(e){ p5 = null }
+  let bn = null; const bs = BN_SYM[sym]; if(bs){ try{ bn = await binanceKlines(bs) }catch(e){ bn = null } }
+  const recL = S.brainL.filter(e => e.sym === sym && e.ck), st = brainStats(recL), stOk = brainStats(recL.filter(e => e.q === 'ok')), lk = S.lock || {};
+  const B = council({p5, b1: g1 ? g1.bars : [], b5: g5.bars, b15: g15.bars, b1h: g1h.bars, live, sym, now, d: sp.d, per: usdPer(sym), sp: spreadOf(qsp, spread(sym)), spDef: spread(sym),
+    news: {ok: !!S.news.ok, why: S.news.why, locked: !!lk.locked, next: lk.next, until: lk.until, ev: lk.ev}, bn, rec: {n: st.n, win: st.win, sum: st.sum, ok: {n: stOk.n, win: stOk.win}}, src: {feed: g5.src, at: now},
+    mkt: marketState(now, sym, g5.bars.length ? g5.bars[g5.bars.length - 1].t : null, 300e3), grp: true});
+  return {B, b5: g5.bars, live};
+}
+VOP = voInit({LS, esc, toast, defSym: () => S.sym, tvSym, brokerName, quote: voQuote, analyze: voAnalyze, hint: o => hintOf(o, S.mt5.accts),
+  acctList: () => S.mt5.accts, pick: () => S.mt5.pick, accts: async () => { if(Date.now() - S.mt5.at > 20e3) await loadAccts() }, orderKey, putOrder: (k, b) => putOrder(keys(), k, b), getOrder: k => getOrder(keys(), k)});
 
 /* ---------- refresh: purana cache hatao, naya version lo ---------- */
 $('refBtn').onclick = async () => {
