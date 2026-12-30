@@ -1,4 +1,4 @@
-/* SAMU FX PRIME v1.1.14 — 💧 ऑर्डर फ्लो · BTC 5m page ka chalana (user 29 Dec 2026).
+/* SAMU FX PRIME v1.1.14 — 💧 ऑर्डर फ्लो · BTC 5m page ka chalana (user 29 Dec 2026). v1.1.18: net na mile to 2:00 tak phir koshish, 6 Binance pate.
    🔍 ANALYSIS: pehla minute chal raha ho to 1:00 par jawab; 1:00–2:00 me turant; uske baad WAIT (der).
    🤖 AUTO: har 5m candle ke 1:00 par apne aap (app khulte hi hamesha BAND, purane AUTO jaisa). 🔔 TONE: wahi purana button / awaaz.
    Data: Binance BTCUSDT spot (data-api.binance.vision, na mile to api.binance.com) — bina key. Spread / Exness bhaav: MT5 Data Feed chalu ho to.
@@ -7,7 +7,15 @@ import {parseK, mergeK, slot, minutes, analyse, settle, OFR, M1, M5, M15, H1} fr
 import {liveHtml, resultHtml, checksHtml, recordHtml, bgLine, hm, mmss} from './orderflowui.js';
 import {newsLock} from './news.js';
 
-export const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'];
+/* v1.1.18: zyada Binance pate (ek na mile to agla). Sab bina key, wahi /api/v3 */
+export const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com', 'https://api2.binance.com', 'https://api3.binance.com', 'https://api4.binance.com'];
+/* v1.1.18 (user: "फ़ोन बंद होने पर ये एरर आ रहा है, बाइनेंस तक नहीं पहुंचा"): net na mile to ruk-ruk kar phir koshish.
+   k = kitni baar fail -> agli koshish kitne ms baad (2, 3, 5, 8, 10, 10 … sec) */
+export const retryGap = k => [2000, 3000, 5000, 8000][k] || 10000;
+/* jaanch kyon chhooti — record me chhota sa kaaran (phone par asli wajah pata chale) */
+export function missWhy({online, hidden, msg}){
+  return (online === false ? 'net बंद' : /HTTP/.test(msg || '') ? 'Binance ' + ((/HTTP (\d+)/.exec(msg) || [])[1] || 'मना') : /नहीं आया/.test(msg || '') ? 'देर से जवाब' : /पूरा नहीं/.test(msg || '') ? 'data अधूरा' : 'जुड़ नहीं पाए') + (hidden ? ' · स्क्रीन बंद' : '');
+}
 export const SEND_TILL = 150e3, EA_MIN = 11.33, SP_DEF = 6.4;
 /* EA ka version Strategy 9 jaanta hai? (purana EA is order ko aam order samajh leta — isliye button band) */
 export const eaOk = a => !!(a && (a.flow === true || parseFloat(a.ea) >= EA_MIN));
@@ -31,13 +39,17 @@ export function ofInit(D){
   const now = () => Date.now() + O.off, vis = () => document.visibilityState === 'visible', on = () => $('s-of').classList.contains('on') && vis();
   const save = () => { LS.set('ofRec', O.rec.slice(0, 500)); LS.set('ofLog', O.log.slice(0, 300)); LS.set('ofMt5', O.mt5.slice(0, 100)) };
 
-  async function bn(path, ms = 5000){
-    let last = null;
-    for(let k = 0; k < HOSTS.length; k++){ const h = (O.host + k) % HOSTS.length, ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
+  async function bn(path, ms = 6000){
+    let last = null; const t = Date.now();
+    for(let k = 0; k < HOSTS.length; k++){ if(k && Date.now() - t > 14e3) break;   /* ek call 14 sec se zyada nahi */
+      const h = (O.host + k) % HOSTS.length, ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
       try{ const r = await fetch(HOSTS[h] + '/api/v3/' + path, {cache: 'no-store', signal: ac.signal}); if(!r.ok) throw new Error('Binance HTTP ' + r.status); const j = await r.json(); O.host = h; return j }
-      catch(e){ last = e && e.name === 'AbortError' ? new Error('Binance 5 sec में नहीं आया') : e }finally{ clearTimeout(tm) } }
+      catch(e){ last = e && e.name === 'AbortError' ? new Error(`Binance ${Math.round(ms / 1000)} sec में नहीं आया`) : e }finally{ clearTimeout(tm) } }
     throw new Error(last && /HTTP|नहीं आया/.test(last.message) ? last.message : 'Binance तक नहीं पहुँचे');
   }
+  /* ms tak ruko; net wapas aaye ya screen chalu ho to turant uth jao */
+  const nap = ms => new Promise(res => { let tm = 0; const f = () => { clearTimeout(tm); window.removeEventListener('online', f); document.removeEventListener('visibilitychange', g); res() }, g = () => { if(vis()) f() };
+    tm = setTimeout(f, ms); window.addEventListener('online', f); document.addEventListener('visibilitychange', g) });
   const kl = async (iv, limit, x = '') => parseK(await bn(`klines?symbol=BTCUSDT&interval=${iv}&limit=${limit}${x}`));
   /* phone ki ghadi aage-peeche ho to Binance ke samay se theek */
   async function clock(){ if(O.offAt && Date.now() - O.offAt < 600e3) return; try{ const a = Date.now(), j = await bn('time', 4000), b = Date.now(); if(j && j.serverTime > 0){ O.off = Math.round(j.serverTime - (a + b) / 2); O.offAt = b } }catch(e){} }
@@ -51,24 +63,34 @@ export function ofInit(D){
   }
   function drawLive(){
     const n = now(), t0 = slot(n), R = minutes(O.m1, t0, n), last = O.m1[O.m1.length - 1];
-    $('ofLive').innerHTML = O.m1.length ? liveHtml(R, last && last.c) : `<div class="note">${O.liveErr ? '⚠ ' + D.esc(O.liveErr) + ' — internet देखें' : 'Binance से BTC का data ला रहे हैं…'}</div>`;
-    const st = $('ofSt'); st.textContent = O.ok ? '● live · Binance' : O.liveErr ? '○ data रुका' : '…'; st.className = 'src' + (O.ok ? ' onl' : '');
+    $('ofLive').innerHTML = O.m1.length ? liveHtml(R, last && last.c) + (O.liveErr ? `<div class="note ofrc">🔄 Binance से फिर जुड़ रहे हैं, ऊपर आख़िरी मिला data है (${hm(last.t + M1)} तक)।</div>` : '') : `<div class="note">${O.liveErr ? '⚠ ' + D.esc(O.liveErr) + ' — internet देखें' : 'Binance से BTC का data ला रहे हैं…'}</div>`;
+    const st = $('ofSt'); st.textContent = O.ok ? '● live · Binance' : O.liveErr ? '○ फिर जुड़ रहे हैं…' : '…'; st.className = 'src' + (O.ok ? ' onl' : '');
   }
 
   /* ---------- jaanch ---------- */
   async function exness(){
     try{ const x = await Promise.race([D.feedBtc(), new Promise(r => setTimeout(() => r(null), 1500))]); return x && x.bid > 0 ? x : null }catch(e){ return null }
   }
+  /* 1m + 15m + 1h candles + Exness bhaav (pehla minute pakka band hone tak) */
+  async function fetchAll(t0){
+    await clock();
+    let m1 = null, ex = null, m15 = null, h1 = null;
+    for(let k = 0; k < 5; k++){
+      const q = await Promise.all([kl('1m', 150), m15 || kl('15m', 100), h1 || kl('1h', 100), k ? ex : exness()]); [m1, m15, h1, ex] = q; O.m1 = mergeK(O.m1, m1);
+      if(m1.some(x => x.t === t0) && m1.some(x => x.t >= t0 + M1)) return {m1, m15, h1, ex};   /* pehla minute pakka band */
+      if(k === 4) throw new Error('पहले मिनट का data पूरा नहीं आया'); await new Promise(r => setTimeout(r, 1200));
+    }
+  }
   async function run(t0, why){
-    if(O.busy) return; O.busy = true; O.err = ''; O.armed = 0; O.done = t0; draw();
+    if(O.busy) return; O.busy = true; O.err = ''; O.errT0 = 0; O.tries = 0; O.tryWhy = ''; O.armed = 0; O.done = t0; draw();
     try{
-      await clock();
-      let m1 = null, ex = null, m15 = null, h1 = null;
-      for(let k = 0; k < 5; k++){
-        const q = await Promise.all([kl('1m', 150), k ? m15 : kl('15m', 100), k ? h1 : kl('1h', 100), k ? ex : exness()]); [m1, m15, h1, ex] = q; O.m1 = mergeK(O.m1, m1);
-        if(m1.some(x => x.t === t0) && m1.some(x => x.t >= t0 + M1)) break;   /* pehla minute pakka band */
-        if(k === 4) throw new Error('पहले मिनट का data पूरा नहीं आया'); await new Promise(r => setTimeout(r, 1200));
+      /* v1.1.18: ek baar net na mile to jaanch nahi chhodni — 2:00 (entry ki hadd) tak ruk-ruk kar phir koshish */
+      let F = null; const end = t0 + OFR.late - 4000;
+      for(;;){
+        try{ F = await fetchAll(t0); break }
+        catch(e){ if(now() + retryGap(O.tries) > end) throw e; O.tryWhy = e && e.message || ''; O.tries++; draw(); if(on()) drawLive(); await nap(retryGap(O.tries - 1)) }
       }
+      const {m1, m15, h1, ex} = F;
       const n = now(), px = m1[m1.length - 1].c, L = newsLock('BTC/USD', D.news().ev || [], n);
       const a = analyse({m1, m15: m15.filter(x => x.t + M15 <= n), h1: h1.filter(x => x.t + H1 <= n), t0, px, sp: ex && ex.sp > 0 ? ex.sp : SP_DEF, news: {locked: L.locked, ok: D.news().ok}});
       if(!a) throw new Error('candles कम आईं');
@@ -81,7 +103,10 @@ export function ofInit(D){
         D.accts();
       }
       save();
-    }catch(e){ O.err = e && e.message || 'नहीं चला'; O.a = null; if(why === 'auto' && now() < t0 + OFR.late - 5000) O.done = 0 }
+    }catch(e){
+      O.err = e && e.message || 'नहीं चला'; O.errT0 = t0; O.errHid = !vis(); O.errOff = navigator.onLine === false; O.a = null;
+      if(!O.log.some(l => l.t0 === t0)){ O.log = [{t0, at: now(), f: 'ERR', w: missWhy({online: !O.errOff, hidden: O.errHid, msg: O.err}), tr: O.tries, c: []}, ...O.log]; save() }
+    }
     finally{ O.busy = false; draw(); drawLive(); drawRec() }
     if(O.a && O.a.t0 === t0 && O.a.final !== 'NO' && on()) $('ofRes').scrollIntoView({behavior: 'smooth', block: 'center'});   /* BUY / SELL + MT5 button saamne */
   }
@@ -143,8 +168,8 @@ export function ofInit(D){
   function draw(){
     const n = now(), t0 = slot(n), b = O.a && O.a.final !== 'NO' ? btn() : {can: false, t: ''};
     const kind = O.busy ? 'busy' : O.err ? 'err' : O.armed && O.armed === t0 ? 'wait1' : O.a ? 'a' : 'idle', ring = D.ringing();
-    const V = {kind, a: O.a, err: O.err, shift: O.a && O.exn ? O.exn.bid - O.a.px : 0, exn: O.exn, canSend: b.can, btn: b.t, mt5: mt5Line(), ring};
-    $('ofRes').innerHTML = resultHtml(V); $('ofChk').innerHTML = kind === 'a' ? checksHtml(O.a) : ''; O.rkey = kind + (O.a ? O.a.t0 : '') + ring + b.can + !!O.sent;
+    const V = {kind, a: O.a, err: O.err, errT0: O.errT0, errHid: O.errHid, errOff: O.errOff, auto: O.auto, tries: O.tries, tryWhy: O.tryWhy, shift: O.a && O.exn ? O.exn.bid - O.a.px : 0, exn: O.exn, canSend: b.can, btn: b.t, mt5: mt5Line(), ring};
+    $('ofRes').innerHTML = resultHtml(V); $('ofChk').innerHTML = kind === 'a' ? checksHtml(O.a) : ''; O.rkey = kind + (O.a ? O.a.t0 : '') + ring + b.can + !!O.sent + O.auto;
     tickUI();
   }
   function drawRec(){ const op = [...$('ofRec').querySelectorAll('details')].map(d => d.open); $('ofRec').innerHTML = recordHtml(O.rec, O.mt5, O.log); [...$('ofRec').querySelectorAll('details')].forEach((d, i) => { d.open = !!op[i] }) }
@@ -171,12 +196,15 @@ export function ofInit(D){
     if(O.armed && O.armed < t0){ O.armed = 0; if(on()) draw() }
     if(Date.now() - O.setAt > 10e3){ O.setAt = Date.now(); settleAll(); if(O.auto || on()) watchMt5() }
     if(!on()) return;
-    live(); tickUI(); const k = (O.busy ? 'busy' : O.err ? 'err' : O.armed && O.armed === t0 ? 'wait1' : O.a ? 'a' : 'idle') + (O.a ? O.a.t0 : '') + D.ringing() + (O.a && O.a.final !== 'NO' ? btn().can : false) + !!O.sent; if(k !== O.rkey) draw();
+    live(); tickUI(); const k = (O.busy ? 'busy' : O.err ? 'err' : O.armed && O.armed === t0 ? 'wait1' : O.a ? 'a' : 'idle') + (O.a ? O.a.t0 : '') + D.ringing() + (O.a && O.a.final !== 'NO' ? btn().can : false) + !!O.sent; if(k + O.auto !== O.rkey) draw();
   }
 
   $('ofGo').onclick = press; $('ofAuto').onclick = () => setAuto(!O.auto);
   $('ofRes').addEventListener('click', e => { if(e.target.closest('#ofMt5')) send() });
   $('ofRec').addEventListener('click', e => { if(e.target.closest('#ofCsv')) D.csv('order flow record', O.rec.map(r => ({samay: new Date(r.at).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata'}), disha: r.dir, entry: r.e, sl_doori: r.sld, spread: r.sp, flow: r.fl, volume_guna: r.vr, nateeja: r.res, bahar: r.x || '', usd_001: r.res && r.res !== 'NA' ? +(r.pnl * OFR.lot).toFixed(2) : ''}))) });
+  /* v1.1.18: net wapas aaye ya screen chalu ho to live data turant (purana data dikhta rahta hai) */
+  window.addEventListener('online', () => { O.liveAt = 0; if(on()) live(true) });
+  document.addEventListener('visibilitychange', () => { if(vis() && $('s-of').classList.contains('on')){ live(true); draw() } });
   setInterval(tick, 1000);
   return {show(){ draw(); drawRec(); drawLive(); autoUI(); live(true); D.accts() }, auto: () => O.auto, start(){ setAuto(true) }, stop(){ if(O.auto) setAuto(false) }, _: O, run, press};
 }

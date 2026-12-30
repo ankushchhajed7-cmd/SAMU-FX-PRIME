@@ -95,3 +95,25 @@ test('app: naya tab, teeno button, tone / AUTO purane jaise, sw me file', () => 
   for(const f of ['orderflow.js', 'orderflowui.js', 'orderflowpage.js']) assert.ok(W.includes('src/' + f), f);
   assert.match(A, /if\(OFP\) OFP\.stop\(\)/); assert.match(P, /!x\.real/); assert.match(P, /if\(!confirm\(/);
 });
+
+/* v1.1.18 (user: "फ़ोन बंद होने पर ये एरर आ रहा है, बाइनेंस तक नहीं पहुंचा"): ek baar net na mile to jaanch na chhode */
+test('v1.1.18 net na mile: ruk-ruk kar phir koshish, saaf wajah, record me chhooti jaanch', async () => {
+  const {retryGap, missWhy, HOSTS} = await import('../src/orderflowpage.js');
+  const {errText, resultHtml, recordHtml} = await import('../src/orderflowui.js');
+  assert.deepEqual([0, 1, 2, 3, 4, 9].map(retryGap), [2000, 3000, 5000, 8000, 10000, 10000]);
+  assert.ok(HOSTS.length >= 6 && HOSTS[0] === 'https://data-api.binance.vision' && HOSTS.includes('https://api3.binance.com'));
+  assert.equal(missWhy({online: false, hidden: true, msg: ''}), 'net बंद · स्क्रीन बंद');
+  assert.equal(missWhy({online: true, hidden: false, msg: 'Binance HTTP 451'}), 'Binance 451');
+  assert.equal(missWhy({online: true, hidden: true, msg: 'Binance तक नहीं पहुँचे'}), 'जुड़ नहीं पाए · स्क्रीन बंद');
+  const t0 = Date.UTC(2026, 11, 30, 4, 50);   /* 10:20 AM IST */
+  const a = errText({auto: true, err: 'Binance तक नहीं पहुँचे', errT0: t0, errHid: true});
+  assert.match(a, /10:20 AM वाली candle/); assert.match(a, /AUTO अगली candle पर अपने आप/); assert.match(a, /10:26 AM/); assert.doesNotMatch(a, /ANALYSIS दबाएँ/);
+  assert.match(errText({auto: false, err: 'x', errT0: t0}), /ANALYSIS दबाएँ/);
+  assert.match(resultHtml({kind: 'busy', tries: 2, tryWhy: 'Binance तक नहीं पहुँचे'}), /फिर कोशिश कर रहे हैं \(3\)/);
+  assert.match(resultHtml({kind: 'busy'}), /जाँच चल रही है/);
+  const h = recordHtml([], [], [{t0, at: t0 + 115e3, f: 'ERR', w: 'net बंद · स्क्रीन बंद', tr: 4, c: []}]);
+  assert.match(h, /जाँच छूटी/); assert.match(h, /5 कोशिश/);
+  const src = readFileSync('src/orderflowpage.js', 'utf8');
+  assert.match(src, /addEventListener\('online'/);
+  assert.match(src, /for\(;;\)\{[\s\S]{0,120}fetchAll\(t0\)[\s\S]{0,200}nap\(retryGap/);
+});

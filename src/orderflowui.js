@@ -31,11 +31,18 @@ export function bgLine(B){
   return {c: '', t: ''};
 }
 
+/* v1.1.18: jaanch na ho paaye to saaf wajah. AUTO chalu = agli candle par apne aap phir (button dabane ki zaroorat nahi) */
+export function errText(V){
+  const t0 = V.errT0, why = V.errOff ? ' उस समय phone का internet बंद था।' : V.errHid ? ' उस समय स्क्रीन बंद थी, phone ने internet रोका होगा।' : '';
+  if(V.auto && t0) return `${hm(t0)} वाली candle की जाँच नहीं हो पाई: ${esc(V.err)}।${why}<br>🤖 AUTO अगली candle पर अपने आप फिर जाँचेगा (${hm(t0 + 360e3)})। कुछ दबाने की ज़रूरत नहीं।`;
+  return esc(V.err) + (t0 ? ` (${hm(t0)} वाली candle)।` : '') + why + '<br>Internet देखकर फिर 🔍 ANALYSIS दबाएँ।';
+}
+
 /* bada jawab. V = {kind: 'idle'|'wait1'|'busy'|'err'|'a', a, left, err, shift, exn, canSend, sent, ring} */
 export function resultHtml(V){
   const box = (cls, big, small, extra = '') => `<div class="ofres ${cls}"><div class="ofbig">${big}</div><div class="ofsm">${small}</div>${extra}</div>`;
-  if(V.kind === 'busy') return box('w', '⏳', 'जाँच चल रही है…');
-  if(V.kind === 'err') return box('w', '⚠', esc(V.err) + '<br>Internet देखकर फिर 🔍 ANALYSIS दबाएँ।');
+  if(V.kind === 'busy') return V.tries ? box('w', '🔄', `Binance से जुड़ नहीं पाए, फिर कोशिश कर रहे हैं (${V.tries + 1})…<br><small>${esc(V.tryWhy)} · जवाब 2:00 तक आ सकता है</small>`) : box('w', '⏳', 'जाँच चल रही है…');
+  if(V.kind === 'err') return box('w', '⚠', errText(V));
   if(V.kind === 'wait1') return box('w', '⏳ <span id="ofLeft1"></span>', 'पहला मिनट पूरा होते ही जवाब अपने आप आएगा');
   if(V.kind === 'idle' || !V.a) return box('w', 'BUY / SELL / WAIT', '🔍 ANALYSIS दबाएँ, या 🤖 AUTO चालू करें');
   const a = V.a, buy = a.dir === 'BUY', bad = [...a.checks, ...a.gates].filter(c => !c.ok).map(c => c.n);
@@ -64,7 +71,7 @@ export function recordHtml(rec, mt5, log){
   const S = ofStats(rec), rows = rec.slice(0, 12).map(e => `<div class="edt"><span class="${e.dir === 'BUY' ? 'pos' : 'neg'}">${e.dir}</span><span>${px(e.e)}<small>${esc(dhm(e.at))} · ${e.res ? RES[e.res] || e.res : 'चल रहा है'}</small></span><b class="${e.pnl > 0 ? 'pos' : e.pnl < 0 ? 'neg' : ''}">${e.res && e.res !== 'NA' ? usd(e.pnl * OFR.lot) : '…'}</b></div>`).join('');
   const D = (mt5 || []).filter(o => o.st === 'CLOSED' && Number.isFinite(o.pl)), dp = D.reduce((x, o) => x + o.pl, 0), dw = D.filter(o => o.pl > 0).length;
   const mrows = (mt5 || []).slice(0, 8).map(o => `<div class="edt"><span class="${o.dir === 'BUY' ? 'pos' : 'neg'}">${o.dir}</span><span>${esc(o.acct || '')}<small>${esc(dhm(o.at))} · ${esc(o.say || o.st || 'भेजा')}</small></span><b class="${o.pl > 0 ? 'pos' : o.pl < 0 ? 'neg' : ''}">${Number.isFinite(o.pl) ? usd(o.pl) : '…'}</b></div>`).join('');
-  const lrows = (log || []).slice(0, 40).map(l => `<div>${esc(dhm(l.at))} · <b class="${l.f === 'BUY' ? 'pos' : l.f === 'SELL' ? 'neg' : ''}">${l.f === 'NO' ? 'WAIT' : l.f}</b> ${l.dir} ${l.n}/5 <code>${l.c.map(x => x ? '●' : '○').join('')}</code> फ्लो ${l.fl}%</div>`).join('');
+  const lrows = (log || []).slice(0, 40).map(l => l.f === 'ERR' ? `<div>${esc(dhm(l.at))} · <b class="neg">⚠ जाँच छूटी</b> ${esc(l.w || '')}${l.tr ? ` · ${l.tr + 1} कोशिश` : ''}</div>` : `<div>${esc(dhm(l.at))} · <b class="${l.f === 'BUY' ? 'pos' : l.f === 'SELL' ? 'neg' : ''}">${l.f === 'NO' ? 'WAIT' : l.f}</b> ${l.dir} ${l.n}/5 <code>${l.c.map(x => x ? '●' : '○').join('')}</code> फ्लो ${l.fl}%</div>`).join('');
   return `<div class="card"><div class="edh"><b>📝 पेपर record</b><span class="edbg">${S.wait ? S.wait + ' चल रहा' : 'अपने आप'}</span></div>
     <div class="edk" style="margin-top:8px"><span><b>${S.n}</b>ट्रेड</span><span><b>${S.wp == null ? '—' : S.wp + '%'}</b>जीत</span><span><b class="${S.usd > 0 ? 'pos' : S.usd < 0 ? 'neg' : ''}">${S.n ? usd(S.usd) : '—'}</b>कुल (0.01)</span></div>
     ${rows ? `<details class="edtr"><summary>सारे पेपर ट्रेड</summary>${rows}</details>` : '<div class="note">हर BUY / SELL सिग्नल यहाँ अपने आप जुड़ेगा, नतीजा Binance के 1-second भाव से।</div>'}
