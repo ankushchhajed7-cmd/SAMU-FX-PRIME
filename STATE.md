@@ -1,5 +1,16 @@
 # STATE — SAMU FX PRIME
 
+## v1.2.0 — 📈 बड़ी चाल page + "मैंने लिया / नहीं लिया" (1 Jan 2027, user)
+- User: "समूह एपेक्स में ये नया पेज बना देना, नया ऑप्शन बना देना, देखते हैं उसको एक बार।" (इससे पहले plan: doc "AT Trading Algo से SAMU FX PRIME के आइडिया", tab "PRIME 2.0 का plan")
+- नीचे की पट्टी में **📈 बड़ी चाल** (`s-bc`), 🥇 Gold की जगह। Gold Killer और AI Gold के दोनों link **और** page में सबसे ऊपर गए, काम वही।
+- **नया: बड़ी चाल** — gold (4H Bollinger दिशा + 1H 20 candle का सिरा टूटा, target $20, SL नहीं, 4H पलटे तो EXIT) और BTC (target = SL = 2 ATR, सिर्फ़ जाँच)। **अभी वाला: 3 Color** — SAMU 3 Color v1.05 के 15m signal (BTC, gold), TP1 / SL / पीली।
+- हर signal पर **✓ मैंने लिया / ✕ नहीं लिया** (दोबारा दबाने पर हटता)। Phone में (`bcliya`) + Firebase `sfp/badi/liya` (मना करे तो सिर्फ़ phone, page पर लिखा)। नीचे तुलना table: सब signal और सिर्फ़ मेरे लिए हुए।
+- खुले trade पर देर की बात: भाव target की दूरी का 1/3 से ज़्यादा चल चुका हो तो "पीछे मत भागिए", target छू चुका तो "अब मत लीजिए" (user की 1 Jan 8 PM वाली दिक्कत)। 1/3 की हद अंदाज़े से, Lab में जाँची नहीं।
+- हिसाब Lab repo का GitHub Action (`live/badi-chaal/`, branch `badi-chaal-data`), शुरू 1 Jan 2027 7:30 PM IST। App सिर्फ़ पढ़ता है, **कोई order नहीं**।
+- Code: `src/badichaal.js` (pure), app.js `BC` हिस्सा। Tests +11 (कुल 299 pass)। Headless Chrome 412 / 360px: page, seg, निशान, reload के बाद याद, Firebase लिखना, सारे 7 tab, Gold Killer app में।
+- पक्का नहीं: user के Firebase नियम `sfp/` लिखने देते हैं या नहीं (न दें तो phone में ही)। GitHub schedule देर करता है, इसलिए यह page तुरंत entry के लिए नहीं।
+- आगे (user की हाँ पर): आवाज़ वाला alert, MT5 button, TradingView indicator "SAMU PRIME v1.00"।
+
 ## v1.1.24 — 🎙 बोलो: Exness chart पर छूकर order (30 Dec 2026, user)
 - User: "अगर मैं मेरे हाथों से कहीं पे टच करूँ और वहाँ पे ऑप्शन आए कि यहाँ पे आपको क्या करना है, बाय लिमिट लगाना है या सेल लिमिट या स्टॉप या मार्केट ऑर्डर, और उस पर मैं क्लिक करूँ तो सेम ऑर्डर इमीडिएट प्लेस हो जाना चाहिए … फिर उसका एनालिसिस भी दे, बोलने का ऑप्शन भी रहने देना।"
 - **📈 Exness chart पर एक उंगली का साफ़ tap** (10px से कम हिलना, 450 ms से कम; scroll / खींचना / दो उंगली (zoom) / double tap = कुछ नहीं) → छुए भाव पर पीली dashed line + popup: भाव (− / + से 5m ATR का ~5% कदम), "बाज़ार से ऊपर / नीचे", ✕।

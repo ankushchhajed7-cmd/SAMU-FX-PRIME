@@ -1,6 +1,6 @@
 /* SAMU FX PRIME — app (UI). v1.0.31: 🧠 MASTER AI BRAIN (src/brain.js) — 9 agent गोले में, strict faisla; Chart 2 abhi band (C2_ON). v1.0.27: 📊 chart नंबर 2 (src/chart2.js + src/regime.js). Ek 🔍 ANALYSIS = 8 kadam -> EK faisla (pipeline.js). News lock (news.js). Paper + ✋ मैंने ट्रेड लिया.
    v1.0.6 (user 17 Dec 2026): 🚀 MT5 पर भेजो chalu — sirf button + confirm par, PERSONAL FX EA (Firebase /personalfx/orders), src/mt5.js. */
-import {LS, keys, series, quotes, feedStatus, feedDiag, ALIAS, brokerName, binanceKlines, feedAllBars, feedBars, feedLive, feedKey} from './data.js';
+import {LS, keys, fbUrl, series, quotes, feedStatus, feedDiag, ALIAS, brokerName, binanceKlines, feedAllBars, feedBars, feedLive, feedKey} from './data.js';
 import {EX_TF, EX_N, mergeLive, exSvg, ohlcTxt, barAt, feedSource, agoTxt} from './exchart.js';   /* v1.1.11 📈 Exness chart */
 import {SPECS, fromName, pipUsd, FEED_ONLY, FX} from './symbols.js';
 import {analyze} from './engine.js';
@@ -25,6 +25,7 @@ import {marketState} from './market.js';   /* v1.1.1 🔒 बाज़ार ब
 import {parseKeys, keysLink} from './keyslink.js';   /* v1.1.1 📋 laptop link */
 import {chiefHtml, cardsHtml, footHtml} from './deskui.js';   /* v1.1.2 laptop = Design A (Command Center) */
 import {usdPer} from './train.js';
+import {BC_URL, BC_FB, pageHtml, bcValid, liyaJod, liyaTap} from './badichaal.js';   /* v1.2.0 📈 बड़ी चाल */
 import {ED_URL, demoHtml, edValid} from './emademo.js';   /* v1.1.12 📈 EMA Demo */
 import {ofInit} from './orderflowpage.js';
 import {voInit} from './voicepage.js';   /* v1.1.20 🎙 बोलकर order */   /* v1.1.14 💧 ऑर्डर फ्लो */
@@ -33,7 +34,8 @@ import {scanChips} from './screenerui.js';   /* v1.1.4 📡 Screener (user 27 De
 import {screenerHtml} from './screenerui.js';
 import {IW, INSTAFOREX_MT4, encPw, checkForm, dispatchBody, pickRun, runLine, scanWhy, buildReport, reportHtml, reportText, ghErr, tokenVerdict, isWatched, watchBody, dailyHtml} from './investor.js';
 
-export const VERSION = '1.1.24';
+export const VERSION = '1.2.0';
+/* v1.2.0 (user 1 Jan 2027: "ये नया पेज बना देना, नया ऑप्शन बना देना"): 📈 बड़ी चाल page (src/badichaal.js) — paper signal + "मैंने लिया / नहीं लिया"; Gold ke 2 link "और" me gaye. */
 /* v1.1.24 (user 30 Dec): 🎙 page — Exness chart pe chhoo kar order: popup me sirf sahi types, type dabate hi order (DEMO default, REAL par confirm), bolna bhi saath */
 /* v1.1.23 (user 30 Dec, photo): 🎙 page — mic + chart ek nazar me (patli mic line, chart baaki screen, order neeche se sheet me) */
 /* v1.1.22 (user 30 Dec): 🎙 page par 📈 Exness | TradingView switch + bolkar chart command (S/R, trend line, EMA, RSI, सब हटाओ) — src/voicechart.js; exSvg me overlay (ov) */
@@ -1097,7 +1099,7 @@ $('mask').onclick = e => { if(e.target.id === 'mask') closeSheet() };
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return;
   [...$('nav').children].forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
-  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw(); if(S.cfg.chart !== 'tv'){ exDraw(); exTick(true) } } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invShow(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-of') OFP.show(); if(b.dataset.s === 's-vo') VOP.show(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
+  if(b.dataset.s === 's-tr'){ trades(); updateTrades() } if(b.dataset.s === 's-an'){ draw(); if(C2_ON) c2Redraw(); if(S.cfg.chart !== 'tv'){ exDraw(); exTick(true) } } if(b.dataset.s === 's-more'){ more(); mt5Set(); loadAccts().then(mt5Hist) } if(b.dataset.s === 's-inv') invShow(); if(b.dataset.s === 's-scr') scrShow(); if(b.dataset.s === 's-bc') bcShow(); if(b.dataset.s === 's-of') OFP.show(); if(b.dataset.s === 's-vo') VOP.show(); if(b.dataset.s === 's-train') trainUI(); scrollTo(0, 0) });
 /* ---------- v1.1.19 (user 30 Dec 2026: "गोल्ड ऑप्शन में जाने के बाद बैक आने के लिए बटन नहीं है") ----------
    🥇 Gold के link (Gold Killer, AI Gold) अब app ke andar (iframe), upar "← वापस". Phone ka back bhi wapas laata hai (history entry).
    Band karne par iframe hata dete hain: peeche kuch nahi chalta, aur uske andar ki history bhi saaf. Gold Killer ka kaam waisa hi. */
@@ -1388,6 +1390,28 @@ async function ivPoll(){
 }
 function invUI(){ ivSetupUI(); ivListUI(); if(IV.msg) ivMsg(IV.msg); if(IV.cur && !IV.run && !$('ivRep').innerHTML) ivLoad(IV.cur) }
 if(IV.run) ivPoll();
+
+/* ---------- v1.2.0 📈 बड़ी चाल (user 1 Jan 2027) ---------- GitHub Action ka paper hisaab + "मैंने लिया / नहीं लिया" (phone + Firebase). Koi order nahi. */
+const BC = {d: LS.get('bcst', null), seg: LS.get('bcseg', 'badi'), liya: LS.get('bcliya', {}), sab: {}, live: null, busy: false, err: '', fb: false};
+const bcOn = () => $('s-bc').classList.contains('on') && document.visibilityState === 'visible';
+function bcDraw(){ $('s-bc').innerHTML = BC.d ? (BC.err ? `<div class="edwarn">⚠ ${esc(BC.err)}</div>` : '') + pageHtml(BC.d, Date.now(), BC) : `<div class="card"><div class="note">${BC.err ? '⚠ ' + esc(BC.err) : 'हिसाब ला रहे हैं…'}</div><button class="chip" id="bcRef" type="button">⟳ ताज़ा करो</button></div>` }
+async function bcLive(){ try{ const s = keys(), st = await feedStatus(s, true); if(!st || !st.ok){ BC.live = null; return } const L = await feedLive(s), o = {}; for(const k of ['XAU/USD', 'BTC/USD']){ const f = L[feedKey(k, L)]; if(f && f.b > 0) o[k.replace('/', '')] = +f.b } BC.live = o }catch(e){ BC.live = null } }
+async function bcFb(id){   /* id ho to wahi likho, warna sab padho. Firebase na ho / mana kare to phone ka hi chalta hai */
+  const u = fbUrl(keys(), BC_FB + (id ? '/' + id : '')); if(!u) return;
+  try{ const r = await fetch(u, id ? {method: 'PUT', body: JSON.stringify(BC.liya[id])} : {cache: 'no-store'}); BC.fb = r.ok; if(!r.ok || id) return;
+    const far = (await r.json()) || {}, mix = liyaJod(far, BC.liya), put = Object.keys(mix).filter(k => !far[k] || far[k].at < mix[k].at); BC.liya = mix; LS.set('bcliya', mix); for(const k of put.slice(0, 40)) await bcFb(k) }catch(e){ BC.fb = false } }
+async function bcLoad(say){ if(BC.busy) return; BC.busy = true;
+  try{ const r = await fetch(BC_URL + '?t=' + Date.now(), {cache: 'no-store'}); if(!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json(); if(!bcValid(j)) throw new Error('file अधूरी है'); BC.d = j; BC.err = ''; LS.set('bcst', j); if(say) toast('✓ ताज़ा हो गया') }
+  catch(e){ BC.err = 'नया हिसाब नहीं आया (' + e.message + ')' + (BC.d ? '। पुराना दिख रहा है।' : '। Internet देखकर ⟳ दबाएँ।') }
+  await Promise.all([bcLive(), bcFb()]); BC.busy = false; bcDraw() }
+function bcShow(){ bcDraw(); bcLoad() }
+$('s-bc').addEventListener('click', e => {
+  if(e.target.closest('#bcRef')){ bcLoad(true); return }
+  const g = e.target.closest('#bcSeg [data-g]'); if(g){ BC.seg = g.dataset.g; LS.set('bcseg', BC.seg); bcDraw(); return }
+  const m = e.target.closest('[data-more]'); if(m){ BC.sab[m.dataset.more] = !BC.sab[m.dataset.more]; bcDraw(); return }
+  const l = e.target.closest('.bcb [data-l]'); if(l){ const id = l.parentNode.dataset.id; BC.liya = liyaTap(BC.liya, id, +l.dataset.l, Date.now()); LS.set('bcliya', BC.liya); bcDraw(); const v = BC.liya[id].v; toast(v === 1 ? '✓ लिखा: मैंने लिया' : v === 0 ? '✓ लिखा: नहीं लिया' : 'निशान हटाया'); bcFb(id) } });
+setInterval(() => { if(bcOn()) bcLoad() }, 90e3);
+setInterval(async () => { if(bcOn() && BC.d && !BC.busy){ await bcLive(); if(bcOn() && BC.live) bcDraw() } }, 15e3);
 
 /* ---------- v1.1.12 📈 EMA Demo (user 29 Dec 2026): Lab ka GitHub Action hisaab karta hai, app branch ema-demo-data ki state.json padhta hai ----------
    Khule trade ka nafa: MT5 feed chalu ho to Exness ke live bid se, warna GitHub wale aakhri bhaav se. */
